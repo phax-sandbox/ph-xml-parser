@@ -46,8 +46,8 @@ import com.helger.unittest.property.PropertyChecker;
 
 /**
  * Property based tests of the decoding readers: for random valid text (including supplementary
- * characters), random buffer sizes, stream chunk sizes and read sizes the readers must give the same
- * result as the JDK.
+ * characters), random buffer sizes, stream chunk sizes and read sizes the readers must give the
+ * same result as the JDK.
  *
  * @author Philip Helger
  */
@@ -62,7 +62,6 @@ public final class DecodingReaderPropertyTest
   }
 
   /** Text mixing ASCII runs with characters of every UTF-8 sequence length */
-  @SuppressWarnings ("unchecked")
   private static final IGenerator <String> TEXT = Generators.lists (Generators.oneOf (Generators.strings (' ',
                                                                                                           '~',
                                                                                                           0,
@@ -81,8 +80,7 @@ public final class DecodingReaderPropertyTest
                                                                                                           5),
                                                                                       Generators.unicodeStrings (0, 5)),
                                                                     0,
-                                                                    12)
-                                                            .map (aList -> String.join ("", aList));
+                                                                    12).map (aList -> String.join ("", aList));
   private static final IGenerator <String> LATIN1_TEXT = Generators.strings ('\u0000', '\u00ff', 0, 200);
   private static final IGenerator <String> ASCII_TEXT = Generators.strings ('\u0000', '\u007f', 0, 200);
   private static final IGenerator <Integer> BUFFER_SIZES = Generators.ints (5, 40);
@@ -110,8 +108,8 @@ public final class DecodingReaderPropertyTest
   }
 
   /**
-   * Decodes the bytes with the reader, with a part of the bytes already in the buffer (as after
-   * the encoding detection) and the rest read from the stream.
+   * Decodes the bytes with the reader, with a part of the bytes already in the buffer (as after the
+   * encoding detection) and the rest read from the stream.
    *
    * @return The decoded text or <code>null</code> if the reader reported an encoding error
    */
@@ -209,14 +207,21 @@ public final class DecodingReaderPropertyTest
     _assertSameAsJdk (TEXT,
                       StandardCharsets.UTF_8,
                       READ_CHUNKS,
-                      (aIS, aBuf, nPos, nEnd) -> new CharsetDecodingReader (aIS, aBuf, nPos, nEnd, StandardCharsets.UTF_8));
+                      (aIS, aBuf, nPos, nEnd) -> new CharsetDecodingReader (aIS,
+                                                                            aBuf,
+                                                                            nPos,
+                                                                            nEnd,
+                                                                            StandardCharsets.UTF_8));
   }
 
   @Test
   public void testCharsetDecodingReaderUtf32SameAsJdk ()
   {
     final Charset aUtf32 = Charset.forName ("UTF-32LE");
-    _assertSameAsJdk (TEXT, aUtf32, READ_CHUNKS, (aIS, aBuf, nPos, nEnd) -> new CharsetDecodingReader (aIS, aBuf, nPos, nEnd, aUtf32));
+    _assertSameAsJdk (TEXT,
+                      aUtf32,
+                      READ_CHUNKS,
+                      (aIS, aBuf, nPos, nEnd) -> new CharsetDecodingReader (aIS, aBuf, nPos, nEnd, aUtf32));
   }
 
   @Test
@@ -227,7 +232,10 @@ public final class DecodingReaderPropertyTest
     final IGenerator <String> aText = Generators.strings ("abc <>&\u00e9\u00fc\u00ff\u20ac\u2122\u0160\u201c\u201d",
                                                           0,
                                                           100);
-    _assertSameAsJdk (aText, aCp1252, READ_CHUNKS, (aIS, aBuf, nPos, nEnd) -> new CharsetDecodingReader (aIS, aBuf, nPos, nEnd, aCp1252));
+    _assertSameAsJdk (aText,
+                      aCp1252,
+                      READ_CHUNKS,
+                      (aIS, aBuf, nPos, nEnd) -> new CharsetDecodingReader (aIS, aBuf, nPos, nEnd, aCp1252));
   }
 
   @Test
@@ -290,7 +298,8 @@ public final class DecodingReaderPropertyTest
                                                                                                          null,
                                                                                                          new byte [512]);
                                      assertNull (aRes.getError (), aRes.getError ());
-                                     assertEquals (hex (sXml), hex (readAll (aRes.getReader (), aReadChunk.intValue ())));
+                                     assertEquals (hex (sXml),
+                                                   hex (readAll (aRes.getReader (), aReadChunk.intValue ())));
                                    });
   }
 }

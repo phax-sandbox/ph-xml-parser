@@ -94,44 +94,54 @@ public final class AbstractByteDecodingReaderTest
   public void testFillBytesWithFullBufferDoesNotRead () throws IOException
   {
     final ReaderTestHelper.ChunkedInputStream aIS = stream (bytes ('x'), 1000);
-    final SingleByteReader aReader = new SingleByteReader (aIS, preloadedBuffer (bytes (1, 2, 3, 4, 5), 5, 5), 0, 5, false);
-    assertTrue (aReader.fillBytes ());
-    assertEquals (0, aReader.m_nBPos);
-    assertEquals (5, aReader.m_nBEnd);
-    // the stream was not touched
-    assertEquals ('x', aIS.read ());
+    try (final SingleByteReader aReader = new SingleByteReader (aIS,
+                                                                preloadedBuffer (bytes (1, 2, 3, 4, 5), 5, 5),
+                                                                0,
+                                                                5,
+                                                                false))
+    {
+      assertTrue (aReader.fillBytes ());
+      assertEquals (0, aReader.m_nBPos);
+      assertEquals (5, aReader.m_nBEnd);
+      // the stream was not touched
+      assertEquals ('x', aIS.read ());
+    }
   }
 
   @Test
   public void testFillBytesMovesUnreadBytesToStart () throws IOException
   {
     final byte [] aBuf = preloadedBuffer (bytes (1, 2, 3, 4, 5, 6), 6, 8);
-    final SingleByteReader aReader = new SingleByteReader (stream (bytes (7, 8, 9), 1), aBuf, 4, 6, false);
-    assertTrue (aReader.fillBytes ());
-    assertEquals (0, aReader.m_nBPos);
-    assertEquals (3, aReader.m_nBEnd);
-    assertArrayEquals (bytes (5, 6, 7), Arrays.copyOf (aBuf, 3));
-    assertTrue (aReader.fillBytes ());
-    assertEquals (4, aReader.m_nBEnd);
-    assertTrue (aReader.fillBytes ());
-    assertEquals (5, aReader.m_nBEnd);
-    assertArrayEquals (bytes (5, 6, 7, 8, 9), Arrays.copyOf (aBuf, 5));
-    assertFalse (aReader.fillBytes ());
-    assertTrue (aReader.m_bEOF);
-    // end of input is sticky and leaves the bytes alone
-    assertFalse (aReader.fillBytes ());
-    assertEquals (5, aReader.m_nBEnd);
+    try (final SingleByteReader aReader = new SingleByteReader (stream (bytes (7, 8, 9), 1), aBuf, 4, 6, false))
+    {
+      assertTrue (aReader.fillBytes ());
+      assertEquals (0, aReader.m_nBPos);
+      assertEquals (3, aReader.m_nBEnd);
+      assertArrayEquals (bytes (5, 6, 7), Arrays.copyOf (aBuf, 3));
+      assertTrue (aReader.fillBytes ());
+      assertEquals (4, aReader.m_nBEnd);
+      assertTrue (aReader.fillBytes ());
+      assertEquals (5, aReader.m_nBEnd);
+      assertArrayEquals (bytes (5, 6, 7, 8, 9), Arrays.copyOf (aBuf, 5));
+      assertFalse (aReader.fillBytes ());
+      assertTrue (aReader.m_bEOF);
+      // end of input is sticky and leaves the bytes alone
+      assertFalse (aReader.fillBytes ());
+      assertEquals (5, aReader.m_nBEnd);
+    }
   }
 
   @Test
   public void testFillBytesConsumedBuffer () throws IOException
   {
     final byte [] aBuf = preloadedBuffer (bytes (1, 2, 3), 3, 8);
-    final SingleByteReader aReader = new SingleByteReader (stream (bytes (4), 1000), aBuf, 3, 3, false);
-    assertTrue (aReader.fillBytes ());
-    assertEquals (0, aReader.m_nBPos);
-    assertEquals (1, aReader.m_nBEnd);
-    assertEquals (4, aBuf[0]);
+    try (final SingleByteReader aReader = new SingleByteReader (stream (bytes (4), 1000), aBuf, 3, 3, false))
+    {
+      assertTrue (aReader.fillBytes ());
+      assertEquals (0, aReader.m_nBPos);
+      assertEquals (1, aReader.m_nBEnd);
+      assertEquals (4, aBuf[0]);
+    }
   }
 
   @Test
@@ -143,6 +153,7 @@ public final class AbstractByteDecodingReaderTest
     assertTrue (aIS.getCalls () > 5);
   }
 
+  @SuppressWarnings ("resource")
   @Test
   public void testCloseClosesStream () throws IOException
   {
