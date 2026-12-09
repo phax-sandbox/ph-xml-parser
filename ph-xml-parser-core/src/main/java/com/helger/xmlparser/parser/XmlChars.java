@@ -249,7 +249,8 @@ public final class XmlChars
     while (i < nLen)
     {
       final int cp = s.codePointAt (i);
-      if (Character.isSurrogate ((char) cp))
+      // a lone surrogate (a valid pair is one supplementary code point)
+      if (cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE)
         return false;
       if (i == 0 ? !isNameStartCodePoint (cp) : !isNameCodePoint (cp))
         return false;
@@ -286,7 +287,7 @@ public final class XmlChars
     while (i < nLen)
     {
       final int cp = s.codePointAt (i);
-      if (Character.isSurrogate ((char) cp) || !isNameCodePoint (cp))
+      if ((cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE) || !isNameCodePoint (cp))
         return false;
       i += Character.charCount (cp);
     }

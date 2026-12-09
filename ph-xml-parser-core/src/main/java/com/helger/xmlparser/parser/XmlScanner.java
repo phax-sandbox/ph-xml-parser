@@ -147,7 +147,12 @@ public final class XmlScanner extends AbstractDtdScanner
 
   /**
    * @param aSettings
-   *        The settings. They are read once; later changes have no effect.
+   *        The settings. The constructor copies namespace processing, validation and the reporting
+   *        options (namespace attributes, xmlns URIs, entity, predefined entity and CDATA
+   *        boundaries); later changes of these have no effect. All other settings (limits, entity
+   *        resolver, external access, DTD loading, ...) are read when they are used. Give each
+   *        scanner its own copy ({@link XmlParserSettings#clone()}) if the object may change while
+   *        the scanner is in use.
    * @param aSymbols
    *        The symbol table for names. May be shared between parses of the same thread.
    */
