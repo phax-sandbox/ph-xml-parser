@@ -42,6 +42,9 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
   private final Charset m_aCharset;
   private final CharsetDecoder m_aDecoder;
   private boolean m_bFlushed;
+  // a surrogate pair decoded when only one character fitted: the low surrogate for the next read
+  private final char [] m_aPair = new char [2];
+  private boolean m_bHasPendingLow;
 
   /**
    * @param aIS
@@ -69,11 +72,42 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
                          .onUnmappableCharacter (CodingErrorAction.REPORT);
   }
 
+  @NonNull
+  private XmlEncodingException _createError (@NonNull final CoderResult aRes)
+  {
+    return new XmlEncodingException ("Invalid byte sequence of length " + aRes.length () + " for encoding " + m_aCharset.name ());
+  }
+
+  /**
+   * Called when the output has room for one character only and the next character is a surrogate
+   * pair: decodes it into a separate buffer, writes the high surrogate and keeps the low one.
+   */
+  private int _readSurrogatePair (final char @NonNull [] aCBuf, final int nOfs) throws IOException
+  {
+    final CharBuffer aPair = CharBuffer.wrap (m_aPair);
+    final ByteBuffer aIn = ByteBuffer.wrap (m_aBBuf, m_nBPos, m_nBEnd - m_nBPos);
+    final CoderResult aRes = m_aDecoder.decode (aIn, aPair, m_bEOF);
+    m_nBPos = aIn.position ();
+    if (aRes.isError ())
+      throw _createError (aRes);
+    if (aPair.position () == 0)
+      throw new IllegalStateException ("The decoder of " + m_aCharset.name () + " produced no character with room for two");
+    aCBuf[nOfs] = m_aPair[0];
+    m_bHasPendingLow = aPair.position () == 2;
+    return 1;
+  }
+
   @Override
   public int read (final char @NonNull [] aCBuf, final int nOfs, final int nLen) throws IOException
   {
     if (nLen == 0)
       return 0;
+    if (m_bHasPendingLow)
+    {
+      aCBuf[nOfs] = m_aPair[1];
+      m_bHasPendingLow = false;
+      return 1;
+    }
     if (m_bFlushed)
       return -1;
     final CharBuffer aOut = CharBuffer.wrap (aCBuf, nOfs, nLen);
@@ -83,13 +117,10 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
       final CoderResult aRes = m_aDecoder.decode (aIn, aOut, m_bEOF);
       m_nBPos = aIn.position ();
       if (aRes.isError ())
-        throw new XmlEncodingException ("Invalid byte sequence of length " +
-                                        aRes.length () +
-                                        " for encoding " +
-                                        m_aCharset.name ());
+        throw _createError (aRes);
       final int nProduced = aOut.position () - nOfs;
       if (aRes.isOverflow ())
-        return nProduced;
+        return nProduced > 0 ? nProduced : _readSurrogatePair (aCBuf, nOfs);
       // underflow: need more input
       if (m_bEOF)
       {

@@ -25,6 +25,7 @@ import static org.junit.Assert.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.StringReader;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -361,6 +362,44 @@ public final class PhXmlXMLReaderTest
     aReader.parse (_src ("<ก 𐀀='1'><ߩ𐐀/></ก>"));
     _parseError (aReader, _src ("<a×/>"));
     _parseError (aReader, _src ("<\ud800/>"));
+  }
+
+  /**
+   * Supplementary characters through the generic charset decoder with a tiny character buffer: the
+   * scanner may ask for a single character in front of a surrogate pair (this used to hang).
+   *
+   * @throws Exception
+   *         on error
+   */
+  @Test (timeout = 10_000)
+  public void testSupplementaryCharactersWithTinyBuffer () throws Exception
+  {
+    final String sValue = "😀".repeat (50);
+    for (final String sEncoding : new String [] { "UTF-32BE", "GB18030" })
+    {
+      final String sXml = "<?xml version='1.0' encoding='" + sEncoding + "'?><a v='" + sValue + "'>" + sValue + "</a>";
+      final StringBuilder aText = new StringBuilder ();
+      final StringBuilder aAttr = new StringBuilder ();
+      final PhXmlXMLReader aReader = new PhXmlXMLReader (EParserFlavour.COMPACT);
+      aReader.getSettings ().setCharBufferSize (9);
+      aReader.setContentHandler (new DefaultHandler2 ()
+      {
+        @Override
+        public void startElement (final String sURI, final String sLocalName, final String sQName, final Attributes aAttrs)
+        {
+          aAttr.append (aAttrs.getValue ("v"));
+        }
+
+        @Override
+        public void characters (final char [] aCh, final int nStart, final int nLength)
+        {
+          aText.append (aCh, nStart, nLength);
+        }
+      });
+      aReader.parse (new InputSource (new ByteArrayInputStream (sXml.getBytes (Charset.forName (sEncoding)))));
+      assertEquals (sEncoding, sValue, aAttr.toString ());
+      assertEquals (sEncoding, sValue, aText.toString ());
+    }
   }
 
   @Test
