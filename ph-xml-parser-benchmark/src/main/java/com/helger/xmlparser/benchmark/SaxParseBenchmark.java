@@ -58,7 +58,7 @@ import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
 @Fork (value = 1, jvmArgs = { "-Xms2g", "-Xmx2g" })
 public class SaxParseBenchmark
 {
-  @Param ({ "invoice", "records", "prose", "attributes", "cjk", "records-utf16", "records-latin1", "nested-50mb" })
+  @Param ({ "invoice", "records", "prose", "attributes", "cjk", "records-utf16", "records-latin1", "invoice-20mb", "nested-50mb" })
   public String document;
 
   @Param ({ "jdk", "xerces", "woodstox", "aalto", "celerxml", "bfo", "bfo-single", "mxparser", "ph-xml-parser-fast", "ph-xml-parser-compact" })

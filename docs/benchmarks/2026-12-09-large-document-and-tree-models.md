@@ -1,6 +1,7 @@
-# Benchmarks 2026-12-09: 50 MB document, more parsers, Saxon and phoxtrot
+# Benchmarks 2026-12-09: 50 MB document, 20 MB invoice, more parsers, Saxon and phoxtrot
 
-Follow-up to the [initial report](2026-12-09-initial.md): a large, deeply nested document, more open source SAX parsers,
+Follow-up to the [initial report](2026-12-09-initial.md): a large, deeply nested document, a large UBL invoice, more
+open source SAX parsers,
 a rough W3C well-formedness check of all parsers, and two non-DOM tree models for comparison.
 
 Machine: Apple Silicon laptop (10 cores, 24 GB), Java 21.0.13, JMH 1.37, one fork, 4 warm-up and 5 measurement
@@ -104,6 +105,51 @@ brackets (a rough hint only).
 | cjk | 2.61 | 9.52 | 8.00 | 9.93 | **3.40** | 6.28 | 5.77 | 5.15 |
 | nested-50mb | 50.12 | 393.57 | 307.65 | 392.01 | **114.89** | 218.01 | 206.95 | 227.85 |
 
+## 20 MB invoice
+
+`invoice-20mb` (`BenchData.largeInvoice`, fixed seed): a UBL invoice in the structure of Peppol BIS Billing 3.0 with
+two namespaces, supplier and customer party, about 10,000 detailed invoice lines (quantities, amounts, item
+description, identifications with scheme attributes, classification, tax category, optional notes and additional item
+properties, price) and the totals: the typical shape of a large business document, shallow and data oriented.
+
+| Size | Elements | Attributes | Text characters | Maximum element depth |
+|--:|--:|--:|--:|--:|
+| 20.0 MB (20,970,510 bytes, UTF-8) | 400,571 | 88,187 | 5,398,952 | 6 |
+
+ph-xml-parser and the JDK parser report identical counts and an identical checksum. All measurements in one session,
+same settings as above.
+
+### SAX (ms per parse)
+
+| JDK | Xerces | Woodstox | Aalto | CelerXML | BFO (2 threads) | BFO (1 thread) | MXParser | ph-xml-parser fast | ph-xml-parser compact |
+|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 55.0 | 50.0 | 46.0 | **20.7** | 21.8 | 508.4 | 73.2 | 45.4 | 24.1 | 24.1 |
+
+ph-xml-parser is 2.3 times as fast as the JDK parser and 1.9 times as fast as Woodstox (about 870 MB/s). Aalto is
+14 % faster and CelerXML 10 % faster, with the conformance gaps shown below.
+
+### Trees (ms per parse)
+
+| | JDK | Xerces | Saxon | phoxtrot | ph-xml-parser fast | ph-xml-parser compact |
+|---|--:|--:|--:|--:|--:|--:|
+| build | 79.2 ± 4.2 | 69.9 ± 3.2 | 96.3 ± 11.0 | 83.0 ± 8.7 | 38.6 ± 20.3 | **31.7** ± 0.3 |
+| build + traverse | 90.6 ± 3.3 | 86.7 ± 1.4 | 150.2 ± 2.8 | 80.0 ± 3.4 | **34.2** ± 0.7 | 97.3 ± 12.7 |
+
+The fast DOM's build figure is disturbed (± 20 ms, and lower with traversal than without); its "build + traverse"
+figure of 34 ms is the reliable one. The compact DOM's full traversal is again GC bound (one cached node object per
+node).
+
+### Retained heap (MB)
+
+| | JDK | JDK (not deferred) | Xerces | Saxon | phoxtrot | ph-xml-parser fast | ph-xml-parser compact |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| after parsing | 69.46 | 89.63 | 68.38 | **26.64** | 70.84 | 60.81 | 30.06 |
+| after a full traversal | 136.38 | 96.78 | 142.96 | **26.95** | 70.85 | 60.81 | 69.38 |
+
+On this document Saxon's TinyTree is smaller than the compact DOM (27 vs 30 MB), unlike the other documents: the
+invoice has many short text nodes and attributes, for which the compact DOM's per-node arrays (kind, parent, next
+sibling, name and two data ints) cost more than Saxon's representation. Both need less than half of the JDK DOM.
+
 ## Other open source SAX parsers
 
 Searched for further publicly available open source Java XML parsers (2026-12-09) and added those with a usable
@@ -190,3 +236,5 @@ of the 4th edition (the IBM tests P85/P87 and others with 5th edition names, see
   the size of the fast DOM (228 vs 207 MB). For full walks the fast DOM is the better choice: as small, and twice as
   fast. See [the design document](../design.md#compact-dom).
 * phoxtrot's tree is about the size of the fast DOM; the deferred JDK DOM grows to 394 MB once read.
+* 20 MB invoice: SAX 2.3 times the JDK's speed (Aalto 14 % faster); DOM build plus traversal 2.6 times as fast as the
+  JDK DOM with the fast DOM; the compact DOM retains 30 MB, less than half of the JDK DOM, Saxon's TinyTree 27 MB.

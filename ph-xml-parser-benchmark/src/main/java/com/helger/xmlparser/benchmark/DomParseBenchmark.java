@@ -48,7 +48,7 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
 @Fork (value = 1, jvmArgs = { "-Xms4g", "-Xmx4g" })
 public class DomParseBenchmark
 {
-  @Param ({ "invoice", "records", "prose", "attributes", "cjk", "nested-50mb" })
+  @Param ({ "invoice", "records", "prose", "attributes", "cjk", "invoice-20mb", "nested-50mb" })
   public String document;
 
   @Param ({ "jdk", "xerces", "saxon", "phoxtrot", "ph-xml-parser-fast", "ph-xml-parser-compact" })

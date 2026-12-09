@@ -60,7 +60,7 @@ public final class DomMemoryMain
   {
     final List <String> aArgList = new ArrayList <> (Arrays.asList (aArgs));
     final boolean bTraverse = aArgList.remove ("traverse");
-    final List <String> aDocs = aArgList.isEmpty () ? List.of ("invoice", "records", "prose", "attributes", "cjk", "nested-50mb")
+    final List <String> aDocs = aArgList.isEmpty () ? List.of ("invoice", "records", "prose", "attributes", "cjk", "invoice-20mb", "nested-50mb")
                                                     : aArgList;
     final StringBuilder aOut = new StringBuilder ();
     aOut.append ("| Document | Size |");

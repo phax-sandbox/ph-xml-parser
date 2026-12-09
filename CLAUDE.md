@@ -70,8 +70,9 @@ only), ph-commons is used in tests only.
 - Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"
   org.openjdk.jmh.Main SaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained
   heap. Tree models (`TreeModels`): JDK, Xerces, ph-xml-parser DOMs, Saxon-HE TinyTree and phoxtrot XDM (both fed by the JDK
-  SAX parser). Documents (`BenchData`, fixed seeds): 5 KB invoice, five 2 MB documents and `nested-50mb` (deeply
-  nested catalogue, ~1M elements, depth 15; needs `-Xmx8g` for the memory tool);
+  SAX parser). Documents (`BenchData`, fixed seeds): 5 KB invoice, five 2 MB documents, `invoice-20mb` (UBL invoice
+  with ~10,000 lines) and `nested-50mb` (deeply nested catalogue, ~1M elements, depth 15); the memory tool needs
+  `-Xmx8g` for the large ones;
   `ProfileMain <doc> <parser> <seconds>` is a loop for JFR. Reports in `docs/benchmarks/`. SAX parsers compared: JDK,
   Xerces, Woodstox, Aalto, CelerXML, BFO SAX (threaded and single), MXParser (XmlPull loop) and both flavours;
   `W3cWellFormednessMain` checks all of them against the W3C suite (accept well-formed, reject malformed). BFO SAX is

@@ -14,10 +14,11 @@ Status:
   [the benchmark report](docs/benchmarks/2026-12-09-initial.md). Aalto and CelerXML are 10 to 20 % faster on data
   oriented documents, but accept hundreds of malformed documents of the W3C suite; among the parsers that implement
   XML 1.0 correctly, ph-xml-parser is the fastest (see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md)).
-* Also on a deeply nested 50 MB document (1 million elements): SAX 2.2 times the JDK's speed, DOM build in less than
-  half the time of the JDK DOM, Saxon's TinyTree and phoxtrot, see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md).
-* The compact DOM needs 1.6 to 3.7 times less heap than the JDK DOM (2 MB documents) and is slightly smaller than
-  Saxon's TinyTree as long as it is not fully traversed.
+* Also on large documents: a deeply nested 50 MB document (1 million elements) and a 20 MB UBL invoice: SAX 2.2 to
+  2.3 times the JDK's speed, DOM build in less than half the time of the JDK DOM, Saxon's TinyTree and phoxtrot, see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md).
+* The compact DOM needs 1.6 to 3.7 times less heap than the JDK DOM (2 MB documents) and is about as small as
+  Saxon's TinyTree as long as it is not fully traversed (smaller on five of the six larger benchmark documents, 13 %
+  larger on the 20 MB invoice).
 * Property based tests compare it with the JDK parser on random and damaged documents; the deviations they found are
   JDK deviations from the specifications, listed in [jdk-differences.md](docs/jdk-differences.md).
 
@@ -114,7 +115,7 @@ Property tests: `-Dph.property.tries.factor=50` for a longer run, `-Dph.property
 v0.1.0 - work in progress
 * Initial version: pull scanner, SAX and DOM in a fast and a compact flavour, DTD validation, JAXP factories, W3C XML
   test suite at 100 % of the applicable tests
-* Benchmarks with a 50 MB nested document; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
+* Benchmarks with a 50 MB nested document and a 20 MB UBL invoice; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
   TinyTree and phoxtrot XDM to the tree and memory comparisons; W3C well-formedness check of all compared parsers
 * Design decisions documented in `docs/design.md`
 * Unit tests for all packages of `ph-xml-parser-core` (about 350 tests); fixes for the bugs they found:

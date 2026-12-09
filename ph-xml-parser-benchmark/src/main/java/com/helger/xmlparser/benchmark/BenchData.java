@@ -103,6 +103,116 @@ public final class BenchData
   /**
    * @param nSize
    *        Approximate size in characters
+   * @return A large UBL style invoice (Peppol BIS Billing 3.0 structure) with namespaces: header,
+   *         parties, as many detailed invoice lines as fit, tax and monetary totals
+   */
+  @NonNull
+  public static String largeInvoice (final int nSize)
+  {
+    final Random aRandom = new Random (7);
+    final StringBuilder aSB = new StringBuilder (nSize + 64 * 1024);
+    aSB.append ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    aSB.append ("<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\"\n" +
+                "         xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\"\n" +
+                "         xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n");
+    aSB.append ("  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>\n");
+    aSB.append ("  <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>\n");
+    aSB.append ("  <cbc:ID>INV-2026-4711</cbc:ID>\n  <cbc:IssueDate>2026-12-09</cbc:IssueDate>\n  <cbc:DueDate>2027-01-08</cbc:DueDate>\n");
+    aSB.append ("  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>\n  <cbc:Note>Consolidated monthly invoice &amp; delivery report</cbc:Note>\n");
+    aSB.append ("  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>\n  <cbc:BuyerReference>PO-99812</cbc:BuyerReference>\n");
+    for (final String sRole : new String [] { "AccountingSupplierParty", "AccountingCustomerParty" })
+    {
+      aSB.append ("  <cac:").append (sRole).append (">\n    <cac:Party>\n");
+      aSB.append ("      <cbc:EndpointID schemeID=\"0088\">73000100").append (aRandom.nextInt (100000)).append ("</cbc:EndpointID>\n");
+      aSB.append ("      <cac:PartyName>\n        <cbc:Name>");
+      _words (aSB, aRandom, 3);
+      aSB.append (" GmbH</cbc:Name>\n      </cac:PartyName>\n");
+      aSB.append ("      <cac:PostalAddress>\n        <cbc:StreetName>Hauptstra\u00dfe ")
+         .append (1 + aRandom.nextInt (200))
+         .append ("</cbc:StreetName>\n        <cbc:CityName>Wien</cbc:CityName>\n        <cbc:PostalZone>1010</cbc:PostalZone>\n" +
+                  "        <cac:Country><cbc:IdentificationCode>AT</cbc:IdentificationCode></cac:Country>\n      </cac:PostalAddress>\n");
+      aSB.append ("      <cac:PartyTaxScheme>\n        <cbc:CompanyID>ATU")
+         .append (10000000 + aRandom.nextInt (89999999))
+         .append ("</cbc:CompanyID>\n        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n      </cac:PartyTaxScheme>\n");
+      aSB.append ("    </cac:Party>\n  </cac:").append (sRole).append (">\n");
+    }
+    // reserve room for the totals at the end
+    final int nLinesEnd = nSize - 2048;
+    long nTotalCents = 0;
+    int nLine = 1;
+    while (aSB.length () < nLinesEnd)
+    {
+      final int nQuantity = 1 + aRandom.nextInt (500);
+      final int nPriceCents = 50 + aRandom.nextInt (100_000);
+      final long nAmountCents = (long) nQuantity * nPriceCents;
+      nTotalCents += nAmountCents;
+      aSB.append ("  <cac:InvoiceLine>\n    <cbc:ID>").append (nLine).append ("</cbc:ID>\n");
+      if (aRandom.nextInt (4) == 0)
+      {
+        aSB.append ("    <cbc:Note>");
+        _words (aSB, aRandom, 6 + aRandom.nextInt (10));
+        aSB.append ("</cbc:Note>\n");
+      }
+      aSB.append ("    <cbc:InvoicedQuantity unitCode=\"C62\">").append (nQuantity).append ("</cbc:InvoicedQuantity>\n");
+      aSB.append ("    <cbc:LineExtensionAmount currencyID=\"EUR\">")
+         .append (nAmountCents / 100)
+         .append ('.')
+         .append (nAmountCents % 100 < 10 ? "0" : "")
+         .append (nAmountCents % 100)
+         .append ("</cbc:LineExtensionAmount>\n");
+      aSB.append ("    <cbc:AccountingCost>CC-").append (aRandom.nextInt (1000)).append ("</cbc:AccountingCost>\n");
+      aSB.append ("    <cac:OrderLineReference><cbc:LineID>").append (aRandom.nextInt (10000)).append ("</cbc:LineID></cac:OrderLineReference>\n");
+      aSB.append ("    <cac:Item>\n      <cbc:Description>");
+      _words (aSB, aRandom, 8 + aRandom.nextInt (16));
+      aSB.append ("</cbc:Description>\n      <cbc:Name>");
+      _words (aSB, aRandom, 3);
+      aSB.append ("</cbc:Name>\n");
+      aSB.append ("      <cac:SellersItemIdentification><cbc:ID>SKU-")
+         .append (aRandom.nextInt (1_000_000))
+         .append ("</cbc:ID></cac:SellersItemIdentification>\n");
+      aSB.append ("      <cac:StandardItemIdentification><cbc:ID schemeID=\"0160\">")
+         .append (4_000_000_000_000L + aRandom.nextInt (1_000_000_000))
+         .append ("</cbc:ID></cac:StandardItemIdentification>\n");
+      aSB.append ("      <cac:CommodityClassification><cbc:ItemClassificationCode listID=\"STI\">")
+         .append (10_000_000 + aRandom.nextInt (89_999_999))
+         .append ("</cbc:ItemClassificationCode></cac:CommodityClassification>\n");
+      aSB.append ("      <cac:ClassifiedTaxCategory>\n        <cbc:ID>S</cbc:ID>\n        <cbc:Percent>20</cbc:Percent>\n" +
+                  "        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>\n      </cac:ClassifiedTaxCategory>\n");
+      final int nProperties = aRandom.nextInt (3);
+      for (int i = 0; i < nProperties; i++)
+      {
+        aSB.append ("      <cac:AdditionalItemProperty><cbc:Name>");
+        _words (aSB, aRandom, 1);
+        aSB.append ("</cbc:Name><cbc:Value>");
+        _words (aSB, aRandom, 2);
+        aSB.append ("</cbc:Value></cac:AdditionalItemProperty>\n");
+      }
+      aSB.append ("    </cac:Item>\n");
+      aSB.append ("    <cac:Price>\n      <cbc:PriceAmount currencyID=\"EUR\">")
+         .append (nPriceCents / 100)
+         .append ('.')
+         .append (nPriceCents % 100 < 10 ? "0" : "")
+         .append (nPriceCents % 100)
+         .append ("</cbc:PriceAmount>\n      <cbc:BaseQuantity unitCode=\"C62\">1</cbc:BaseQuantity>\n    </cac:Price>\n");
+      aSB.append ("  </cac:InvoiceLine>\n");
+      nLine++;
+    }
+    final long nTaxCents = nTotalCents / 5;
+    aSB.append ("  <cac:TaxTotal>\n    <cbc:TaxAmount currencyID=\"EUR\">")
+       .append (nTaxCents / 100)
+       .append ("</cbc:TaxAmount>\n  </cac:TaxTotal>\n");
+    aSB.append ("  <cac:LegalMonetaryTotal>\n    <cbc:LineExtensionAmount currencyID=\"EUR\">")
+       .append (nTotalCents / 100)
+       .append ("</cbc:LineExtensionAmount>\n    <cbc:PayableAmount currencyID=\"EUR\">")
+       .append ((nTotalCents + nTaxCents) / 100)
+       .append ("</cbc:PayableAmount>\n  </cac:LegalMonetaryTotal>\n");
+    aSB.append ("</Invoice>\n");
+    return aSB.toString ();
+  }
+
+  /**
+   * @param nSize
+   *        Approximate size in characters
    * @return Data oriented document: many small records with attributes and short text
    */
   @NonNull
@@ -325,6 +435,7 @@ public final class BenchData
     return switch (sName)
     {
       case "invoice" -> invoice ().getBytes (StandardCharsets.UTF_8);
+      case "invoice-20mb" -> largeInvoice (20 * 1024 * 1024).getBytes (StandardCharsets.UTF_8);
       case "records" -> records (nSize).getBytes (StandardCharsets.UTF_8);
       case "prose" -> prose (nSize).getBytes (StandardCharsets.UTF_8);
       case "attributes" -> attributes (nSize).getBytes (StandardCharsets.UTF_8);
