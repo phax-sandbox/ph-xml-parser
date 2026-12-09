@@ -641,7 +641,9 @@ public final class XmlScanner extends AbstractDtdScanner
               throw fatal ("The namespace '" + XMLNS_NS_URI + "' must not be declared");
             if (sURI.isEmpty ())
               throw fatal ("The prefix '" + sPrefix + "' must not be undeclared (empty namespace name) in XML 1.0");
-            _bindNamespace (sPrefix, sURI);
+            // "xml" is predeclared: a (correct) declaration binds nothing and reports no prefix mapping
+            if (sPrefix != "xml")
+              _bindNamespace (sPrefix, sURI);
             m_aAttrFlags[i] |= ATTR_NSDECL;
           }
       }
@@ -705,7 +707,8 @@ public final class XmlScanner extends AbstractDtdScanner
                          "' have the same expanded name");
       }
     // 5. remove namespace declarations from the attribute list
-    if (!m_bReportNsAttrs && m_nNsCount > m_aElemNsStart[m_nDepth - 1])
+    // (by attribute count: a declaration of the predeclared "xml" prefix binds nothing)
+    if (!m_bReportNsAttrs && m_nNsDeclAttrs > 0)
     {
       int nOut = 0;
       for (int i = 0; i < nAttrCount; i++)

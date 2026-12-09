@@ -21,6 +21,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +39,10 @@ import com.helger.annotation.concurrent.Immutable;
 @Immutable
 public final class UriHelper
 {
+  /** RFC 3986 appendix B */
+  private static final Pattern URI_REFERENCE = Pattern.compile ("^(([^:/?#]+):)?(//([^/?#]*))?([^?#]*)(\\?([^#]*))?(#(.*))?$",
+                                                                 Pattern.DOTALL);
+
   private UriHelper ()
   {}
 
@@ -81,14 +87,156 @@ public final class UriHelper
     return aSB == null ? s : aSB.toString ();
   }
 
+  /** The components of a URI reference (RFC 3986 appendix B); absent components are <code>null</code> */
+  private static final class Components
+  {
+    private final String m_sScheme;
+    private final String m_sAuthority;
+    private final String m_sPath;
+    private final String m_sQuery;
+    private final String m_sFragment;
+
+    Components (@Nullable final String sScheme,
+                @Nullable final String sAuthority,
+                @NonNull final String sPath,
+                @Nullable final String sQuery,
+                @Nullable final String sFragment)
+    {
+      m_sScheme = sScheme;
+      m_sAuthority = sAuthority;
+      m_sPath = sPath;
+      m_sQuery = sQuery;
+      m_sFragment = sFragment;
+    }
+
+    @NonNull
+    static Components parse (@NonNull final String s)
+    {
+      final Matcher aMatcher = URI_REFERENCE.matcher (s);
+      // the pattern matches every string
+      aMatcher.matches ();
+      return new Components (aMatcher.group (2), aMatcher.group (4), aMatcher.group (5), aMatcher.group (7), aMatcher.group (9));
+    }
+
+    /**
+     * @return The recomposed reference (RFC 3986 section 5.3)
+     */
+    @NonNull
+    String getAsString ()
+    {
+      final StringBuilder aSB = new StringBuilder ();
+      if (m_sScheme != null)
+        aSB.append (m_sScheme).append (':');
+      if (m_sAuthority != null)
+        aSB.append ("//").append (m_sAuthority);
+      aSB.append (m_sPath);
+      if (m_sQuery != null)
+        aSB.append ('?').append (m_sQuery);
+      if (m_sFragment != null)
+        aSB.append ('#').append (m_sFragment);
+      return aSB.toString ();
+    }
+  }
+
   /**
-   * Resolves a system identifier against a base URI.
+   * Removes the "." and ".." segments of a path (RFC 3986 section 5.2.4).
+   */
+  @NonNull
+  private static String _removeDotSegments (@NonNull final String sPath)
+  {
+    String sIn = sPath;
+    final StringBuilder aOut = new StringBuilder (sPath.length ());
+    while (!sIn.isEmpty ())
+    {
+      if (sIn.startsWith ("../"))
+        sIn = sIn.substring (3);
+      else
+        if (sIn.startsWith ("./"))
+          sIn = sIn.substring (2);
+        else
+          if (sIn.startsWith ("/./"))
+            sIn = sIn.substring (2);
+          else
+            if (sIn.equals ("/."))
+              sIn = "/";
+            else
+              if (sIn.startsWith ("/../") || sIn.equals ("/.."))
+              {
+                sIn = sIn.length () == 3 ? "/" : sIn.substring (3);
+                final int nLast = aOut.lastIndexOf ("/");
+                aOut.setLength (nLast < 0 ? 0 : nLast);
+              }
+              else
+                if (sIn.equals (".") || sIn.equals (".."))
+                  sIn = "";
+                else
+                {
+                  // move the first segment (with its leading "/", if any) to the output
+                  final int nNext = sIn.indexOf ('/', 1);
+                  final int nEnd = nNext < 0 ? sIn.length () : nNext;
+                  aOut.append (sIn, 0, nEnd);
+                  sIn = sIn.substring (nEnd);
+                }
+    }
+    return aOut.toString ();
+  }
+
+  /**
+   * Resolves a reference against an absolute base (RFC 3986 section 5.2.2, with the merge of
+   * section 5.2.3).
+   */
+  @NonNull
+  private static Components _resolve (@NonNull final Components aRef, @NonNull final Components aBase)
+  {
+    if (aRef.m_sScheme != null)
+      return new Components (aRef.m_sScheme,
+                             aRef.m_sAuthority,
+                             _removeDotSegments (aRef.m_sPath),
+                             aRef.m_sQuery,
+                             aRef.m_sFragment);
+    if (aRef.m_sAuthority != null)
+      return new Components (aBase.m_sScheme,
+                             aRef.m_sAuthority,
+                             _removeDotSegments (aRef.m_sPath),
+                             aRef.m_sQuery,
+                             aRef.m_sFragment);
+    final String sPath;
+    final String sQuery;
+    if (aRef.m_sPath.isEmpty ())
+    {
+      sPath = aBase.m_sPath;
+      sQuery = aRef.m_sQuery != null ? aRef.m_sQuery : aBase.m_sQuery;
+    }
+    else
+    {
+      if (aRef.m_sPath.startsWith ("/"))
+        sPath = _removeDotSegments (aRef.m_sPath);
+      else
+      {
+        final String sMerged;
+        if (aBase.m_sAuthority != null && aBase.m_sPath.isEmpty ())
+          sMerged = "/" + aRef.m_sPath;
+        else
+          sMerged = aBase.m_sPath.substring (0, aBase.m_sPath.lastIndexOf ('/') + 1) + aRef.m_sPath;
+        sPath = _removeDotSegments (sMerged);
+      }
+      sQuery = aRef.m_sQuery;
+    }
+    return new Components (aBase.m_sScheme, aBase.m_sAuthority, sPath, sQuery, aRef.m_sFragment);
+  }
+
+  /**
+   * Resolves a system identifier against a base URI as RFC 3986 section 5.2 describes, after
+   * escaping both as XML 1.0 section 4.2.2 describes. Without a base, or with a relative base, the
+   * current directory is the base. A "jar:" style base ("jar:file:/x.jar!/a/b.xml") is resolved on
+   * the path after "!/".
    *
    * @param sSystemID
    *        The system identifier as written. May not be <code>null</code>.
    * @param sBaseURI
    *        The base URI. May be <code>null</code>.
-   * @return The absolute URI if it can be determined, otherwise the system ID unchanged.
+   * @return The absolute URI if it can be determined, otherwise the system ID unchanged (if it is
+   *         no URI reference even after escaping) or escaped (if the base is opaque).
    */
   @NonNull
   public static String resolve (@NonNull final String sSystemID, @Nullable final String sBaseURI)
@@ -96,35 +244,39 @@ public final class UriHelper
     final String sEscaped = escape (sSystemID);
     try
     {
+      // syntax check only
       final URI aRef = new URI (sEscaped);
       if (aRef.isAbsolute ())
         return sEscaped;
+      final Components aCwd = Components.parse (new File (".").getAbsoluteFile ().toURI ().toString ());
+      Components aBase;
       if (sBaseURI == null || sBaseURI.isEmpty ())
+        aBase = aCwd;
+      else
       {
-        // relative to the current directory
-        final URI aCwd = new File (".").getAbsoluteFile ().toURI ();
-        return aCwd.resolve (aRef).toString ();
+        final String sEscapedBase = escape (sBaseURI);
+        // syntax check only
+        new URI (sEscapedBase);
+        aBase = Components.parse (sEscapedBase);
+        if (aBase.m_sScheme == null)
+          aBase = _resolve (aBase, aCwd);
       }
-      URI aBase = new URI (escape (sBaseURI));
-      if (!aBase.isAbsolute ())
-        aBase = new File (".").getAbsoluteFile ().toURI ().resolve (aBase);
-      if (aBase.isOpaque ())
+      if (aBase.m_sAuthority == null && !aBase.m_sPath.startsWith ("/"))
       {
-        // e.g. "jar:file:/x.jar!/a/b.xml" - resolve on the part after the scheme
-        final String sScheme = aBase.getScheme ();
-        final String sRest = aBase.getSchemeSpecificPart ();
-        final int nSep = sRest.lastIndexOf ("!/");
-        if (nSep >= 0)
-        {
-          final URI aInner = new URI ("file:" + sRest.substring (nSep + 1));
-          final String sResolved = aInner.resolve (aRef).getPath ();
-          return sScheme + ":" + sRest.substring (0, nSep + 1) + sResolved;
-        }
-        return sEscaped;
+        // an opaque base, e.g. "jar:file:/x.jar!/a/b.xml": resolve on the part after "!"
+        final int nSep = aBase.m_sPath.lastIndexOf ("!/");
+        if (nSep < 0)
+          return sEscaped;
+        final Components aInner = new Components ("file", null, aBase.m_sPath.substring (nSep + 1), aBase.m_sQuery, null);
+        final Components aResolved = _resolve (Components.parse (sEscaped), aInner);
+        return aBase.m_sScheme +
+               ":" +
+               aBase.m_sPath.substring (0, nSep + 1) +
+               new Components (null, null, aResolved.m_sPath, aResolved.m_sQuery, aResolved.m_sFragment).getAsString ();
       }
-      return aBase.resolve (aRef).toString ();
+      return _resolve (Components.parse (sEscaped), aBase).getAsString ();
     }
-    catch (final URISyntaxException | IllegalArgumentException ex)
+    catch (final URISyntaxException ex)
     {
       return sSystemID;
     }

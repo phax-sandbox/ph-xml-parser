@@ -62,7 +62,9 @@ only), ph-commons is used in tests only.
   created on demand and cached per index (identity); everything modifying throws NO_MODIFICATION_ALLOWED_ERR,
   creating nodes NOT_SUPPORTED_ERR. `newDocument ()` and `getImplementation ()` give the mutable fast DOM.
 - Tests: unit tests per package of `ph-xml-parser-core` (`io`, `parser`, `dtd`, `sax`); a test that shows an open bug
-  stays as its own method with `@Ignore ("<bug>")` until the fix. `SaxPropertyTest` compares with the JDK parser; its documented JDK deviations (leniencies, 4th edition name
+  stays as its own method with `@Ignore ("<bug>")` until the fix. Reference model property tests (`*PropertyTest`
+  in `io`, `parser`, `sax`, `dtd` other than `SaxPropertyTest`) compare with a model computed by the test from the
+  specifications, never with the code under test. `SaxPropertyTest` compares with the JDK parser; its documented JDK deviations (leniencies, 4th edition name
   rules, version 1.x, DTD PIs, entity end events) are listed in `docs/jdk-differences.md` - keep both in sync.
   Shared test helpers (`RandomXmlGenerator`, `SaxEventRecorder`) are in the parser's test-jar.
 - Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"

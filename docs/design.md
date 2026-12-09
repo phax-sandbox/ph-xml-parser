@@ -80,6 +80,14 @@ of the current token. The SAX reader (`PhXmlXMLReader`) and both DOM builders (`
 * Every other charset the JDK knows goes through `CharsetDecodingReader` (a `CharsetDecoder` that reports malformed
   and unmappable input as errors). These encodings are rare, so correctness was preferred over speed there.
 
+## System identifiers
+
+System identifiers are URI references (XML 1.0 4.2.2). Characters a URI may not contain (spaces, non-ASCII, ...)
+are escaped as %HH of their UTF-8 bytes, then the reference is resolved against the base URI with the algorithm of
+RFC 3986 section 5.2 (`UriHelper`). `java.net.URI` only checks the syntax: it implements the older RFC 2396, which
+resolves empty and query-only references, ".." above the root and empty authorities differently. Without a base, or
+with a relative one, the current directory is the base; a "jar:" base is resolved on the path after "!/".
+
 ## DTD: correctness first
 
 DTD support exists mainly to pass the conformance suite; in practice XML Schema (and possibly RELAX NG) is used for
@@ -164,3 +172,12 @@ the JDK deviates from the specifications, ph-xml-parser follows the specificatio
   the JDK parser; damaged documents must be rejected as the JDK rejects them (minus the documented JDK deviations).
 * **Invariance properties:** the same events for buffer sizes down to one character, input arriving one byte at a time,
   17 encodings and both flavours. These target the buffer invariant and the entity frames, the most error-prone parts.
+* **Reference model properties:** expectations computed by the test from the specification text, independent of the
+  parser and the JDK: encoding detection (XML 1.0 4.3.3 / Appendix F), entity expansion in content and attribute
+  values with the expansion and size limits (4.4, 4.5, 3.3.3), element depth / attribute count / name length limits,
+  attribute value normalisation of tokenized types (3.3.3), URI resolution (4.2.2 escaping, RFC 3986 section 5),
+  namespace scoping and namespace well-formedness, the `Attributes2` view of a start tag, ID/IDREF validation,
+  `DeclHandler`/`DTDHandler` events (also with parameter entities) and attribute defaults. A property that shows an
+  open bug stays as its own `@Ignore`d method until the fix.
+* **Robustness:** random bytes and damaged documents (inserted markup, byte edits, several encodings) end with a
+  `SAXException` or `IOException` within a timeout, never with another exception.

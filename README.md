@@ -122,3 +122,8 @@ v0.1.0 - work in progress
   in non-UTF encodings, `EntityResolver2.getExternalSubset` not called, SAX features changing each other,
   `Attributes.getIndex (uri, localName)` without namespace processing, DTD validation not restored after resetting
   the JAXP 1.2 schema language
+* Property based tests against reference models written from the specifications (encoding detection, entity
+  expansion and limits, structural limits, tokenized attribute normalisation, URI resolution, namespace scoping, the
+  `Attributes2` view, ID/IDREF validation, declaration events, attribute defaults) and robustness against damaged
+  input; fixes: system identifiers are resolved by RFC 3986 (was RFC 2396 via `java.net.URI`), no prefix mapping
+  events for a declaration of the predeclared `xml` prefix
