@@ -122,15 +122,52 @@ public final class CompactDomBuilder
     return nCode;
   }
 
-  private int _addChild (final byte nKind, final int nName, final int nAlpha, final int nBeta)
+  /**
+   * Ends the pending text node. A text node of only newlines followed by only spaces or only tabs
+   * (indentation) is stored as a code in its alpha value instead of in the character store, if its
+   * characters are the last ones of the store.
+   */
+  private void _endPendingText ()
   {
-    final int nParent = m_aParents[m_nDepth];
-    final int nIndex = m_aDoc.addNode (nKind, nParent, nName, nAlpha, nBeta);
+    final int nIndex = m_nPendingText;
+    if (nIndex < 0)
+      return;
+    m_nPendingText = -1;
+    final CompactDocument aDoc = m_aDoc;
+    if ((aDoc.m_aKind[nIndex] & CompactDocument.KIND_MASK) != CompactDocument.K_TEXT)
+      return;
+    final int nStart = aDoc.m_aAlpha[nIndex];
+    final int nLen = aDoc.m_aBeta[nIndex];
+    if (nLen == 0 || nStart + nLen != aDoc.getCharLength ())
+      return;
+    int nNewlines = 0;
+    while (nNewlines < nLen && aDoc.getChar (nStart + nNewlines) == '\n')
+      nNewlines++;
+    final char cIndent = nNewlines < nLen ? aDoc.getChar (nStart + nNewlines) : ' ';
+    if (cIndent != ' ' && cIndent != '\t')
+      return;
+    for (int i = nStart + nNewlines + 1; i < nStart + nLen; i++)
+      if (aDoc.getChar (i) != cIndent)
+        return;
+    if (nNewlines >= 1 << 29)
+      return;
+    aDoc.m_aAlpha[nIndex] = CompactDocument.getInlineWhitespaceAlpha (nNewlines, cIndent == '\t');
+    aDoc.truncateChars (nStart);
+  }
+
+  private int _addChild (final byte nKind, final int nAlpha, final int nBeta)
+  {
+    _endPendingText ();
+    final int nIndex = m_aDoc.addNode (nKind, nAlpha, nBeta);
     final int nPrev = m_aLastChild[m_nDepth];
     if (nPrev >= 0)
       m_aDoc.m_aNext[nPrev] = nIndex;
+    else
+    {
+      // the first child: it is the next index after the parent
+      m_aDoc.m_aKind[m_aParents[m_nDepth]] |= CompactDocument.FLAG_HAS_CHILDREN;
+    }
     m_aLastChild[m_nDepth] = nIndex;
-    m_nPendingText = -1;
     return nIndex;
   }
 
@@ -146,8 +183,22 @@ public final class CompactDomBuilder
     m_aLastChild[m_nDepth] = -1;
   }
 
+  /**
+   * Closes the current parent: the next link of its last child points back to it.
+   */
+  private void _pop ()
+  {
+    _endPendingText ();
+    final int nLast = m_aLastChild[m_nDepth];
+    if (nLast >= 0)
+      m_aDoc.m_aNext[nLast] = -1 - m_aParents[m_nDepth];
+    m_nDepth--;
+  }
+
   private void _startElement (@NonNull final XmlScanner aScanner)
   {
+    // before the attribute values go to the character store
+    _endPendingText ();
     final int nName = _getNameCode (aScanner.getElementName (), m_bNamespaceAware ? aScanner.getElementURI () : null);
     final int nAttrCount = aScanner.getAttributeCount ();
     final int nFirstAttr = m_aDoc.m_nAttrSize;
@@ -165,10 +216,12 @@ public final class CompactDomBuilder
         final DtdAttributeDecl aDecl = aScanner.getAttributeDecl (i);
         if (aDecl != null && aDecl.getType () == EDtdAttributeType.ID)
           nFlags |= CompactDocument.ATTR_ID;
+        if (i == nAttrCount - 1)
+          nFlags |= CompactDocument.ATTR_LAST;
         m_aDoc.addAttribute (nAttrName, nStart, nLen, nFlags);
       }
     }
-    final int nIndex = _addChild (CompactDocument.K_ELEMENT, nName, nFirstAttr, nAttrCount);
+    final int nIndex = _addChild (CompactDocument.K_ELEMENT, nAttrCount > 0 ? nFirstAttr : -1, nName);
     _push (nIndex);
   }
 
@@ -187,13 +240,13 @@ public final class CompactDomBuilder
       // contiguous in the character store: extend the pending node
       m_aDoc.m_aBeta[m_nPendingText] += nLen;
       if (!bIgnorable)
-        m_aDoc.m_aKind[m_nPendingText] &= CompactDocument.KIND_MASK;
+        m_aDoc.m_aKind[m_nPendingText] &= (byte) ~CompactDocument.FLAG_ECW;
       return;
     }
     byte nKind = bCData ? CompactDocument.K_CDATA : CompactDocument.K_TEXT;
     if (bIgnorable && !bCData)
       nKind |= CompactDocument.FLAG_ECW;
-    final int nIndex = _addChild (nKind, -1, nStart, nLen);
+    final int nIndex = _addChild (nKind, nStart, nLen);
     m_nPendingText = nIndex;
   }
 
@@ -202,7 +255,7 @@ public final class CompactDomBuilder
     final Dtd aDtd = aScanner.getDtd ();
     if (aDtd == null)
       return;
-    final int nIndex = _addChild (CompactDocument.K_DOCUMENT_TYPE, -1, 0, 0);
+    final int nIndex = _addChild (CompactDocument.K_DOCUMENT_TYPE, -1, -1);
     final CompactDocumentType aDT = new CompactDocumentType (m_aDoc,
                                                              nIndex,
                                                              aDtd.getName ().getQName (),
@@ -253,8 +306,7 @@ public final class CompactDomBuilder
             _startElement (aScanner);
             break;
           case XmlScanner.END_ELEMENT:
-            m_nDepth--;
-            m_nPendingText = -1;
+            _pop ();
             break;
           case XmlScanner.CHARACTERS:
             _characters (aScanner);
@@ -262,16 +314,19 @@ public final class CompactDomBuilder
           case XmlScanner.COMMENT:
             if (!m_bIgnoreComments)
             {
+              _endPendingText ();
               final int nLen = aScanner.getTextLength ();
               final int nStart = m_aDoc.appendChars (aScanner.getTextBuffer (), aScanner.getTextStart (), nLen);
-              _addChild (CompactDocument.K_COMMENT, -1, nStart, nLen);
+              _addChild (CompactDocument.K_COMMENT, nStart, nLen);
             }
             break;
           case XmlScanner.PROCESSING_INSTRUCTION:
           {
+            _endPendingText ();
             final String sData = aScanner.getPIData ();
             final int nStart = m_aDoc.appendChars (sData.toCharArray (), 0, sData.length ());
-            _addChild (CompactDocument.K_PI, _getPlainNameCode (aScanner.getPITarget ()), nStart, sData.length ());
+            final int nIndex = _addChild (CompactDocument.K_PI, nStart, _getPlainNameCode (aScanner.getPITarget ()));
+            m_aDoc.addProcessingInstructionLength (nIndex, sData.length ());
             break;
           }
           case XmlScanner.START_CDATA:
@@ -279,16 +334,17 @@ public final class CompactDomBuilder
             if (!m_bCoalescing)
             {
               // the node exists even for an empty section; its chunks extend it
-              m_nPendingText = _addChild (CompactDocument.K_CDATA, -1, m_aDoc.getCharLength (), 0);
+              _endPendingText ();
+              m_nPendingText = _addChild (CompactDocument.K_CDATA, m_aDoc.getCharLength (), 0);
             }
             else
               if (m_nPendingText < 0)
-                m_nPendingText = _addChild (CompactDocument.K_TEXT, -1, m_aDoc.getCharLength (), 0);
+                m_nPendingText = _addChild (CompactDocument.K_TEXT, m_aDoc.getCharLength (), 0);
             break;
           case XmlScanner.END_CDATA:
             m_bInCData = false;
             if (!m_bCoalescing)
-              m_nPendingText = -1;
+              _endPendingText ();
             break;
           case XmlScanner.DOCTYPE:
             _doctype (aScanner);
@@ -298,24 +354,21 @@ public final class CompactDomBuilder
             {
               final String sName = aScanner.getEntityName ();
               final int nIndex = _addChild (CompactDocument.K_ENTITY_REFERENCE,
-                                            _getPlainNameCode (aScanner.getSymbolTable ().lookup (sName)),
-                                            0,
-                                            0);
+                                            -1,
+                                            _getPlainNameCode (aScanner.getSymbolTable ().lookup (sName)));
               _push (nIndex);
             }
             break;
           case XmlScanner.END_ENTITY:
             if (!m_bExpandEntities)
-            {
-              m_nDepth--;
-              m_nPendingText = -1;
-            }
+              _pop ();
             break;
           case XmlScanner.SKIPPED_ENTITY:
-            _addChild (CompactDocument.K_ENTITY_REFERENCE, _getPlainNameCode (aScanner.getSymbolTable ().lookup (aScanner.getEntityName ())), 0, 0);
+            _addChild (CompactDocument.K_ENTITY_REFERENCE, -1, _getPlainNameCode (aScanner.getSymbolTable ().lookup (aScanner.getEntityName ())));
             break;
           case XmlScanner.END_DOCUMENT:
           {
+            _endPendingText ();
             final CompactDocument aDoc = m_aDoc;
             aDoc.m_sDocumentURI = sDocumentURI;
             aDoc.m_sXmlVersion = "1.1".equals (aScanner.getXMLVersion ()) ? "1.1" : "1.0";

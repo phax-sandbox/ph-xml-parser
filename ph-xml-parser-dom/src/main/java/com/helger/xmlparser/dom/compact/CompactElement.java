@@ -36,9 +36,8 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-final class CompactElement extends AbstractCompactNode implements Element
+final class CompactElement extends AbstractCompactTreeNode implements Element
 {
-  private NamedNodeMap m_aAttrMap;
 
   CompactElement (@NonNull final CompactDocument aDoc, final int nIndex)
   {
@@ -48,7 +47,7 @@ final class CompactElement extends AbstractCompactNode implements Element
   @NonNull
   private CompactName _name ()
   {
-    return m_aDoc.getNameEntry (m_aDoc.m_aName[m_nIndex]);
+    return m_aDoc.getNameEntry (m_aDoc.m_aBeta[m_nIndex]);
   }
 
   private static boolean _matchesAll (@NonNull final String s)
@@ -65,7 +64,7 @@ final class CompactElement extends AbstractCompactNode implements Element
     int [] aFound = new int [16];
     int nCount = 0;
     for (int n = nRoot + 1; n < nEnd; n++)
-      if (aDoc.getKind (n) == ELEMENT_NODE && aNameMatcher.test (aDoc.m_aName[n]))
+      if (aDoc.getKind (n) == ELEMENT_NODE && aNameMatcher.test (aDoc.m_aBeta[n]))
       {
         if (nCount == aFound.length)
           aFound = Arrays.copyOf (aFound, nCount * 2);
@@ -110,6 +109,9 @@ final class CompactElement extends AbstractCompactNode implements Element
     });
   }
 
+  /**
+   * @return The index of the first attribute; only meaningful if {@link #getAttrCount()} is not 0
+   */
   int getFirstAttrIndex ()
   {
     return m_aDoc.m_aAlpha[m_nIndex];
@@ -117,7 +119,7 @@ final class CompactElement extends AbstractCompactNode implements Element
 
   int getAttrCount ()
   {
-    return m_aDoc.m_aBeta[m_nIndex];
+    return m_aDoc.getAttrCount (m_nIndex);
   }
 
   /**
@@ -171,15 +173,14 @@ final class CompactElement extends AbstractCompactNode implements Element
   @Override
   public NamedNodeMap getAttributes ()
   {
-    if (m_aAttrMap == null)
-      m_aAttrMap = new CompactAttributeMap (m_aDoc, this);
-    return m_aAttrMap;
+    // a new (cheap) view per call: a cached one would make every element object larger
+    return new CompactAttributeMap (m_aDoc, this);
   }
 
   @Override
   public boolean hasAttributes ()
   {
-    return getAttrCount () > 0;
+    return getFirstAttrIndex () >= 0;
   }
 
   @Override
@@ -210,7 +211,7 @@ final class CompactElement extends AbstractCompactNode implements Element
     {
       final int nKind = m_aDoc.getKind (n);
       if (nKind == TEXT_NODE || nKind == CDATA_SECTION_NODE)
-        m_aDoc.appendTo (aSB, m_aDoc.m_aAlpha[n], m_aDoc.m_aBeta[n]);
+        m_aDoc.appendCharacterData (aSB, n);
     }
     return aSB.toString ();
   }

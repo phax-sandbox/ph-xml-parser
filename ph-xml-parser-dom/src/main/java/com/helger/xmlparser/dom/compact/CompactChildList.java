@@ -68,7 +68,7 @@ final class CompactChildList implements NodeList
       return null;
     m_nLastPos = nPos;
     m_nLastIndex = nNode;
-    return m_aDoc.getNode (nNode);
+    return m_aDoc.getNode (nNode, m_nParent);
   }
 
   public int getLength ()

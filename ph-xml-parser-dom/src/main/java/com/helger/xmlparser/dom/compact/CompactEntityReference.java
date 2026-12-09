@@ -27,7 +27,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-final class CompactEntityReference extends AbstractCompactNode implements EntityReference
+final class CompactEntityReference extends AbstractCompactTreeNode implements EntityReference
 {
   CompactEntityReference (@NonNull final CompactDocument aDoc, final int nIndex)
   {
@@ -36,7 +36,7 @@ final class CompactEntityReference extends AbstractCompactNode implements Entity
 
   public String getNodeName ()
   {
-    return m_aDoc.getNameEntry (m_aDoc.m_aName[m_nIndex]).m_sQName;
+    return m_aDoc.getNameEntry (m_aDoc.m_aBeta[m_nIndex]).m_sQName;
   }
 
   public short getNodeType ()

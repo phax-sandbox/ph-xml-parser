@@ -219,6 +219,47 @@ of the 4th edition (the IBM tests P85/P87 and others with 5th edition names, see
 [jdk-differences.md](../jdk-differences.md)). BFO SAX signals most errors with runtime exceptions instead of
 `SAXParseException` (counted as rejections here).
 
+## Compact DOM with the smaller layout
+
+Later the same day the compact DOM got a smaller array layout (see [the design document](../design.md#compact-dom)):
+13 instead of 21 bytes per node (no parent array, no attribute count, name code and character data length share one
+array) and indentation white space stored as a code instead of text. Retained heap measured again with all models
+(`DomMemoryMain`, `-Xms8g -Xmx8g`; the other columns are unchanged):
+
+| Document | JDK | Xerces | Saxon | phoxtrot | ph-xml-parser fast | compact before | compact now |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| invoice (5 KB) | 0.03 | 0.08 | 0.01 | 0.03 | 0.02 | 0.01 | **0.01** |
+| records | 14.47 | 14.26 | 5.52 | 13.49 | 12.80 | 5.05 | **3.28** |
+| prose | 3.82 | 3.84 | 2.39 | 3.44 | 3.17 | 2.37 | **2.20** |
+| attributes | 13.49 | 13.32 | 8.90 | 13.71 | 15.52 | 3.65 | **3.16** |
+| cjk | 5.72 | 5.78 | 3.39 | 6.28 | 5.77 | 2.79 | **2.30** |
+| invoice-20mb | 69.47 | 68.39 | 26.63 | 70.84 | 60.80 | 30.06 | **18.06** |
+| nested-50mb | 228.85 | 226.38 | 114.82 | 218.01 | 206.95 | 108.59 | **68.59** |
+
+After every node was read once:
+
+| Document | JDK | Xerces | Saxon | phoxtrot | ph-xml-parser fast | compact before | compact now |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| records | 24.73 | 26.00 | **5.51** | 13.49 | 12.80 | 12.76 | 9.53 |
+| prose | 5.17 | 5.35 | **2.39** | 3.44 | 3.17 | 3.13 | 2.79 |
+| attributes | 22.10 | 21.73 | **8.90** | 13.71 | 15.52 | 10.36 | 9.25 |
+| cjk | 9.52 | 9.93 | **3.40** | 6.28 | 5.77 | 5.15 | 4.26 |
+| invoice-20mb | 136.36 | 143.03 | **26.63** | 70.84 | 60.80 | 69.38 | 48.21 |
+| nested-50mb | 392.27 | 391.43 | **114.95** | 218.01 | 206.95 | 227.85 | 164.09 |
+
+JOL deep size of the compact document before navigation: 20 MB invoice 28.06 to 17.78 MB (-37 %), records 5.25 to
+3.44 MB (-35 %).
+
+* Before navigation the compact DOM is now the smallest model for every document: a third less than Saxon's TinyTree
+  on the 20 MB invoice, 40 % less on the 50 MB document, and 1.7 (prose) to 4.4 (records) times less than the JDK
+  DOM.
+* After a full traversal it is smaller than the fast DOM on all documents, Saxon's TinyTree stays smallest (it keeps
+  no node objects).
+* Speed: a first side by side run of the old and the new layout in one session showed the build within 3 % on the
+  20 MB invoice and up to 10 % slower on the attribute heavy 2 MB documents, and build plus traversal 12 % faster on
+  the 20 MB invoice (less garbage collection). A repeat of that comparison was disturbed by another build on the
+  machine; it is still to be repeated.
+
 ## Findings
 
 * SAX: ph-xml-parser is 2.2 times as fast as the JDK parser and faster than Xerces, Woodstox, BFO SAX and MXParser on

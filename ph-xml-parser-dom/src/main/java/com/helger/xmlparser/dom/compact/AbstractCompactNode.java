@@ -76,6 +76,15 @@ abstract class AbstractCompactNode implements Node
     return m_nIndex;
   }
 
+  /**
+   * @return The parent index if this node knows it, {@link CompactDocument#PARENT_UNKNOWN}
+   *         otherwise. Overridden by the nodes that cache it.
+   */
+  int getKnownParentIndex ()
+  {
+    return CompactDocument.PARENT_UNKNOWN;
+  }
+
   public String getNodeValue () throws DOMException
   {
     return null;
@@ -88,7 +97,7 @@ abstract class AbstractCompactNode implements Node
 
   public Node getParentNode ()
   {
-    return m_aDoc.getNode (m_aDoc.m_aParent[m_nIndex]);
+    return m_aDoc.getNode (m_aDoc.getParentIndex (m_nIndex));
   }
 
   public NodeList getChildNodes ()
@@ -98,22 +107,23 @@ abstract class AbstractCompactNode implements Node
 
   public Node getFirstChild ()
   {
-    return m_aDoc.getNode (m_aDoc.getFirstChildIndex (m_nIndex));
+    return m_aDoc.getNode (m_aDoc.getFirstChildIndex (m_nIndex), m_nIndex);
   }
 
   public Node getLastChild ()
   {
-    return m_aDoc.getNode (m_aDoc.getLastChildIndex (m_nIndex));
+    return m_aDoc.getNode (m_aDoc.getLastChildIndex (m_nIndex), m_nIndex);
   }
 
   public Node getPreviousSibling ()
   {
-    return m_aDoc.getNode (m_aDoc.getPreviousSiblingIndex (m_nIndex));
+    final int nParent = getKnownParentIndex ();
+    return m_aDoc.getNode (m_aDoc.getPreviousSiblingIndex (m_nIndex, nParent), nParent);
   }
 
   public Node getNextSibling ()
   {
-    return m_aDoc.getNode (m_aDoc.m_aNext[m_nIndex]);
+    return m_aDoc.getNode (m_aDoc.getNextSiblingIndex (m_nIndex), getKnownParentIndex ());
   }
 
   public NamedNodeMap getAttributes ()

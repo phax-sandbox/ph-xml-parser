@@ -31,12 +31,9 @@ import com.helger.xmlparser.dom.DomAlgorithms;
 @NotThreadSafe
 class CompactText extends AbstractCompactCharacterData implements Text
 {
-  private final boolean m_bElementContentWhitespace;
-
-  CompactText (@NonNull final CompactDocument aDoc, final int nIndex, final boolean bElementContentWhitespace)
+  CompactText (@NonNull final CompactDocument aDoc, final int nIndex)
   {
     super (aDoc, nIndex);
-    m_bElementContentWhitespace = bElementContentWhitespace;
   }
 
   public String getNodeName ()
@@ -56,7 +53,7 @@ class CompactText extends AbstractCompactCharacterData implements Text
 
   public final boolean isElementContentWhitespace ()
   {
-    return m_bElementContentWhitespace;
+    return (m_aDoc.m_aKind[m_nIndex] & CompactDocument.FLAG_ECW) != 0;
   }
 
   public final String getWholeText ()

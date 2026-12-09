@@ -133,10 +133,24 @@ Complete, mutable DOM Level 3 Core, optimised for building and walking.
 
 Read-only DOM for documents that are kept in memory and read selectively.
 
-* The tree is stored in parallel arrays in document order, like Saxon's TinyTree: per node a kind byte, parent, next
-  sibling, name code and two data ints (element: first attribute and attribute count; character data: start and
-  length in the character store). The first child of a node is the next index if its parent is the node, so no
-  first-child array is needed. Attributes have their own arrays.
+* The tree is stored in parallel arrays in document order, like Saxon's TinyTree, with **13 bytes per node**:
+  * a kind byte with flags (has children, element content whitespace);
+  * "next": the next sibling, or for the last child `-1 - parent`. There is no parent array: the parent is found by
+    following the next links to the last sibling. Node objects cache their parent index, which is known whenever a
+    node is reached from its parent or a sibling (the usual DOM walk), so only nodes found otherwise (e.g. through
+    `getElementsByTagName`) pay the walk, once;
+  * "alpha": the first attribute of an element (-1 for none), or the start of character data and PI data in the
+    character store;
+  * "beta": the name code of an element, entity reference or PI, or the length of character data.
+  The first child of a node is the next index (has-children flag). Attributes have their own arrays; the last
+  attribute of an element carries a flag, so no attribute count is stored. The data lengths of processing
+  instructions (rare) are in a small side table.
+* **Indentation is not stored as text:** a text node of only newlines followed by only spaces or only tabs (the
+  indentation of pretty printed documents, about half of all text nodes in typical data) is stored as a code in
+  "alpha" (number of newlines, spaces or tabs) and takes no room in the character store.
+* The measurements before and after this layout (earlier: parent array, separate name array and attribute count,
+  indentation in the store): 37 % less memory for the 20 MB invoice (28.1 to 17.8 MB, JOL), 35 % for the 2 MB
+  records document.
 * All text and attribute values live in one character store that is **Latin-1 bytes until the first other
   character**, then it is inflated to `char []` (the same idea as the JDK's compact strings).
 * **Read-only:** every modifying method throws `NO_MODIFICATION_ALLOWED_ERR`, creating nodes `NOT_SUPPORTED_ERR`,
@@ -145,10 +159,10 @@ Read-only DOM for documents that are kept in memory and read selectively.
   a fallback to objects, which would cost the memory the flavour is made to save.
 * **Node identity:** DOM code relies on `==` for nodes (and `isSameNode`). Node objects are created on demand and
   cached per index, so the same node is always the same object.
-  * **Price:** after a full traversal every node object exists, and the compact DOM is about as large as the fast DOM
-    (see the 50 MB measurements). Saxon's TinyTree stays small because its API does not promise identity of node
-    objects. The compact DOM is therefore the right choice for documents that are kept and only partly navigated
-    (e.g. XPath-like access to some values); for full walks the fast DOM is as small and faster.
+  * **Price:** after a full traversal every node object exists (24 bytes each), and the compact DOM grows to two to
+    three times its initial size, still below the fast DOM. Saxon's TinyTree stays small because its API does not
+    promise identity of node objects. The compact DOM is therefore the right choice for documents that are kept and
+    only partly navigated (e.g. XPath-like access to some values); for full walks the fast DOM is faster.
 
 ## Security defaults
 

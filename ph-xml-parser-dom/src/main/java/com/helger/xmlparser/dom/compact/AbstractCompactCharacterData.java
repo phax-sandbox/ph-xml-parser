@@ -28,7 +28,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-abstract class AbstractCompactCharacterData extends AbstractCompactNode implements CharacterData
+abstract class AbstractCompactCharacterData extends AbstractCompactTreeNode implements CharacterData
 {
   AbstractCompactCharacterData (@NonNull final CompactDocument aDoc, final int nIndex)
   {
@@ -55,7 +55,7 @@ abstract class AbstractCompactCharacterData extends AbstractCompactNode implemen
 
   public final String getData () throws DOMException
   {
-    return m_aDoc.getString (m_aDoc.m_aAlpha[m_nIndex], m_aDoc.m_aBeta[m_nIndex]);
+    return m_aDoc.getCharacterData (m_nIndex);
   }
 
   public final void setData (final String sData) throws DOMException

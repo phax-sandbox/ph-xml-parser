@@ -32,6 +32,7 @@ import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 import org.w3c.dom.Text;
 import org.xml.sax.InputSource;
 
@@ -132,6 +133,61 @@ public final class CompactDocumentTest
     assertTrue (aCopy.isEqualNode (aCompact.getDocumentElement ()));
     ((Element) aCopy).setAttribute ("y", "2");
     assertEquals ("2", aMutable.getDocumentElement ().getAttribute ("y"));
+  }
+
+  @Test
+  public void testInlinedIndentation () throws Exception
+  {
+    final String sXml = "<a>\n  <b/>\n\n\t\t<c x='1' y='2'/>\n<d/>   <e/> \n <f/>\r\n  </a>";
+    final CompactDocument aDoc = (CompactDocument) _parse (sXml);
+    final Element aRoot = aDoc.getDocumentElement ();
+    final String [] aExpected = { "\n  ", "b", "\n\n\t\t", "c", "\n", "d", "   ", "e", " \n ", "f", "\n  " };
+    Node aChild = aRoot.getFirstChild ();
+    for (final String sExpected : aExpected)
+    {
+      assertEquals (sExpected, aChild.getNodeType () == Node.TEXT_NODE ? aChild.getNodeValue () : aChild.getNodeName ());
+      if (aChild.getNodeType () == Node.TEXT_NODE)
+        assertEquals (sExpected.length (), ((Text) aChild).getLength ());
+      aChild = aChild.getNextSibling ();
+    }
+    assertNull (aChild);
+    assertEquals ("\n  " + "\n\n\t\t" + "\n" + "   " + " \n " + "\n  ", aRoot.getTextContent ());
+    // only " \n " (mixed) is in the character store, besides the two attribute values
+    assertEquals (3 + 2, aDoc.getCharacterCount ());
+    assertEquals (2, aRoot.getElementsByTagName ("c").item (0).getAttributes ().getLength ());
+  }
+
+  @Test
+  public void testInlinedElementContentWhitespace () throws Exception
+  {
+    final PhXmlDocumentBuilderFactory aDBF = new PhXmlCompactDocumentBuilderFactory ();
+    aDBF.setValidating (true);
+    final Document aDoc = aDBF.newDocumentBuilder ()
+                              .parse (new InputSource (new StringReader ("<!DOCTYPE a [<!ELEMENT a (b)*><!ELEMENT b EMPTY>]><a>\n  <b/>\n</a>")));
+    final Text aWS = (Text) aDoc.getDocumentElement ().getFirstChild ();
+    assertEquals ("\n  ", aWS.getData ());
+    assertTrue (aWS.isElementContentWhitespace ());
+  }
+
+  @Test
+  public void testParentWithoutNavigation () throws Exception
+  {
+    final StringBuilder aSB = new StringBuilder ("<r>");
+    for (int i = 0; i < 1000; i++)
+      aSB.append ("<i n='").append (i).append ("'/>\n");
+    aSB.append ("<?p1 data one?><?p2?><?p3 x?></r>");
+    final Document aDoc = _parse (aSB.toString ());
+    final Element aRoot = aDoc.getDocumentElement ();
+    final NodeList aItems = aDoc.getElementsByTagName ("i");
+    // reached without the parent: found by following the next links
+    assertSame (aRoot, aItems.item (500).getParentNode ());
+    assertEquals ("499", ((Element) aItems.item (500).getPreviousSibling ().getPreviousSibling ()).getAttribute ("n"));
+    assertNull (aItems.item (0).getPreviousSibling ());
+    final Node aPI1 = aItems.item (999).getNextSibling ().getNextSibling ();
+    assertEquals ("data one", aPI1.getNodeValue ());
+    assertEquals ("", aPI1.getNextSibling ().getNodeValue ());
+    assertEquals ("x", aRoot.getLastChild ().getNodeValue ());
+    assertSame (aRoot, aRoot.getLastChild ().getParentNode ());
   }
 
   @Test

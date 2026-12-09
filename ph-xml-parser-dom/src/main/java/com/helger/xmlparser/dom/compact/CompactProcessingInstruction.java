@@ -28,7 +28,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-final class CompactProcessingInstruction extends AbstractCompactNode implements ProcessingInstruction
+final class CompactProcessingInstruction extends AbstractCompactTreeNode implements ProcessingInstruction
 {
   CompactProcessingInstruction (@NonNull final CompactDocument aDoc, final int nIndex)
   {
@@ -65,12 +65,12 @@ final class CompactProcessingInstruction extends AbstractCompactNode implements 
 
   public String getTarget ()
   {
-    return m_aDoc.getNameEntry (m_aDoc.m_aName[m_nIndex]).m_sQName;
+    return m_aDoc.getNameEntry (m_aDoc.m_aBeta[m_nIndex]).m_sQName;
   }
 
   public String getData ()
   {
-    return m_aDoc.getString (m_aDoc.m_aAlpha[m_nIndex], m_aDoc.m_aBeta[m_nIndex]);
+    return m_aDoc.getString (m_aDoc.m_aAlpha[m_nIndex], m_aDoc.getProcessingInstructionLength (m_nIndex));
   }
 
   public void setData (final String sData) throws DOMException

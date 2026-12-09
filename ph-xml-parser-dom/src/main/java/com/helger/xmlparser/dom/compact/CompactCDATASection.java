@@ -31,7 +31,7 @@ final class CompactCDATASection extends CompactText implements CDATASection
 {
   CompactCDATASection (@NonNull final CompactDocument aDoc, final int nIndex)
   {
-    super (aDoc, nIndex, false);
+    super (aDoc, nIndex);
   }
 
   @Override

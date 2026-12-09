@@ -45,11 +45,21 @@ import com.helger.xmlparser.dom.fast.FastDOMImplementation;
 
 /**
  * The document of the compact (memory saving) DOM. The tree is stored in parallel arrays in
- * document order, like Saxon's TinyTree: per node a kind byte, the parent and next sibling index, a
- * name code and two data ints (for elements the first attribute index and the attribute count, for
- * character data the start and length in the shared character store). All text and attribute
- * values live in one <code>char []</code>. DOM node objects are created on demand and cached, so
- * that a node is always represented by the same object.
+ * document order, like Saxon's TinyTree. Per node there are 13 bytes:
+ * <ul>
+ * <li>a kind byte with flags (has children, element content whitespace),</li>
+ * <li>"next": the next sibling, or for the last child of a parent <code>-1 - parent</code>, so the
+ * parent of a node is found by following the next links (node objects cache it),</li>
+ * <li>"alpha": for elements the index of the first attribute (-1 for none), for character data and
+ * processing instructions the start in the character store, for indentation white space (newlines
+ * followed by only spaces or only tabs) a negative code instead of stored characters,</li>
+ * <li>"beta": for elements, entity references and processing instructions the name code, for
+ * character data the length.</li>
+ * </ul>
+ * The first child of a node is the next index. Attributes are in their own arrays, the last one of
+ * an element carries a flag. All text and attribute values live in one character store that holds
+ * one byte per character as long as all characters are Latin-1. DOM node objects are created on
+ * demand and cached, so that a node is always represented by the same object.
  * <p>
  * The document is read-only: every modification throws a {@link DOMException}
  * (NO_MODIFICATION_ALLOWED_ERR), and creating nodes is not supported. Import nodes into a mutable
@@ -68,19 +78,27 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   static final byte K_COMMENT = COMMENT_NODE;
   static final byte K_DOCUMENT_TYPE = DOCUMENT_TYPE_NODE;
   static final byte FLAG_ECW = (byte) 0x80;
-  static final byte KIND_MASK = 0x7f;
+  static final byte FLAG_HAS_CHILDREN = 0x40;
+  static final byte KIND_MASK = 0x1f;
 
   static final byte ATTR_SPECIFIED = 1;
   static final byte ATTR_ID = 2;
+  static final byte ATTR_LAST = 4;
+
+  /** Parent index of a node object that does not know its parent yet */
+  static final int PARENT_UNKNOWN = -2;
 
   // nodes
   int m_nSize;
   byte [] m_aKind;
-  int [] m_aParent;
   int [] m_aNext;
-  int [] m_aName;
   int [] m_aAlpha;
   int [] m_aBeta;
+
+  // the data lengths of the processing instructions (rare), by node index in ascending order
+  private int [] m_aPIIndex = new int [4];
+  private int [] m_aPILength = new int [4];
+  private int m_nPICount;
 
   // attributes
   int m_nAttrSize;
@@ -119,9 +137,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     super (null, 0);
     final int nCap = Math.max (16, nNodeCapacity);
     m_aKind = new byte [nCap];
-    m_aParent = new int [nCap];
     m_aNext = new int [nCap];
-    m_aName = new int [nCap];
     m_aAlpha = new int [nCap];
     m_aBeta = new int [nCap];
     m_aAttrName = new int [16];
@@ -131,9 +147,9 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     m_aLatin1 = new byte [Math.max (64, nCharCapacity)];
     // node 0 is the document
     m_aKind[0] = DOCUMENT_NODE;
-    m_aParent[0] = -1;
-    m_aNext[0] = -1;
-    m_aName[0] = -1;
+    m_aNext[0] = Integer.MIN_VALUE;
+    m_aAlpha[0] = -1;
+    m_aBeta[0] = -1;
     m_nSize = 1;
   }
 
@@ -152,25 +168,44 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   {
     final int nNew = m_aKind.length + (m_aKind.length >> 1) + 16;
     m_aKind = Arrays.copyOf (m_aKind, nNew);
-    m_aParent = Arrays.copyOf (m_aParent, nNew);
     m_aNext = Arrays.copyOf (m_aNext, nNew);
-    m_aName = Arrays.copyOf (m_aName, nNew);
     m_aAlpha = Arrays.copyOf (m_aAlpha, nNew);
     m_aBeta = Arrays.copyOf (m_aBeta, nNew);
   }
 
-  int addNode (final byte nKind, final int nParent, final int nName, final int nAlpha, final int nBeta)
+  /**
+   * Adds a node; the builder links it (next, has-children flag of the parent).
+   */
+  int addNode (final byte nKind, final int nAlpha, final int nBeta)
   {
     if (m_nSize == m_aKind.length)
       _growNodes ();
     final int i = m_nSize++;
     m_aKind[i] = nKind;
-    m_aParent[i] = nParent;
     m_aNext[i] = -1;
-    m_aName[i] = nName;
     m_aAlpha[i] = nAlpha;
     m_aBeta[i] = nBeta;
     return i;
+  }
+
+  void addProcessingInstructionLength (final int nIndex, final int nLength)
+  {
+    if (m_nPICount == m_aPIIndex.length)
+    {
+      m_aPIIndex = Arrays.copyOf (m_aPIIndex, m_nPICount * 2);
+      m_aPILength = Arrays.copyOf (m_aPILength, m_nPICount * 2);
+    }
+    m_aPIIndex[m_nPICount] = nIndex;
+    m_aPILength[m_nPICount] = nLength;
+    m_nPICount++;
+  }
+
+  /**
+   * Truncates the character store; only for the characters appended last.
+   */
+  void truncateChars (final int nNewLength)
+  {
+    m_nCharLen = nNewLength;
   }
 
   private void _inflate (final int nMinCapacity)
@@ -223,6 +258,11 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     return nStart;
   }
 
+  char getChar (final int i)
+  {
+    return m_aLatin1 != null ? (char) (m_aLatin1[i] & 0xff) : m_aChars[i];
+  }
+
   /**
    * @return The index the next appended character gets
    */
@@ -266,9 +306,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   void finish ()
   {
     m_aKind = Arrays.copyOf (m_aKind, m_nSize);
-    m_aParent = Arrays.copyOf (m_aParent, m_nSize);
     m_aNext = Arrays.copyOf (m_aNext, m_nSize);
-    m_aName = Arrays.copyOf (m_aName, m_nSize);
     m_aAlpha = Arrays.copyOf (m_aAlpha, m_nSize);
     m_aBeta = Arrays.copyOf (m_aBeta, m_nSize);
     m_aAttrName = Arrays.copyOf (m_aAttrName, m_nAttrSize);
@@ -280,6 +318,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     else
       m_aChars = Arrays.copyOf (m_aChars, m_nCharLen);
     m_aNames = Arrays.copyOf (m_aNames, m_nNameCount);
+    m_aPIIndex = Arrays.copyOf (m_aPIIndex, m_nPICount);
+    m_aPILength = Arrays.copyOf (m_aPILength, m_nPICount);
   }
 
   // ------------------------------------------------------------------------
@@ -292,8 +332,18 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
 
   int getFirstChildIndex (final int i)
   {
-    final int n = i + 1;
-    return n < m_nSize && m_aParent[n] == i ? n : -1;
+    return (m_aKind[i] & FLAG_HAS_CHILDREN) != 0 ? i + 1 : -1;
+  }
+
+  /**
+   * @param i
+   *        Node index
+   * @return The index of the next sibling, or -1 for the last child
+   */
+  int getNextSiblingIndex (final int i)
+  {
+    final int n = m_aNext[i];
+    return n >= 0 ? n : -1;
   }
 
   int getLastChildIndex (final int i)
@@ -306,9 +356,27 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     return n;
   }
 
-  int getPreviousSiblingIndex (final int i)
+  /**
+   * Follows the next links to the last sibling, whose next link points to the parent: linear in the
+   * number of following siblings. Node objects cache the result.
+   *
+   * @param i
+   *        Node index
+   * @return The parent index, -1 for the document
+   */
+  int getParentIndex (final int i)
   {
-    final int nParent = m_aParent[i];
+    if (i == 0)
+      return -1;
+    int n = i;
+    while (m_aNext[n] >= 0)
+      n = m_aNext[n];
+    return -1 - m_aNext[n];
+  }
+
+  int getPreviousSiblingIndex (final int i, final int nKnownParent)
+  {
+    final int nParent = nKnownParent != PARENT_UNKNOWN ? nKnownParent : getParentIndex (i);
     if (nParent < 0)
       return -1;
     int n = nParent + 1;
@@ -327,13 +395,95 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   int getSubtreeEnd (final int i)
   {
     int n = i;
-    while (n >= 0)
+    while (n > 0)
     {
-      if (m_aNext[n] >= 0)
-        return m_aNext[n];
-      n = m_aParent[n];
+      final int nNext = m_aNext[n];
+      if (nNext >= 0)
+        return nNext;
+      // the last child: continue with the parent
+      n = -1 - nNext;
     }
     return m_nSize;
+  }
+
+  /**
+   * @param nElement
+   *        Element index
+   * @return The number of attributes of the element
+   */
+  int getAttrCount (final int nElement)
+  {
+    final int nFirst = m_aAlpha[nElement];
+    if (nFirst < 0)
+      return 0;
+    int n = nFirst;
+    while ((m_aAttrFlags[n] & ATTR_LAST) == 0)
+      n++;
+    return n - nFirst + 1;
+  }
+
+  /**
+   * @param i
+   *        Index of a processing instruction
+   * @return The length of its data
+   */
+  int getProcessingInstructionLength (final int i)
+  {
+    return m_aPILength[Arrays.binarySearch (m_aPIIndex, 0, m_nPICount, i)];
+  }
+
+  /**
+   * @param nAlpha
+   *        The negative alpha value of an inlined white space text node
+   * @param nLen
+   *        Its length
+   * @return The text: newlines followed by spaces or tabs
+   */
+  @NonNull
+  private static String _getInlineWhitespace (final int nAlpha, final int nLen)
+  {
+    final int nCode = -1 - nAlpha;
+    final int nNewlines = nCode >>> 1;
+    final char cIndent = (nCode & 1) != 0 ? '\t' : ' ';
+    final char [] aChars = new char [nLen];
+    Arrays.fill (aChars, 0, nNewlines, '\n');
+    Arrays.fill (aChars, nNewlines, nLen, cIndent);
+    return new String (aChars);
+  }
+
+  /**
+   * @param nNewlines
+   *        Number of leading newlines
+   * @param bTabs
+   *        <code>true</code> if the rest are tabs, <code>false</code> for spaces
+   * @return The alpha value of an inlined white space text node
+   */
+  static int getInlineWhitespaceAlpha (final int nNewlines, final boolean bTabs)
+  {
+    return -1 - ((nNewlines << 1) | (bTabs ? 1 : 0));
+  }
+
+  /**
+   * @param i
+   *        Index of a text, CDATA or comment node
+   * @return Its character data
+   */
+  @NonNull
+  String getCharacterData (final int i)
+  {
+    final int nStart = m_aAlpha[i];
+    if (nStart < 0)
+      return _getInlineWhitespace (nStart, m_aBeta[i]);
+    return getString (nStart, m_aBeta[i]);
+  }
+
+  void appendCharacterData (@NonNull final StringBuilder aSB, final int i)
+  {
+    final int nStart = m_aAlpha[i];
+    if (nStart < 0)
+      aSB.append (_getInlineWhitespace (nStart, m_aBeta[i]));
+    else
+      appendTo (aSB, nStart, m_aBeta[i]);
   }
 
   @NonNull
@@ -358,6 +508,19 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   @Nullable
   Node getNode (final int i)
   {
+    return getNode (i, PARENT_UNKNOWN);
+  }
+
+  /**
+   * @param i
+   *        Node index, may be -1
+   * @param nParent
+   *        The parent index if the caller knows it, {@link #PARENT_UNKNOWN} otherwise
+   * @return The node object (cached) or <code>null</code> for -1
+   */
+  @Nullable
+  Node getNode (final int i, final int nParent)
+  {
     if (i < 0)
       return null;
     if (i == 0)
@@ -375,7 +538,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
       ret = switch (nKind & KIND_MASK)
       {
         case ELEMENT_NODE -> new CompactElement (this, i);
-        case TEXT_NODE -> new CompactText (this, i, (nKind & FLAG_ECW) != 0);
+        case TEXT_NODE -> new CompactText (this, i);
         case CDATA_SECTION_NODE -> new CompactCDATASection (this, i);
         case COMMENT_NODE -> new CompactComment (this, i);
         case PROCESSING_INSTRUCTION_NODE -> new CompactProcessingInstruction (this, i);
@@ -385,6 +548,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
       };
       aCache[i] = ret;
     }
+    if (nParent != PARENT_UNKNOWN && ret instanceof final AbstractCompactTreeNode aTreeNode)
+      aTreeNode.setParentIndex (nParent);
     return ret;
   }
 
@@ -598,7 +763,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
         if (getKind (n) == ELEMENT_NODE)
         {
           final int nFirst = m_aAlpha[n];
-          final int nEnd = nFirst + m_aBeta[n];
+          final int nEnd = nFirst + getAttrCount (n);
           for (int a = nFirst; a < nEnd; a++)
             if ((m_aAttrFlags[a] & ATTR_ID) != 0)
               m_aIDs.putIfAbsent (getString (m_aAttrStart[a], m_aAttrLen[a]), Integer.valueOf (n));

@@ -33,11 +33,16 @@ final class CompactAttributeMap implements NamedNodeMap
 {
   private final CompactDocument m_aDoc;
   private final CompactElement m_aElement;
+  // the document is read-only: the attributes are counted once per view
+  private final int m_nFirst;
+  private final int m_nCount;
 
   CompactAttributeMap (@NonNull final CompactDocument aDoc, @NonNull final CompactElement aElement)
   {
     m_aDoc = aDoc;
     m_aElement = aElement;
+    m_nFirst = aElement.getFirstAttrIndex ();
+    m_nCount = aElement.getAttrCount ();
   }
 
   public Node getNamedItem (final String sName)
@@ -57,14 +62,14 @@ final class CompactAttributeMap implements NamedNodeMap
 
   public Node item (final int nIndex)
   {
-    if (nIndex < 0 || nIndex >= m_aElement.getAttrCount ())
+    if (nIndex < 0 || nIndex >= m_nCount)
       return null;
-    return m_aDoc.getAttr (m_aElement.getFirstAttrIndex () + nIndex, m_aElement.getIndex ());
+    return m_aDoc.getAttr (m_nFirst + nIndex, m_aElement.getIndex ());
   }
 
   public int getLength ()
   {
-    return m_aElement.getAttrCount ();
+    return m_nCount;
   }
 
   public Node getNamedItemNS (final String sNamespaceURI, final String sLocalName) throws DOMException

@@ -16,9 +16,9 @@ Status:
   XML 1.0 correctly, ph-xml-parser is the fastest (see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md)).
 * Also on large documents: a deeply nested 50 MB document (1 million elements) and a 20 MB UBL invoice: SAX 2.2 to
   2.3 times the JDK's speed, DOM build in less than half the time of the JDK DOM, Saxon's TinyTree and phoxtrot, see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md).
-* The compact DOM needs 1.6 to 3.7 times less heap than the JDK DOM (2 MB documents) and is about as small as
-  Saxon's TinyTree as long as it is not fully traversed (smaller on five of the six larger benchmark documents, 13 %
-  larger on the 20 MB invoice).
+* The compact DOM needs 1.7 to 4.4 times less heap than the JDK DOM (13 bytes per node, indentation not stored as
+  text) and is the smallest tree model on all benchmark documents as long as it is not fully traversed (on the 20 MB
+  invoice 18 MB against 27 MB for Saxon's TinyTree and 69 MB for the JDK DOM).
 * Property based tests compare it with the JDK parser on random and damaged documents; the deviations they found are
   JDK deviations from the specifications, listed in [jdk-differences.md](docs/jdk-differences.md).
 
@@ -68,7 +68,7 @@ By class name: `SAXParserFactory.newInstance ("com.helger.xmlparser.sax.PhXmlFas
 |---|---|---|
 | Input buffers | 64K characters, 64 KB bytes, reused between parses | 4K characters (grow only for single larger tokens) |
 | Symbol table | large, kept between parses | small, dropped between parses when it grew |
-| DOM | complete mutable DOM Level 3 Core, one object per node with three links and a shared name object | read-only: parallel arrays in document order (like Saxon's TinyTree), all text in one Latin-1 or UTF-16 store, node objects created on demand and cached so `==` works; modifications throw `NO_MODIFICATION_ALLOWED_ERR`, `newDocument ()` gives a mutable fast document, nodes can be imported into it |
+| DOM | complete mutable DOM Level 3 Core, one object per node with three links and a shared name object | read-only: parallel arrays in document order (like Saxon's TinyTree, 13 bytes per node, indentation white space stored as a code instead of text), all text in one Latin-1 or UTF-16 store, node objects created on demand and cached so `==` works; modifications throw `NO_MODIFICATION_ALLOWED_ERR`, `newDocument ()` gives a mutable fast document, nodes can be imported into it |
 
 Both read exactly the same language and report the same events.
 
@@ -118,6 +118,8 @@ v0.1.0 - work in progress
 * Benchmarks with a 50 MB nested document and a 20 MB UBL invoice; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
   TinyTree and phoxtrot XDM to the tree and memory comparisons; W3C well-formedness check of all compared parsers
 * Design decisions documented in `docs/design.md`
+* Compact DOM: smaller array layout, 13 instead of 21 bytes per node (no parent array, no attribute count),
+  indentation white space stored as a code instead of text: 35 to 45 % less memory
 * Unit tests for all packages of `ph-xml-parser-core` (about 350 tests); fixes for the bugs they found:
   supplementary characters with surrogate-like low bits rejected in names, a possible endless loop with tiny buffers
   in non-UTF encodings, `EntityResolver2.getExternalSubset` not called, SAX features changing each other,

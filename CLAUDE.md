@@ -56,10 +56,19 @@ only), ph-commons is used in tests only.
   attributes as an array in the element, user data in one document-level `IdentityHashMap`. One document-wide
   modification counter invalidates the child index cache, the live `getElementsByTagName` lists and the ID map; every
   mutation must increment it. `internal*` methods are unchecked fast paths for `FastDomBuilder` only.
-- Compact DOM (`CompactDocument`): parallel arrays in document order (kind byte, parent, next sibling, name code, two
-  data ints), first child = index + 1 if its parent is the node, attributes in their own arrays, all text and
-  attribute values in one character store that is Latin-1 bytes until the first other character. Node objects are
-  created on demand and cached per index (identity); everything modifying throws NO_MODIFICATION_ALLOWED_ERR,
+- Compact DOM (`CompactDocument`): parallel arrays in document order, 13 bytes per node: kind byte (with flags
+  has-children and element content whitespace), next (next sibling, or `-1 - parent` for the last child: there is no
+  parent array), alpha (element: first attribute or -1; character data and PI: start in the character store;
+  indentation white space - newlines then only spaces or only tabs - is a negative code instead of stored text) and
+  beta (element, entity reference, PI: name code; character data: length). First child = index + 1 if the
+  has-children flag is set; the last attribute of an element has `ATTR_LAST`; PI data lengths are in a side table.
+  Attributes in their own arrays, all text and attribute values in one character store that is Latin-1 bytes until the
+  first other character. Read character data only through `getCharacterData`/`appendCharacterData` (inline white
+  space). The builder must end the pending text node (`_endPendingText`) before appending anything else to the store.
+  Node objects are created on demand and cached per index (identity); tree nodes (`AbstractCompactTreeNode`) cache
+  their parent index (known when reached from the parent or a sibling, otherwise found by following the next links);
+  element objects have no attribute map field (a new view per `getAttributes ()`), so every node object stays at 24
+  bytes; everything modifying throws NO_MODIFICATION_ALLOWED_ERR,
   creating nodes NOT_SUPPORTED_ERR. `newDocument ()` and `getImplementation ()` give the mutable fast DOM.
 - Tests: unit tests per package of `ph-xml-parser-core` (`io`, `parser`, `dtd`, `sax`); a test that shows an open bug
   stays as its own method with `@Ignore ("<bug>")` until the fix. Reference model property tests (`*PropertyTest`
