@@ -925,17 +925,21 @@ public final class XmlScanner extends AbstractDtdScanner
       case IDREFS:
         if (sValue.isEmpty ())
           error (sWhat + " must be a list of names (IDREFS)");
-        for (final String s : sValue.split (" "))
-          if (!_isValidName (s))
-            error (sWhat + " must be a list of names (IDREFS)");
-          else
-            _addIDRef (s);
+        else
+          for (final String s : sValue.split (" "))
+            if (!_isValidName (s))
+              error (sWhat + " must be a list of names (IDREFS)");
+            else
+              _addIDRef (s);
         break;
       case ENTITY:
       case ENTITIES:
       {
         if (sValue.isEmpty ())
+        {
           error (sWhat + " must name an unparsed entity (Entity Name)");
+          break;
+        }
         for (final String s : sValue.split (" "))
         {
           if (aDecl.getType () == EDtdAttributeType.ENTITY && s.length () != sValue.length ())
@@ -959,9 +963,10 @@ public final class XmlScanner extends AbstractDtdScanner
       case NMTOKENS:
         if (sValue.isEmpty ())
           error (sWhat + " must be a list of name tokens (Name Token)");
-        for (final String s : sValue.split (" "))
-          if (!XmlChars.isNmtoken (s))
-            error (sWhat + " must be a list of name tokens (Name Token)");
+        else
+          for (final String s : sValue.split (" "))
+            if (!XmlChars.isNmtoken (s))
+              error (sWhat + " must be a list of name tokens (Name Token)");
         break;
       case NOTATION:
       case ENUMERATION:
@@ -1180,6 +1185,8 @@ public final class XmlScanner extends AbstractDtdScanner
     final XmlName aName = scanName ();
     if (aName == null)
       throw fatal ("The markup in the document following the root element must be well-formed (invalid start tag)");
+    if (!m_bRootSeen && !m_bSeenDoctype)
+      scanExternalSubsetWithoutDoctype (aName);
     for (int i = 0; i < m_nLastAttrCount; i++)
       m_aAttrValStr[i] = null;
     m_nAttrCount = 0;

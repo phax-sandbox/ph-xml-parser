@@ -23,7 +23,9 @@ import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
+import org.xml.sax.ext.EntityResolver2;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dtd.Dtd;
@@ -297,6 +299,39 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   // ------------------------------------------------------------------------
   // DOCTYPE
 
+  private void _scanExternalSubset (@NonNull final InputFrame aFrame) throws IOException, SAXException
+  {
+    aFrame.m_bInExternalSubset = true;
+    aFrame.m_sReportName = "[dtd]";
+    pushFrame (aFrame);
+    scanXmlDeclIfPresent (true, aFrame);
+    if (m_aSettings.isReportEntityBoundaries () && m_aDtdListener != null)
+    {
+      aFrame.m_bReported = true;
+      m_aDtdListener.startEntity ("[dtd]");
+    }
+    _scanDeclarations (true);
+    final boolean bReported = aFrame.m_bReported;
+    popFrame ();
+    if (bReported)
+      m_aDtdListener.endEntity ("[dtd]");
+  }
+
+  /**
+   * @return The external subset an {@link EntityResolver2} provides for the root element
+   *         ({@link EntityResolver2#getExternalSubset}), or <code>null</code> if there is no such
+   *         resolver, it provides nothing, or external DTDs are not loaded.
+   */
+  @Nullable
+  private InputSource _getExternalSubsetFromResolver (@NonNull final XmlName aRootName) throws IOException, SAXException
+  {
+    if (!m_bValidating && !m_aSettings.isLoadExternalDtd ())
+      return null;
+    if (!(m_aSettings.getEntityResolver () instanceof final EntityResolver2 aResolver2))
+      return null;
+    return aResolver2.getExternalSubset (aRootName.getQName (), getCurrentBaseURI ());
+  }
+
   /**
    * Scans the document type declaration after <code>&lt;!DOCTYPE</code>, including both subsets.
    *
@@ -356,23 +391,17 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       throw fatal ("The document type declaration must end with '>'");
 
     if (sSystemID != null && (m_bValidating || m_aSettings.isLoadExternalDtd ()))
-    {
-      final InputFrame aFrame = openExternal ("[dtd]", sPublicID, sSystemID, getCurrentBaseURI ());
-      aFrame.m_bInExternalSubset = true;
-      aFrame.m_sReportName = "[dtd]";
-      pushFrame (aFrame);
-      scanXmlDeclIfPresent (true, aFrame);
-      if (m_aSettings.isReportEntityBoundaries () && m_aDtdListener != null)
+      _scanExternalSubset (openExternal ("[dtd]", sPublicID, sSystemID, getCurrentBaseURI ()));
+    else
+      if (sSystemID == null)
       {
-        aFrame.m_bReported = true;
-        m_aDtdListener.startEntity ("[dtd]");
+        final InputSource aSrc = _getExternalSubsetFromResolver (aName);
+        if (aSrc != null)
+        {
+          m_aDtd.setHasExternalParts (true);
+          _scanExternalSubset (openInputSource (aSrc, getCurrentBaseURI (), false));
+        }
       }
-      _scanDeclarations (true);
-      final boolean bReported = aFrame.m_bReported;
-      popFrame ();
-      if (bReported)
-        m_aDtdListener.endEntity ("[dtd]");
-    }
     if (m_bValidating)
       _checkDtdAtEnd ();
     if (m_aDtdListener != null)
@@ -395,6 +424,38 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
                aElement.getName () +
                "'");
   }
+  /**
+   * For a document without document type declaration: asks an {@link EntityResolver2} for an
+   * external subset when the root element is found ({@link EntityResolver2#getExternalSubset}) and
+   * reads it as if the document had a document type declaration with this external subset. Does
+   * nothing without such a resolver, if the resolver provides nothing, or if external DTDs are not
+   * loaded.
+   *
+   * @param aRootName
+   *        The name of the root element. May not be <code>null</code>.
+   * @throws IOException
+   *         on read error
+   * @throws SAXException
+   *         on a fatal error in the external subset or if a handler throws
+   */
+  protected final void scanExternalSubsetWithoutDoctype (@NonNull final XmlName aRootName) throws IOException, SAXException
+  {
+    final InputSource aSrc = _getExternalSubsetFromResolver (aRootName);
+    if (aSrc == null)
+      return;
+    m_aDtd = new Dtd (aRootName);
+    m_aDtd.setPublicID (aSrc.getPublicId ());
+    m_aDtd.setSystemID (aSrc.getSystemId ());
+    m_aDtd.setHasExternalParts (true);
+    if (m_aDtdListener != null)
+      m_aDtdListener.startDTD (aRootName.getQName (), aSrc.getPublicId (), aSrc.getSystemId ());
+    _scanExternalSubset (openInputSource (aSrc, getCurrentBaseURI (), false));
+    if (m_bValidating)
+      _checkDtdAtEnd ();
+    if (m_aDtdListener != null)
+      m_aDtdListener.endDTD ();
+  }
+
 
   /**
    * Scans an external ID (or a public ID only, for notations).

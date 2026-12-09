@@ -17,7 +17,9 @@
 package com.helger.xmlparser.sax;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import javax.xml.XMLConstants;
 
@@ -88,6 +90,8 @@ public class PhXmlXMLReader implements XMLReader
   private LexicalHandler m_aLexicalHandler;
   private DeclHandler m_aDeclHandler;
   private String m_sAccessExternalSchema = "all";
+  // JDK limit properties that are accepted for compatibility but do not apply to this parser
+  private final Map <String, Integer> m_aInapplicableLimits = new HashMap <> ();
 
   /**
    * Constructor creating a reader of the {@link EParserFlavour#FAST fast} flavour.
@@ -198,20 +202,20 @@ public class PhXmlXMLReader implements XMLReader
         m_aSettings.setExternalParameterEntities (bValue);
         break;
       case SAX_FEATURE + "use-entity-resolver2":
-        m_bUseEntityResolver2 = bValue;
         _changed ();
+        m_bUseEntityResolver2 = bValue;
         break;
       case SAX_FEATURE + "xmlns-uris":
         _changed ();
         m_aSettings.setXmlnsURIs (bValue);
         break;
-      case SAX_FEATURE + "lexical-handler/parameter-entities":
-      case SAX_FEATURE + "string-interning":
-      case SAX_FEATURE + "use-attributes2":
       case SAX_FEATURE + "resolve-dtd-uris":
         _changed ();
         m_aSettings.setResolveDtdURIs (bValue);
         break;
+      case SAX_FEATURE + "lexical-handler/parameter-entities":
+      case SAX_FEATURE + "string-interning":
+      case SAX_FEATURE + "use-attributes2":
       case SAX_FEATURE + "use-locator2":
         if (!bValue)
           throw new SAXNotSupportedException ("Feature '" + sName + "' cannot be switched off");
@@ -305,6 +309,11 @@ public class PhXmlXMLReader implements XMLReader
               return Integer.valueOf (m_aSettings.getMaxElementDepth ());
             case "maxXMLNameLimit":
               return Integer.valueOf (m_aSettings.getMaxNameLength ());
+            case "entityReplacementLimit":
+            case "maxOccurLimit":
+            case "maxElementDepthLimit":
+              // only stored; null if never set
+              return m_aInapplicableLimits.get (sLimit);
           }
         throw new SAXNotRecognizedException ("Property '" + sName + "' is not recognized");
     }
@@ -320,8 +329,8 @@ public class PhXmlXMLReader implements XMLReader
       case SAX_PROPERTY + "lexical-handler":
         if (aValue != null && !(aValue instanceof LexicalHandler))
           throw new SAXNotSupportedException ("The lexical handler must implement LexicalHandler");
-        m_aLexicalHandler = (LexicalHandler) aValue;
         _changed ();
+        m_aLexicalHandler = (LexicalHandler) aValue;
         break;
       case SAX_PROPERTY + "declaration-handler":
         if (aValue != null && !(aValue instanceof DeclHandler))
@@ -384,7 +393,8 @@ public class PhXmlXMLReader implements XMLReader
             case "entityReplacementLimit":
             case "maxOccurLimit":
             case "maxElementDepthLimit":
-              // accepted for compatibility; not applicable
+              // accepted for compatibility and only stored: not applicable
+              m_aInapplicableLimits.put (sLimit, Integer.valueOf (n));
               return;
           }
         }

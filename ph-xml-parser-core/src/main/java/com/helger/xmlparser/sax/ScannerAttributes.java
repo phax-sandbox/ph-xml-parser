@@ -20,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 import org.xml.sax.ext.Attributes2;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.xmlparser.parser.XmlName;
 import com.helger.xmlparser.parser.XmlScanner;
 
 /**
@@ -93,9 +94,13 @@ final class ScannerAttributes implements Attributes2
       return -1;
     final int n = m_aScanner.getAttributeCount ();
     for (int i = 0; i < n; i++)
-      if (m_aScanner.getAttributeName (i).getLocalName ().equals (sLocalName) &&
+    {
+      // the same local name as getLocalName (int): the qualified name when namespace processing is off
+      final XmlName aName = m_aScanner.getAttributeName (i);
+      if ((m_bNamespaces ? aName.getLocalName () : aName.getQName ()).equals (sLocalName) &&
           m_aScanner.getAttributeURI (i).equals (sURI))
         return i;
+    }
     return -1;
   }
 

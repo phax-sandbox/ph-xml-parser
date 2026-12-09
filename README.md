@@ -117,3 +117,8 @@ v0.1.0 - work in progress
 * Benchmarks with a 50 MB nested document; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
   TinyTree and phoxtrot XDM to the tree and memory comparisons; W3C well-formedness check of all compared parsers
 * Design decisions documented in `docs/design.md`
+* Unit tests for all packages of `ph-xml-parser-core` (about 350 tests); fixes for the bugs they found:
+  supplementary characters with surrogate-like low bits rejected in names, a possible endless loop with tiny buffers
+  in non-UTF encodings, `EntityResolver2.getExternalSubset` not called, SAX features changing each other,
+  `Attributes.getIndex (uri, localName)` without namespace processing, DTD validation not restored after resetting
+  the JAXP 1.2 schema language

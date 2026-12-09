@@ -105,7 +105,7 @@ public class PhXmlSAXParser extends SAXParser
     return m_bXIncludeAware;
   }
 
-  private void _updateHintValidation () throws SAXNotSupportedException
+  private void _updateHintValidation () throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (XMLConstants.W3C_XML_SCHEMA_NS_URI.equals (m_sSchemaLanguage))
     {
@@ -130,6 +130,8 @@ public class PhXmlSAXParser extends SAXParser
     }
     else
     {
+      // no schema language (any more): back to DTD validation as configured
+      m_aReader.setFeature ("http://xml.org/sax/features/validation", m_bValidating);
       if (m_aSchema == null)
         m_aEffectiveReader = m_aReader;
     }
@@ -143,9 +145,10 @@ public class PhXmlSAXParser extends SAXParser
     {
       if (!m_bValidating)
         throw new SAXNotSupportedException ("The schema language can only be set on a validating parser");
-      m_sSchemaLanguage = aValue == null ? null : aValue.toString ();
-      if (m_sSchemaLanguage != null && !XMLConstants.W3C_XML_SCHEMA_NS_URI.equals (m_sSchemaLanguage))
-        throw new SAXNotSupportedException ("Unsupported schema language '" + m_sSchemaLanguage + "'");
+      final String sLanguage = aValue == null ? null : aValue.toString ();
+      if (sLanguage != null && !XMLConstants.W3C_XML_SCHEMA_NS_URI.equals (sLanguage))
+        throw new SAXNotSupportedException ("Unsupported schema language '" + sLanguage + "'");
+      m_sSchemaLanguage = sLanguage;
       _updateHintValidation ();
       return;
     }
