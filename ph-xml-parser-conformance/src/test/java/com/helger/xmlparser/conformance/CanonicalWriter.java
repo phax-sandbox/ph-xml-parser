@@ -33,7 +33,6 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 final class CanonicalWriter extends DefaultHandler implements LexicalHandler
 {
-  private boolean m_bInDTD;
   private final StringBuilder m_aSB = new StringBuilder ();
   private final boolean m_bThirdForm;
   private final TreeMap <String, String> m_aNotations = new TreeMap <> ();
@@ -54,29 +53,14 @@ final class CanonicalWriter extends DefaultHandler implements LexicalHandler
       final char c = aCh[i];
       switch (c)
       {
-        case '&':
-          aSB.append ("&amp;");
-          break;
-        case '<':
-          aSB.append ("&lt;");
-          break;
-        case '>':
-          aSB.append ("&gt;");
-          break;
-        case '"':
-          aSB.append ("&quot;");
-          break;
-        case '\t':
-          aSB.append ("&#9;");
-          break;
-        case '\n':
-          aSB.append ("&#10;");
-          break;
-        case '\r':
-          aSB.append ("&#13;");
-          break;
-        default:
-          aSB.append (c);
+        case '&' -> aSB.append ("&amp;");
+        case '<' -> aSB.append ("&lt;");
+        case '>' -> aSB.append ("&gt;");
+        case '"' -> aSB.append ("&quot;");
+        case '\t' -> aSB.append ("&#9;");
+        case '\n' -> aSB.append ("&#10;");
+        case '\r' -> aSB.append ("&#13;");
+        default -> aSB.append (c);
       }
     }
   }
@@ -121,7 +105,10 @@ final class CanonicalWriter extends DefaultHandler implements LexicalHandler
   }
 
   @Override
-  public void unparsedEntityDecl (final String sName, final String sPublicId, final String sSystemId, final String sNotationName)
+  public void unparsedEntityDecl (final String sName,
+                                  final String sPublicId,
+                                  final String sSystemId,
+                                  final String sNotationName)
   {
     final StringBuilder aSB = new StringBuilder ("<!ENTITY ").append (sName);
     if (sPublicId != null)
@@ -181,14 +168,10 @@ final class CanonicalWriter extends DefaultHandler implements LexicalHandler
   }
 
   public void startDTD (final String sName, final String sPublicId, final String sSystemId)
-  {
-    m_bInDTD = true;
-  }
+  {}
 
   public void endDTD ()
-  {
-    m_bInDTD = false;
-  }
+  {}
 
   public void startEntity (final String sName)
   {}

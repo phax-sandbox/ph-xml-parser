@@ -38,12 +38,12 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
+import com.helger.unittest.property.IGenerator;
+import com.helger.unittest.property.PropertyChecker;
 import com.helger.xmlparser.dom.DomAlgorithms;
 import com.helger.xmlparser.dom.PhXmlDocumentBuilderFactory;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.RandomXmlGenerator;
-import com.helger.unittest.property.IGenerator;
-import com.helger.unittest.property.PropertyChecker;
 
 /**
  * The compact DOM against the JDK DOM for random documents, with different builder options.
@@ -57,7 +57,12 @@ public final class CompactDomPropertyTest
   private static void _dumpNode (@NonNull final Node aNode, @NonNull final StringBuilder aSB)
   {
     aSB.append (aNode.getNodeType ()).append (' ').append (aNode.getNodeName ());
-    aSB.append (" {").append (aNode.getNamespaceURI ()).append ('}').append (aNode.getLocalName ()).append ('|').append (aNode.getPrefix ());
+    aSB.append (" {")
+       .append (aNode.getNamespaceURI ())
+       .append ('}')
+       .append (aNode.getLocalName ())
+       .append ('|')
+       .append (aNode.getPrefix ());
     final String sValue = aNode.getNodeValue ();
     if (sValue != null)
       aSB.append (" = ").append (sValue.replace ("\n", "\\n").replace ("\r", "\\r"));
@@ -69,7 +74,13 @@ public final class CompactDomPropertyTest
       {
         final Attr aAttr = (Attr) aAttrs.item (i);
         aSorted.put (aAttr.getName (),
-                     "{" + aAttr.getNamespaceURI () + "}" + aAttr.getLocalName () + "=" + aAttr.getValue () + (aAttr.getSpecified () ? "" : " (default)"));
+                     "{" +
+                                       aAttr.getNamespaceURI () +
+                                       "}" +
+                                       aAttr.getLocalName () +
+                                       "=" +
+                                       aAttr.getValue () +
+                                       (aAttr.getSpecified () ? "" : " (default)"));
         assertSame (aElement, aAttr.getOwnerElement ());
         assertEquals (aAttr.getValue (), aElement.getAttribute (aAttr.getName ()));
       }
@@ -77,7 +88,12 @@ public final class CompactDomPropertyTest
       aSB.append (" text=").append (aElement.getTextContent ().length ());
     }
     if (aNode instanceof final DocumentType aDT)
-      aSB.append (" ").append (aDT.getPublicId ()).append (' ').append (aDT.getSystemId ()).append (" entities=").append (aDT.getEntities ().getLength ());
+      aSB.append (" ")
+         .append (aDT.getPublicId ())
+         .append (' ')
+         .append (aDT.getSystemId ())
+         .append (" entities=")
+         .append (aDT.getEntities ().getLength ());
     aSB.append ('\n');
   }
 
@@ -85,7 +101,9 @@ public final class CompactDomPropertyTest
    * Collects the children for the dump. With flattening, entity references are replaced by their
    * children and adjacent text nodes are merged (the form of a tree with expanded entities).
    */
-  private static void _collectChildren (@NonNull final Node aParent, @NonNull final List <Node> aTarget, final boolean bFlatten)
+  private static void _collectChildren (@NonNull final Node aParent,
+                                        @NonNull final List <Node> aTarget,
+                                        final boolean bFlatten)
   {
     final NodeList aChildren = aParent.getChildNodes ();
     for (int i = 0; i < aChildren.getLength (); i++)
@@ -103,7 +121,9 @@ public final class CompactDomPropertyTest
     }
   }
 
-  private static void _dumpRecursive (@NonNull final Node aNode, @NonNull final StringBuilder aSB, final boolean bFlatten)
+  private static void _dumpRecursive (@NonNull final Node aNode,
+                                      @NonNull final StringBuilder aSB,
+                                      final boolean bFlatten)
   {
     _dumpNode (aNode, aSB);
     final List <Node> aChildren = new ArrayList <> ();
@@ -117,7 +137,9 @@ public final class CompactDomPropertyTest
         final StringBuilder aText = new StringBuilder ();
         while (i < aChildren.size () && aChildren.get (i).getNodeType () == Node.TEXT_NODE)
           aText.append (aChildren.get (i++).getNodeValue ());
-        aSB.append ("3 #text {null}null|null = ").append (aText.toString ().replace ("\n", "\\n").replace ("\r", "\\r")).append ('\n');
+        aSB.append ("3 #text {null}null|null = ")
+           .append (aText.toString ().replace ("\n", "\\n").replace ("\r", "\\r"))
+           .append ('\n');
         continue;
       }
       _dumpRecursive (aChild, aSB, bFlatten);
@@ -161,8 +183,9 @@ public final class CompactDomPropertyTest
       assertTrue (sXml, aOwn.getDocumentElement ().isEqualNode (aJdk.getDocumentElement ()));
     }
     assertEquals (aJdk.getElementsByTagName ("*").getLength (), aOwn.getElementsByTagName ("*").getLength ());
-    assertEquals (aJdk.getElementsByTagNameNS ("*", "*").getLength (), aOwn.getElementsByTagNameNS ("*", "*").getLength ());
-    assertEquals (aJdk.getXmlStandalone (), aOwn.getXmlStandalone ());
+    assertEquals (aJdk.getElementsByTagNameNS ("*", "*").getLength (),
+                  aOwn.getElementsByTagNameNS ("*", "*").getLength ());
+    assertTrue (aJdk.getXmlStandalone () == aOwn.getXmlStandalone ());
   }
 
   @Test
@@ -186,6 +209,7 @@ public final class CompactDomPropertyTest
   @Test
   public void testNotNamespaceAware ()
   {
-    new PropertyChecker ().forAll (new RandomXmlGenerator (false, true, 4), sXml -> _check (sXml, false, false, true, false));
+    new PropertyChecker ().forAll (new RandomXmlGenerator (false, true, 4),
+                                   sXml -> _check (sXml, false, false, true, false));
   }
 }

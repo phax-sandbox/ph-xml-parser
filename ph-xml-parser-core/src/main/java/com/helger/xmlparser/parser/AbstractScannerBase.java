@@ -111,15 +111,23 @@ public abstract class AbstractScannerBase implements Locator2
   protected int m_nTokLen;
 
   // limits
-  /** The number of entity expansions in the current document, checked against the expansion limit */
+  /**
+   * The number of entity expansions in the current document, checked against the expansion limit
+   */
   protected int m_nEntityExpansions;
-  /** The accumulated size in characters of all expanded entities, checked against the total size limit */
+  /**
+   * The accumulated size in characters of all expanded entities, checked against the total size
+   * limit
+   */
   protected long m_nTotalEntitySize;
 
   // the version and encoding of the document entity
   /** The version from the XML declaration of the document entity, <code>null</code> if none */
   protected String m_sXmlVersion;
-  /** The encoding of the document entity (declared or detected), <code>null</code> for a character stream */
+  /**
+   * The encoding of the document entity (declared or detected), <code>null</code> for a character
+   * stream
+   */
   protected String m_sDocEncoding;
   /** The encoding named in the XML declaration of the document entity, <code>null</code> if none */
   protected String m_sDeclaredEncoding;
@@ -680,7 +688,11 @@ public abstract class AbstractScannerBase implements Locator2
               throw fatal ("Invalid surrogate pair at the end of the input");
             final char c2 = m_aBuf[m_nPos + 1];
             if (!Character.isLowSurrogate (c2))
-              throw fatal ("Invalid surrogate pair (high surrogate " + charDesc (c) + " followed by " + charDesc (c2) + ")");
+              throw fatal ("Invalid surrogate pair (high surrogate " +
+                           charDesc (c) +
+                           " followed by " +
+                           charDesc (c2) +
+                           ")");
             final int nCP = Character.toCodePoint (c, c2);
             if (nCP > 0xEFFFF)
               break;
@@ -976,10 +988,9 @@ public abstract class AbstractScannerBase implements Locator2
       while (nPos < nEnd)
       {
         final char c = aBuf[nPos];
-        if (c >= 0x20 && c < 0xD800 && c != '-')
-          nPos++;
-        else
+        if ((c < 0x20) || (c >= 0xD800) || (c == '-'))
           break;
+        nPos++;
       }
       if (nPos > nRunStart)
         tokAppend (aBuf, nRunStart, nPos - nRunStart);
@@ -1052,10 +1063,9 @@ public abstract class AbstractScannerBase implements Locator2
       while (nPos < nEnd)
       {
         final char c = aBuf[nPos];
-        if (c >= 0x20 && c < 0xD800 && c != '?')
-          nPos++;
-        else
+        if ((c < 0x20) || (c >= 0xD800) || (c == '?'))
           break;
+        nPos++;
       }
       if (nPos > nRunStart)
         tokAppend (aBuf, nRunStart, nPos - nRunStart);
@@ -1128,8 +1138,8 @@ public abstract class AbstractScannerBase implements Locator2
    * @throws SAXException
    *         on syntax error
    */
-  protected final void scanXmlDeclIfPresent (final boolean bTextDecl, @NonNull final InputFrame aFrame) throws IOException,
-                                                                                                         SAXException
+  protected final void scanXmlDeclIfPresent (final boolean bTextDecl,
+                                             @NonNull final InputFrame aFrame) throws IOException, SAXException
   {
     if (!ensure (6) ||
         m_aBuf[m_nPos] != '<' ||
@@ -1187,7 +1197,10 @@ public abstract class AbstractScannerBase implements Locator2
     }
     if (!skipString ("?>"))
       throw fatal ("'?>' expected at the end of the " + sWhat + " but found " + charDesc (peek ()));
-    if (bTextDecl && sVersion != null && !sVersion.equals ("1.0") && (m_sXmlVersion == null || m_sXmlVersion.equals ("1.0")))
+    if (bTextDecl &&
+        sVersion != null &&
+        !sVersion.equals ("1.0") &&
+        (m_sXmlVersion == null || m_sXmlVersion.equals ("1.0")))
       throw fatal ("An XML 1.0 document must not refer to an entity of XML version " + sVersion);
     if (sVersion != null)
       aFrame.m_sVersion = sVersion;
@@ -1305,7 +1318,11 @@ public abstract class AbstractScannerBase implements Locator2
     final int nSizeLimit = aEntity.isParameter () ? m_aSettings.getMaxParameterEntitySize ()
                                                   : m_aSettings.getMaxGeneralEntitySize ();
     if (nSizeLimit > 0 && nSize > nSizeLimit)
-      throw fatal ("The size of entity '" + aEntity.getName () + "' exceeds the limit of " + nSizeLimit + " characters");
+      throw fatal ("The size of entity '" +
+                   aEntity.getName () +
+                   "' exceeds the limit of " +
+                   nSizeLimit +
+                   " characters");
   }
 
   /**
@@ -1318,7 +1335,8 @@ public abstract class AbstractScannerBase implements Locator2
    * @return The new frame (not yet pushed)
    */
   @NonNull
-  protected static InputFrame createInternalFrame (@NonNull final DtdEntityDecl aEntity, @NonNull final String sReportName)
+  protected static InputFrame createInternalFrame (@NonNull final DtdEntityDecl aEntity,
+                                                   @NonNull final String sReportName)
   {
     final InputFrame aFrame = new InputFrame ();
     aFrame.m_aEntity = aEntity;
@@ -1392,6 +1410,7 @@ public abstract class AbstractScannerBase implements Locator2
    * @throws SAXException
    *         if the encoding cannot be decoded
    */
+  @SuppressWarnings ("resource")
   @NonNull
   protected final InputFrame openInputSource (@NonNull final InputSource aSrc,
                                               @Nullable final String sBaseURI,
@@ -1400,7 +1419,7 @@ public abstract class AbstractScannerBase implements Locator2
     final InputFrame aFrame = new InputFrame ();
     aFrame.m_bExternal = true;
     aFrame.m_sPublicID = aSrc.getPublicId ();
-    String sSystemID = aSrc.getSystemId ();
+    var sSystemID = aSrc.getSystemId ();
     if (sSystemID != null)
       sSystemID = UriHelper.resolve (sSystemID, sBaseURI);
     aFrame.m_sSystemID = sSystemID;

@@ -37,11 +37,11 @@ import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 
-import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyAssume;
 import com.helger.unittest.property.PropertyChecker;
+import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
  * Property based tests of the SAX parser: the JDK parser is the reference for random well-formed
@@ -94,15 +94,14 @@ public final class SaxPropertyTest
 
   private static void _assertSameAsJdk (@NonNull final String sXml, final boolean bNamespaces) throws Exception
   {
-    final SaxEventRecorder.Result aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (new StringReader (sXml), null),
-                                                                     bNamespaces,
-                                                                     true);
+    final SaxEventRecorder.Result aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (new StringReader (sXml),
+                                                                                             null), bNamespaces, true);
     final SaxEventRecorder.Result aOwn = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
-                                                                                                 null),
-                                                                       bNamespaces,
-                                                                       EParserFlavour.FAST,
-                                                                       -1,
-                                                                       true);
+                                                                                               null),
+                                                                      bNamespaces,
+                                                                      EParserFlavour.FAST,
+                                                                      -1,
+                                                                      true);
     assertTrue ("JDK rejected the generated document: " + aJdk.error () + "\n" + sXml, aJdk.isSuccess ());
     assertTrue ("ph-xml-parser rejected the document: " + aOwn.error () + "\n" + sXml, aOwn.isSuccess ());
     SaxEventRecorder.assertSameEvents (sXml, aJdk.events (), aOwn.events ());
@@ -129,32 +128,35 @@ public final class SaxPropertyTest
   @Test
   public void testBufferSizeAndChunkingInvariance ()
   {
-    new PropertyChecker ().forAll (DOCS_NS_DTD, Generators.ints (1, 40), Generators.ints (1, 7), (sXml, aBufSize, aChunk) -> {
-      final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
-                                                                                                   null),
-                                                                         true,
-                                                                         EParserFlavour.FAST,
-                                                                         -1,
-                                                                         true);
-      final SaxEventRecorder.Result aSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new ChunkedReader (new StringReader (sXml),
-                                                                                                                       aChunk.intValue ()),
-                                                                                                     null),
-                                                                           true,
-                                                                           EParserFlavour.COMPACT,
-                                                                           aBufSize.intValue (),
-                                                                           true);
-      final byte [] aBytes = sXml.getBytes (StandardCharsets.UTF_8);
-      final SaxEventRecorder.Result aBytesSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
-                                                                                                          new ChunkedInputStream (new ByteArrayInputStream (aBytes),
-                                                                                                                                  aChunk.intValue ())),
-                                                                                true,
-                                                                                EParserFlavour.COMPACT,
-                                                                                aBufSize.intValue (),
-                                                                                true);
-      assertTrue (aRef.error (), aRef.isSuccess ());
-      assertEquals (sXml, aRef.events (), aSmall.events ());
-      assertEquals (sXml, aRef.events (), aBytesSmall.events ());
-    });
+    new PropertyChecker ().forAll (DOCS_NS_DTD,
+                                   Generators.ints (1, 40),
+                                   Generators.ints (1, 7),
+                                   (sXml, aBufSize, aChunk) -> {
+                                     final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
+                                                                                                                                null),
+                                                                                                       true,
+                                                                                                       EParserFlavour.FAST,
+                                                                                                       -1,
+                                                                                                       true);
+                                     final SaxEventRecorder.Result aSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new ChunkedReader (new StringReader (sXml),
+                                                                                                                                                     aChunk.intValue ()),
+                                                                                                                                  null),
+                                                                                                         true,
+                                                                                                         EParserFlavour.COMPACT,
+                                                                                                         aBufSize.intValue (),
+                                                                                                         true);
+                                     final byte [] aBytes = sXml.getBytes (StandardCharsets.UTF_8);
+                                     final SaxEventRecorder.Result aBytesSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
+                                                                                                                                       new ChunkedInputStream (new ByteArrayInputStream (aBytes),
+                                                                                                                                                               aChunk.intValue ())),
+                                                                                                              true,
+                                                                                                              EParserFlavour.COMPACT,
+                                                                                                              aBufSize.intValue (),
+                                                                                                              true);
+                                     assertTrue (aRef.error (), aRef.isSuccess ());
+                                     assertEquals (sXml, aRef.events (), aSmall.events ());
+                                     assertEquals (sXml, aRef.events (), aBytesSmall.events ());
+                                   });
   }
 
   private static final String [] ENCODINGS = { "UTF-8",
@@ -216,23 +218,26 @@ public final class SaxPropertyTest
   @Test
   public void testEncodingInvariance ()
   {
-    final IGenerator <String> aDocs = new RandomXmlGenerator (true, false, 3).map (s -> s.startsWith ("<?xml ") ? s.substring (s.indexOf ("?>") + 2) : s);
+    final IGenerator <String> aDocs = new RandomXmlGenerator (true, false, 3).map (s -> s.startsWith ("<?xml ") ? s
+                                                                                                                   .substring (s.indexOf ("?>") +
+                                                                                                                               2)
+                                                                                                                : s);
     new PropertyChecker ().forAll (aDocs, Generators.of (ENCODINGS), (sXml, sEncoding) -> {
       final byte [] aBytes = _encode (sXml, sEncoding);
       PropertyAssume.that (aBytes != null);
       final String sUtf8Doc = "<?xml version=\"1.0\"?>" + sXml;
       final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sUtf8Doc),
-                                                                                                   null),
-                                                                         true,
-                                                                         EParserFlavour.FAST,
-                                                                         -1,
-                                                                         false);
+                                                                                                 null),
+                                                                        true,
+                                                                        EParserFlavour.FAST,
+                                                                        -1,
+                                                                        false);
       final SaxEventRecorder.Result aEncoded = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
-                                                                                                       new ByteArrayInputStream (aBytes)),
-                                                                             true,
-                                                                             EParserFlavour.FAST,
-                                                                             -1,
-                                                                             false);
+                                                                                                     new ByteArrayInputStream (aBytes)),
+                                                                            true,
+                                                                            EParserFlavour.FAST,
+                                                                            -1,
+                                                                            false);
       assertTrue (sEncoding + ": " + aEncoded.error (), aEncoded.isSuccess ());
       assertEquals (sEncoding + "\n" + sXml, aRef.events (), aEncoded.events ());
     });
@@ -243,30 +248,31 @@ public final class SaxPropertyTest
   {
     new PropertyChecker ().forAll (DOCS_NS_DTD, sXml -> {
       final SaxEventRecorder.Result aFast = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
-                                                                                                    null),
-                                                                          true,
-                                                                          EParserFlavour.FAST,
-                                                                          -1,
-                                                                          true);
+                                                                                                  null),
+                                                                         true,
+                                                                         EParserFlavour.FAST,
+                                                                         -1,
+                                                                         true);
       final SaxEventRecorder.Result aCompact = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
-                                                                                                       null),
-                                                                             true,
-                                                                             EParserFlavour.COMPACT,
-                                                                             -1,
-                                                                             true);
+                                                                                                     null),
+                                                                            true,
+                                                                            EParserFlavour.COMPACT,
+                                                                            -1,
+                                                                            true);
       assertEquals (aFast, aCompact);
     });
   }
 
   /**
-   * Messages of ph-xml-parser for errors that the JDK parser does not detect (JDK leniencies, documented
-   * in docs/jdk-differences.md).
+   * Messages of ph-xml-parser for errors that the JDK parser does not detect (JDK leniencies,
+   * documented in docs/jdk-differences.md).
    */
   private static final String [] JDK_LENIENCIES = { "White space is required before the attribute name in the attribute-list declaration",
                                                     // a name with a leading colon in namespace mode
                                                     "The attribute name ':",
                                                     "The element name ':",
-                                                    // colons in PI targets, entity and notation names
+                                                    // colons in PI targets, entity and notation
+                                                    // names
                                                     "The processing instruction target '",
                                                     "The entity name '",
                                                     "The notation name '" };
@@ -282,7 +288,8 @@ public final class SaxPropertyTest
   @Test
   public void testDamagedDocumentsAreRejectedLikeJdk ()
   {
-    final IGenerator <byte []> aValid = new RandomXmlGenerator (true, true, 3).setParameterEntities (false).map (s -> s.getBytes (StandardCharsets.UTF_8));
+    final IGenerator <byte []> aValid = new RandomXmlGenerator (true, true, 3).setParameterEntities (false)
+                                                                              .map (s -> s.getBytes (StandardCharsets.UTF_8));
     new PropertyChecker ().setTries (1000).forAll (Generators.mutatedByteArrays (aValid), aBytes -> {
       final SaxEventRecorder.Result aOwn;
       try
@@ -300,7 +307,9 @@ public final class SaxPropertyTest
       final SaxEventRecorder.Result aJdk;
       try
       {
-        aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (null, new ByteArrayInputStream (aBytes)), true, false);
+        aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (null, new ByteArrayInputStream (aBytes)),
+                                          true,
+                                          false);
       }
       catch (final Exception ex)
       {
@@ -317,9 +326,8 @@ public final class SaxPropertyTest
                              sDoc.startsWith ("<?xml version=") &&
                              !sDoc.startsWith ("<?xml version=\"1.0\"") &&
                              !sDoc.startsWith ("<?xml version='1.0'")));
-      assertEquals ("Acceptance differs (JDK: " + aJdk.error () + ", ph-xml-parser: " + aOwn.error () + ") for\n" + sDoc,
-                    aJdk.isSuccess (),
-                    aOwn.isSuccess ());
+      assertTrue ("Acceptance differs (JDK: " + aJdk.error () + ", ph-xml-parser: " + aOwn.error () + ") for\n" + sDoc,
+                  aJdk.isSuccess () == aOwn.isSuccess ());
       if (aJdk.isSuccess ())
         SaxEventRecorder.assertSameEvents (sDoc, aJdk.events (), aOwn.events ());
     });
