@@ -1,0 +1,119 @@
+# ph-xml-parser
+
+A JAXP compliant XML 1.0 parser in pure Java 21 - SAX and DOM, in a **fast** and a **compact** (memory saving)
+flavour, with no runtime dependencies.
+
+> **Experimental.** This project is at an early stage. APIs and module layout may change without notice.
+
+Status:
+* Passes **all 2,001 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923) in all four modes: fast
+  and compact flavour, each non-validating and validating (with DTD validity constraints), including the canonical
+  output comparisons. Not applicable: 584 tests for XML 1.1 or only for editions 1 to 4.
+* Faster than the JDK's built-in parser, Apache Xerces, Woodstox, BFO SAX and MXParser on all benchmark documents
+  (SAX: 1.35 to 2.3 times the JDK's speed; DOM with traversal: up to 2.9 times), see
+  [the benchmark report](docs/benchmarks/2026-12-09-initial.md). Aalto and CelerXML are 10 to 20 % faster on data
+  oriented documents, but accept hundreds of malformed documents of the W3C suite; among the parsers that implement
+  XML 1.0 correctly, ph-xml-parser is the fastest (see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md)).
+* Also on a deeply nested 50 MB document (1 million elements): SAX 2.2 times the JDK's speed, DOM build in less than
+  half the time of the JDK DOM, Saxon's TinyTree and phoxtrot, see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md).
+* The compact DOM needs 1.6 to 3.7 times less heap than the JDK DOM (2 MB documents) and is slightly smaller than
+  Saxon's TinyTree as long as it is not fully traversed.
+* Property based tests compare it with the JDK parser on random and damaged documents; the deviations they found are
+  JDK deviations from the specifications, listed in [jdk-differences.md](docs/jdk-differences.md).
+
+## Modules
+
+| Module | Content |
+|---|---|
+| `ph-xml-parser-core` | Encoding detection and decoders, the pull scanner, DTD processing and validation, SAX2 `XMLReader`, JAXP `SAXParserFactory` |
+| `ph-xml-parser-dom` | Fast (mutable) and compact (read-only) W3C DOM Level 3 Core, JAXP `DocumentBuilderFactory` |
+| `ph-xml-parser-jaxp-services` | Only `META-INF/services` registrations: add it to make ph-xml-parser the JAXP default (`SAXParserFactory.newInstance ()`, `DocumentBuilderFactory.newInstance ()`) |
+| `ph-xml-parser-conformance` | W3C XML test suite harness (not deployed) |
+| `ph-xml-parser-benchmark` | JMH benchmarks against the JDK parser, Xerces, Woodstox, Aalto, CelerXML, BFO SAX, MXParser, Saxon and phoxtrot, and a W3C well-formedness check of all of them (standalone, not deployed) |
+
+Requires Java 21.
+
+## Usage
+
+Explicitly:
+
+```java
+// SAX
+SAXParserFactory aSPF = new PhXmlSAXParserFactory ();            // or new PhXmlCompactSAXParserFactory ()
+aSPF.setNamespaceAware (true);
+aSPF.newSAXParser ().parse (aInputStream, aHandler);
+
+// DOM
+DocumentBuilderFactory aDBF = new PhXmlDocumentBuilderFactory (); // or new PhXmlCompactDocumentBuilderFactory ()
+aDBF.setNamespaceAware (true);
+Document aDoc = aDBF.newDocumentBuilder ().parse (aInputStream);
+```
+
+By class name: `SAXParserFactory.newInstance ("com.helger.xmlparser.sax.PhXmlFastSAXParserFactory", null)` (also
+`PhXmlCompactSAXParserFactory`, `com.helger.xmlparser.dom.PhXmlFastDocumentBuilderFactory`,
+`PhXmlCompactDocumentBuilderFactory`). As JAXP default: add `ph-xml-parser-jaxp-services`.
+
+```xml
+<dependency>
+  <groupId>com.helger.xmlparser</groupId>
+  <artifactId>ph-xml-parser-dom</artifactId>  <!-- or ph-xml-parser-core for SAX only -->
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+## The two flavours
+
+| | fast | compact |
+|---|---|---|
+| Input buffers | 64K characters, 64 KB bytes, reused between parses | 4K characters (grow only for single larger tokens) |
+| Symbol table | large, kept between parses | small, dropped between parses when it grew |
+| DOM | complete mutable DOM Level 3 Core, one object per node with three links and a shared name object | read-only: parallel arrays in document order (like Saxon's TinyTree), all text in one Latin-1 or UTF-16 store, node objects created on demand and cached so `==` works; modifications throw `NO_MODIFICATION_ALLOWED_ERR`, `newDocument ()` gives a mutable fast document, nodes can be imported into it |
+
+Both read exactly the same language and report the same events.
+
+## Features
+
+* XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition). Documents labelled 1.1 (or any 1.x) are processed
+  as 1.0, as section 2.8 requires; XML 1.1 itself is out of scope.
+* Every encoding the JDK supports. UTF-8 (strict: overlong forms, encoded surrogates, values above U+10FFFF are
+  errors), UTF-16, ISO-8859-1 and US-ASCII have hand written decoders (SWAR ASCII detection, no copying of the
+  detection buffer); detection per XML 1.0 Appendix F (byte order marks, UTF-16/UTF-32 without BOM, EBCDIC).
+* Full DTD processing: internal and external subset, parameter entities, conditional sections, attribute defaults and
+  normalisation, entities (internal, external, unparsed), notations. Validating mode checks all validity constraints.
+* SAX2: all standard features, `Attributes2`, `Locator2`, `EntityResolver2`, `LexicalHandler`, `DeclHandler`.
+* JAXP: `FEATURE_SECURE_PROCESSING`, `ACCESS_EXTERNAL_DTD`, the JDK entity limits (`jdk.xml.*` and the Oracle
+  property names), the Apache features `disallow-doctype-decl` and `nonvalidating/load-external-dtd`, `setSchema`
+  (SAX: validation while parsing through the schema's `ValidatorHandler`; DOM: the built tree is validated, without
+  schema default values) and the JAXP 1.2 `schemaLanguage`/`schemaSource` properties.
+* Security: limits on entity expansions (billion laughs), entity sizes, attributes per element, element depth and
+  name length, all with the JDK defaults.
+
+Not supported: XInclude (`setXIncludeAware (true)` makes `newSAXParser`/`newDocumentBuilder` fail).
+
+## Design
+
+The design decisions (one pull scanner for SAX and DOM, zero copy character data, symbol table, own decoders, the two
+flavours and their DOMs, security defaults, testing strategy) and their trade-offs are described in
+[docs/design.md](docs/design.md). Deviations of the JDK parser from the specifications found by the tests are listed
+in [docs/jdk-differences.md](docs/jdk-differences.md); benchmark reports are in [docs/benchmarks](docs/benchmarks).
+
+## Building
+
+```bash
+mvn install                       # build with unit and property tests
+mvn verify -Pconformance          # plus the W3C XML test suite
+```
+
+The conformance tests expect the unpacked W3C suite (https://www.w3.org/XML/Test/xmlts20130923.tar.gz) in
+`../../git-thirdparty/xmlconf`, or set `-Dxmlparser.xmlconf.dir=...`. Reports go to `ph-xml-parser-conformance/target/`.
+
+Property tests: `-Dph.property.tries.factor=50` for a longer run, `-Dph.property.seed=<n>` to replay a failure.
+
+# News and noteworthy
+
+v0.1.0 - work in progress
+* Initial version: pull scanner, SAX and DOM in a fast and a compact flavour, DTD validation, JAXP factories, W3C XML
+  test suite at 100 % of the applicable tests
+* Benchmarks with a 50 MB nested document; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
+  TinyTree and phoxtrot XDM to the tree and memory comparisons; W3C well-formedness check of all compared parsers
+* Design decisions documented in `docs/design.md`

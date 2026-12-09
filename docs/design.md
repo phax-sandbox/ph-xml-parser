@@ -1,0 +1,166 @@
+# ph-xml-parser design decisions
+
+This document records how ph-xml-parser is built and why. Each section gives the decision, the reason and, where it applies,
+the price paid. Measured figures are from the [benchmark reports](benchmarks/).
+
+## Goals and scope
+
+| Decision | Reason |
+|---|---|
+| XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition) only | XML 1.1 is hardly used. A document labelled 1.1 (or any 1.x) is processed as 1.0, as XML 1.0 5th edition section 2.8 requires. |
+| Pure Java 21, no runtime dependencies | The parser must be usable as a drop-in JAXP implementation anywhere. jspecify and ph-annotations are `optional` (annotations only); ph-commons is used in tests only. |
+| JAXP (`SAXParserFactory`, `DocumentBuilderFactory`) as the public API | Applications switch parsers without code changes. |
+| Replacing the JDK default is opt-in (`ph-xml-parser-jaxp-services`) | Adding `ph-xml-parser-core`/`ph-xml-parser-dom` to a class path must not silently change the parser that other libraries get from `SAXParserFactory.newInstance ()`. |
+| The W3C XML Conformance Test Suite is a 100 % gate | All 2,001 applicable tests pass in all four modes (fast/compact, non-validating/validating), including the canonical output comparisons. There is no accepted-failure list. |
+| Not supported: XInclude, XML 1.1 rules | `setXIncludeAware (true)` makes `newSAXParser`/`newDocumentBuilder` fail rather than silently ignoring XInclude. |
+
+## One pull scanner for SAX and DOM
+
+`XmlScanner.next ()` returns int tokens (`START_ELEMENT`, `CHARACTERS`, `END_ENTITY`, ...) and accessors give the data
+of the current token. The SAX reader (`PhXmlXMLReader`) and both DOM builders (`FastDomBuilder`,
+`CompactDomBuilder`) are loops over this scanner.
+
+* **Why:** one implementation of the language for all APIs (there is exactly one place where XML is recognised), and
+  no intermediate event objects or pipeline stages between scanning and tree building, unlike the Xerces XNI
+  pipeline. The DOM builders read directly from the scanner's buffers.
+* **Character data is zero copy:** the scanner hands out a range of its input buffer, valid until the next `next ()`.
+  SAX passes this range directly to `characters`. A text chunk ends at the end of the buffer, so SAX may receive one
+  text node in several `characters` calls (allowed by SAX).
+* **Attribute values are lazy:** all values of an element are normalised into one `TextBuffer`; a `String` is only
+  created when the application asks for the value.
+* **Price:** the scanner class is large (state machine plus namespace processing plus validation hooks in one place).
+  This is accepted for the benefit of a single hot loop that the JIT can optimise as a whole.
+
+## Input: buffers and entity frames
+
+* The current entity's characters live in one `char []` (`m_aBuf`, `m_nPos`, `m_nEnd` in `AbstractScannerBase`).
+  `fill ()` moves the unread part to the front, grows the buffer only if a single token does not fit, and reads more.
+* **Invariant:** any buffer index kept across a `fill ()` must be the mark (`m_nMark`); `fill ()` keeps everything
+  from the mark on. This keeps the hot loops free of index adjustments.
+* Entities are a stack of `InputFrame`s (document, external subset, each expanded entity). While a frame is current,
+  its state lives in the scanner's fields, so the hot loop never goes through the frame object.
+* **Internal entities are scanned in place:** the replacement text `char []` of an internal entity becomes the frame's
+  buffer; it is never modified (line end normalisation in place only happens in frames that read from a `Reader`).
+  This avoids copying replacement text on every reference.
+* Buffers are reused between parses of the same parser instance (spare character and byte buffers; a character
+  buffer larger than 1 MB is not kept).
+
+## Names: symbol table
+
+* `SymbolTable` maps the characters of a name to one `XmlName` per distinct name, without creating a `String` for a
+  name already seen. The scanner computes the hash while it reads the name, so a lookup is one bucket walk and one
+  array compare.
+* `XmlName` holds the qualified name, prefix and local part, computed once and interned: names (and, via a second
+  symbol table, namespace URIs) are compared by identity everywhere, including in the DOM builders and the DTD
+  validator.
+* The table is kept between parses as long as it is not larger than a flavour specific limit, which bounds the memory
+  of a reused parser.
+
+## Character classes
+
+* `XmlChars` has an ASCII flag table and bit sets for the Basic Multilingual Plane for the name rules of the 5th
+  edition.
+* The hot loops for text and attribute values use two 64K entry tables (`TEXT_STOP`, `ATTR_STOP`): one array load per
+  character decides whether the character can simply be taken or needs attention (`<`, `&`, `]`, CR, invalid
+  characters, surrogates, ...). 128 KB of tables are a good price for a branch-poor loop over every character of the
+  document.
+
+## Encodings
+
+* Detection follows XML 1.0 Appendix F (byte order marks, `<?xml` in the UTF-16/UTF-32/EBCDIC families, then the
+  encoding declaration). The detector only extracts the encoding name; the scanner checks the syntax of the
+  declaration when it reads it again from the decoded characters, so there is one parser for the declaration.
+* UTF-8, UTF-16, ISO-8859-1 and US-ASCII have hand written readers. **Why:** the JDK `CharsetDecoder` path adds a
+  `ByteBuffer`/`CharBuffer` layer and copies, and it is not strict enough for XML by default.
+  * `Utf8Reader` is strict (overlong forms, encoded surrogates, values above U+10FFFF and truncated sequences are
+    errors) and skips runs of ASCII eight bytes at a time (a little-endian `long` view of the byte array via
+    `VarHandle`, checked against `0x8080808080808080`).
+  * The readers adopt the byte buffer that detection already filled: no bytes are copied, and a parser reuses one byte
+    buffer for all its documents.
+* Every other charset the JDK knows goes through `CharsetDecodingReader` (a `CharsetDecoder` that reports malformed
+  and unmappable input as errors). These encodings are rare, so correctness was preferred over speed there.
+
+## DTD: correctness first
+
+DTD support exists mainly to pass the conformance suite; in practice XML Schema (and possibly RELAX NG) is used for
+validation. Therefore the DTD code (`AbstractDtdScanner`, `com.helger.xmlparser.dtd`) is a cold path written for
+correctness with plain collections.
+
+* Complete: internal and external subset, parameter entities, conditional sections, attribute defaults and
+  normalisation, notations, unparsed entities, and in validating mode every validity constraint.
+* Content models are Glushkov position automata, made deterministic on demand (subset construction only for the states
+  that are actually reached, cached). Non-deterministic content models are matched correctly as well.
+* XML Schema validation goes through JAXP `setSchema`: SAX validates while parsing through the schema's
+  `ValidatorHandler`; DOM validates the finished tree (so the tree gets no schema default values). The schema
+  implementation is the one that created the `Schema` (usually the JDK's).
+
+## Two flavours
+
+`EParserFlavour` selects how memory is traded for speed. Both flavours read exactly the same language and report the
+same events.
+
+| | FAST | COMPACT |
+|---|---|---|
+| Character buffer | 64K characters | 4K characters (grows only for a single larger token) |
+| Byte buffer | 64 KB | 4 KB |
+| Symbol table | capacity 1,024, kept up to 16K names | capacity 128, kept up to 1,024 names |
+| DOM | mutable object tree (`FastDocument`) | read-only array tree (`CompactDocument`) |
+
+## Fast DOM
+
+Complete, mutable DOM Level 3 Core, optimised for building and walking.
+
+* A node has three references: owner (parent, owner element of an attribute, or owner document), next sibling,
+  previous sibling. The previous sibling of the first child is the last child, so a parent only needs its first
+  child and `appendChild` is O(1).
+* One shared immutable `FastName` per distinct name (qualified name, prefix, local name, namespace URI), cached in the
+  document: a node needs one field for its name.
+* Attributes are an array in the element; user data lives in one document-level `IdentityHashMap`, so nodes without
+  user data pay nothing for it.
+* One document-wide modification counter invalidates the child index cache, the live `getElementsByTagName` lists and
+  the ID map. Every mutation must increment it.
+* `internal*` methods are unchecked fast paths used only by `FastDomBuilder`.
+
+## Compact DOM
+
+Read-only DOM for documents that are kept in memory and read selectively.
+
+* The tree is stored in parallel arrays in document order, like Saxon's TinyTree: per node a kind byte, parent, next
+  sibling, name code and two data ints (element: first attribute and attribute count; character data: start and
+  length in the character store). The first child of a node is the next index if its parent is the node, so no
+  first-child array is needed. Attributes have their own arrays.
+* All text and attribute values live in one character store that is **Latin-1 bytes until the first other
+  character**, then it is inflated to `char []` (the same idea as the JDK's compact strings).
+* **Read-only:** every modifying method throws `NO_MODIFICATION_ALLOWED_ERR`, creating nodes `NOT_SUPPORTED_ERR`,
+  cloning is not supported. Mutable copies are made by importing into a document from `newDocument ()` or
+  `getImplementation ()`, which always give a mutable fast DOM. **Why:** a mutable array tree needs either gaps or
+  a fallback to objects, which would cost the memory the flavour is made to save.
+* **Node identity:** DOM code relies on `==` for nodes (and `isSameNode`). Node objects are created on demand and
+  cached per index, so the same node is always the same object.
+  * **Price:** after a full traversal every node object exists, and the compact DOM is about as large as the fast DOM
+    (see the 50 MB measurements). Saxon's TinyTree stays small because its API does not promise identity of node
+    objects. The compact DOM is therefore the right choice for documents that are kept and only partly navigated
+    (e.g. XPath-like access to some values); for full walks the fast DOM is as small and faster.
+
+## Security defaults
+
+* The JDK's limits and defaults apply (entity expansion count, entity sizes, attributes per element, element depth,
+  external access "all"), including the `jdk.xml.*` system properties and the Oracle property names, so existing
+  configurations keep working.
+* Exception: the maximum name length is 100,000 characters instead of the JDK's 1,000, because the JDK's value rejects
+  valid documents of the W3C suite.
+
+## Compatibility with the JDK parser
+
+Where the specifications leave a choice, ph-xml-parser does what the JDK parser does, so it can replace it without surprises
+(e.g. built-in entities like `&lt;` are reported to a `LexicalHandler` as entity boundaries, as the JDK does). Where
+the JDK deviates from the specifications, ph-xml-parser follows the specifications; these cases are listed in
+[jdk-differences.md](jdk-differences.md).
+
+## Testing strategy
+
+* **Conformance:** the W3C suite in four modes, 100 % gate (module `ph-xml-parser-conformance`, `mvn verify -Pconformance`).
+* **Differential property tests** (ph-unittest-property): random documents must give the same SAX events / DOM trees as
+  the JDK parser; damaged documents must be rejected as the JDK rejects them (minus the documented JDK deviations).
+* **Invariance properties:** the same events for buffer sizes down to one character, input arriving one byte at a time,
+  17 encodings and both flavours. These target the buffer invariant and the entity frames, the most error-prone parts.

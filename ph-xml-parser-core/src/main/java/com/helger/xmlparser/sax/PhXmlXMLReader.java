@@ -1,0 +1,650 @@
+/*
+ * Copyright (C) 2026 Philip Helger (www.helger.com)
+ * philip[at]helger[dot]com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.helger.xmlparser.sax;
+
+import java.io.IOException;
+import java.util.Locale;
+
+import javax.xml.XMLConstants;
+
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.xml.sax.ContentHandler;
+import org.xml.sax.DTDHandler;
+import org.xml.sax.EntityResolver;
+import org.xml.sax.ErrorHandler;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.SAXNotRecognizedException;
+import org.xml.sax.SAXNotSupportedException;
+import org.xml.sax.XMLReader;
+import org.xml.sax.ext.DeclHandler;
+import org.xml.sax.ext.EntityResolver2;
+import org.xml.sax.ext.LexicalHandler;
+import org.xml.sax.helpers.DefaultHandler;
+
+import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.xmlparser.parser.EParserFlavour;
+import com.helger.xmlparser.parser.IDtdListener;
+import com.helger.xmlparser.parser.SymbolTable;
+import com.helger.xmlparser.parser.XmlName;
+import com.helger.xmlparser.parser.XmlParserSettings;
+import com.helger.xmlparser.parser.XmlScanner;
+
+/**
+ * The SAX2 {@link XMLReader} of ph-xml-parser. It drives the pull {@link XmlScanner} and forwards its
+ * tokens to the handlers; character data is passed without copying.
+ * <p>
+ * Supported features: the SAX2 standard features (namespaces, namespace-prefixes, validation,
+ * external-general-entities, external-parameter-entities, lexical-handler/parameter-entities,
+ * string-interning, use-attributes2, use-locator2, use-entity-resolver2, xmlns-uris,
+ * resolve-dtd-uris, is-standalone, xml-1.1, unicode-normalization-checking), secure processing,
+ * and the Apache features disallow-doctype-decl and nonvalidating/load-external-dtd. Supported
+ * properties: lexical-handler, declaration-handler, document-xml-version, the JAXP access
+ * properties and the JDK entity limits.
+ *
+ * @author Philip Helger
+ */
+@NotThreadSafe
+public class PhXmlXMLReader implements XMLReader
+{
+  private static final String SAX_FEATURE = "http://xml.org/sax/features/";
+  private static final String SAX_PROPERTY = "http://xml.org/sax/properties/";
+  /** Apache Xerces feature: fatal error for a DOCTYPE */
+  public static final String FEATURE_DISALLOW_DOCTYPE = "http://apache.org/xml/features/disallow-doctype-decl";
+  /** Apache Xerces feature: read the external DTD subset when not validating */
+  public static final String FEATURE_LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd";
+  /** Property for the parser flavour (value: {@link EParserFlavour} or its name) */
+  public static final String PROPERTY_FLAVOUR = "http://helger.com/ph-xml-parser/properties/flavour";
+
+  private static final String JDK_PROPERTY_PREFIX = "jdk.xml.";
+  private static final String ORACLE_PROPERTY_PREFIX = "http://www.oracle.com/xml/jaxp/properties/";
+
+  private final XmlParserSettings m_aSettings = new XmlParserSettings ();
+  private SymbolTable m_aSymbols;
+  private XmlScanner m_aScanner;
+  private boolean m_bSettingsChanged = true;
+  private boolean m_bUseEntityResolver2 = true;
+  private boolean m_bParsing;
+
+  private ContentHandler m_aContentHandler;
+  private DTDHandler m_aDTDHandler;
+  private EntityResolver m_aEntityResolver;
+  private ErrorHandler m_aErrorHandler;
+  private LexicalHandler m_aLexicalHandler;
+  private DeclHandler m_aDeclHandler;
+  private String m_sAccessExternalSchema = "all";
+
+  public PhXmlXMLReader ()
+  {
+    this (EParserFlavour.FAST);
+  }
+
+  public PhXmlXMLReader (@NonNull final EParserFlavour eFlavour)
+  {
+    m_aSettings.setFlavour (eFlavour);
+  }
+
+  /**
+   * @return The settings, which may be changed directly between parses.
+   */
+  @NonNull
+  public XmlParserSettings getSettings ()
+  {
+    m_bSettingsChanged = true;
+    return m_aSettings;
+  }
+
+  private void _changed () throws SAXNotSupportedException
+  {
+    if (m_bParsing)
+      throw new SAXNotSupportedException ("Features and properties cannot be changed during a parse");
+    m_bSettingsChanged = true;
+  }
+
+  public boolean getFeature (final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
+  {
+    if (sName == null)
+      throw new NullPointerException ("Feature name");
+    switch (sName)
+    {
+      case SAX_FEATURE + "namespaces":
+        return m_aSettings.isNamespaceAware ();
+      case SAX_FEATURE + "namespace-prefixes":
+        return m_aSettings.isReportNamespaceAttributes () || !m_aSettings.isNamespaceAware ();
+      case SAX_FEATURE + "validation":
+        return m_aSettings.isValidating ();
+      case SAX_FEATURE + "external-general-entities":
+        return m_aSettings.isExternalGeneralEntities ();
+      case SAX_FEATURE + "external-parameter-entities":
+        return m_aSettings.isExternalParameterEntities ();
+      case SAX_FEATURE + "lexical-handler/parameter-entities":
+      case SAX_FEATURE + "string-interning":
+      case SAX_FEATURE + "use-attributes2":
+      case SAX_FEATURE + "use-locator2":
+        return true;
+      case SAX_FEATURE + "resolve-dtd-uris":
+        return m_aSettings.isResolveDtdURIs ();
+      case SAX_FEATURE + "use-entity-resolver2":
+        return m_bUseEntityResolver2;
+      case SAX_FEATURE + "xmlns-uris":
+        return m_aSettings.isXmlnsURIs ();
+      case SAX_FEATURE + "unicode-normalization-checking":
+      case SAX_FEATURE + "xml-1.1":
+        return false;
+      case SAX_FEATURE + "is-standalone":
+        if (!m_bParsing || m_aScanner == null)
+          throw new SAXNotSupportedException ("The feature 'is-standalone' is only available during a parse");
+        return m_aScanner.isStandalone ();
+      case XMLConstants.FEATURE_SECURE_PROCESSING:
+        return m_aSettings.getEntityExpansionLimit () > 0;
+      case FEATURE_DISALLOW_DOCTYPE:
+        return m_aSettings.isDisallowDoctype ();
+      case FEATURE_LOAD_EXTERNAL_DTD:
+        return m_aSettings.isLoadExternalDtd ();
+      default:
+        throw new SAXNotRecognizedException ("Feature '" + sName + "' is not recognized");
+    }
+  }
+
+  public void setFeature (final String sName, final boolean bValue) throws SAXNotRecognizedException,
+                                                                    SAXNotSupportedException
+  {
+    if (sName == null)
+      throw new NullPointerException ("Feature name");
+    switch (sName)
+    {
+      case SAX_FEATURE + "namespaces":
+        _changed ();
+        m_aSettings.setNamespaceAware (bValue);
+        break;
+      case SAX_FEATURE + "namespace-prefixes":
+        _changed ();
+        m_aSettings.setReportNamespaceAttributes (bValue);
+        break;
+      case SAX_FEATURE + "validation":
+        _changed ();
+        m_aSettings.setValidating (bValue);
+        break;
+      case SAX_FEATURE + "external-general-entities":
+        _changed ();
+        m_aSettings.setExternalGeneralEntities (bValue);
+        break;
+      case SAX_FEATURE + "external-parameter-entities":
+        _changed ();
+        m_aSettings.setExternalParameterEntities (bValue);
+        break;
+      case SAX_FEATURE + "use-entity-resolver2":
+        m_bUseEntityResolver2 = bValue;
+        _changed ();
+        break;
+      case SAX_FEATURE + "xmlns-uris":
+        _changed ();
+        m_aSettings.setXmlnsURIs (bValue);
+        break;
+      case SAX_FEATURE + "lexical-handler/parameter-entities":
+      case SAX_FEATURE + "string-interning":
+      case SAX_FEATURE + "use-attributes2":
+      case SAX_FEATURE + "resolve-dtd-uris":
+        _changed ();
+        m_aSettings.setResolveDtdURIs (bValue);
+        break;
+      case SAX_FEATURE + "use-locator2":
+        if (!bValue)
+          throw new SAXNotSupportedException ("Feature '" + sName + "' cannot be switched off");
+        break;
+      case SAX_FEATURE + "unicode-normalization-checking":
+      case SAX_FEATURE + "xml-1.1":
+        if (bValue)
+          throw new SAXNotSupportedException ("Feature '" + sName + "' cannot be switched on");
+        break;
+      case SAX_FEATURE + "is-standalone":
+        throw new SAXNotSupportedException ("Feature '" + sName + "' is read-only");
+      case XMLConstants.FEATURE_SECURE_PROCESSING:
+        _changed ();
+        m_aSettings.setSecureProcessing (bValue);
+        break;
+      case FEATURE_DISALLOW_DOCTYPE:
+        _changed ();
+        m_aSettings.setDisallowDoctype (bValue);
+        break;
+      case FEATURE_LOAD_EXTERNAL_DTD:
+        _changed ();
+        m_aSettings.setLoadExternalDtd (bValue);
+        break;
+      default:
+        throw new SAXNotRecognizedException ("Feature '" + sName + "' is not recognized");
+    }
+  }
+
+  @Nullable
+  private static String _getLimitName (@NonNull final String sName)
+  {
+    if (sName.startsWith (JDK_PROPERTY_PREFIX))
+      return sName.substring (JDK_PROPERTY_PREFIX.length ());
+    if (sName.startsWith (ORACLE_PROPERTY_PREFIX))
+      return sName.substring (ORACLE_PROPERTY_PREFIX.length ());
+    return null;
+  }
+
+  private static int _toInt (@Nullable final Object aValue, @NonNull final String sName) throws SAXNotSupportedException
+  {
+    try
+    {
+      if (aValue instanceof final Number aNumber)
+        return aNumber.intValue ();
+      if (aValue instanceof final String sValue)
+        return Integer.parseInt (sValue.trim ());
+    }
+    catch (final NumberFormatException ex)
+    {
+      // fall through
+    }
+    throw new SAXNotSupportedException ("Property '" + sName + "' needs an integer value");
+  }
+
+  public Object getProperty (final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
+  {
+    if (sName == null)
+      throw new NullPointerException ("Property name");
+    switch (sName)
+    {
+      case SAX_PROPERTY + "lexical-handler":
+        return m_aLexicalHandler;
+      case SAX_PROPERTY + "declaration-handler":
+        return m_aDeclHandler;
+      case SAX_PROPERTY + "document-xml-version":
+        if (!m_bParsing || m_aScanner == null)
+          throw new SAXNotSupportedException ("The property 'document-xml-version' is only available during a parse");
+        return m_aScanner.getXMLVersion ();
+      case XMLConstants.ACCESS_EXTERNAL_DTD:
+        return m_aSettings.getAccessExternalDtd ();
+      case XMLConstants.ACCESS_EXTERNAL_SCHEMA:
+        return m_sAccessExternalSchema;
+      case PROPERTY_FLAVOUR:
+        return m_aSettings.getFlavour ();
+      default:
+        final String sLimit = _getLimitName (sName);
+        if (sLimit != null)
+          switch (sLimit)
+          {
+            case "entityExpansionLimit":
+              return Integer.valueOf (m_aSettings.getEntityExpansionLimit ());
+            case "totalEntitySizeLimit":
+              return Integer.valueOf (m_aSettings.getTotalEntitySizeLimit ());
+            case "maxGeneralEntitySizeLimit":
+              return Integer.valueOf (m_aSettings.getMaxGeneralEntitySize ());
+            case "maxParameterEntitySizeLimit":
+              return Integer.valueOf (m_aSettings.getMaxParameterEntitySize ());
+            case "elementAttributeLimit":
+              return Integer.valueOf (m_aSettings.getElementAttributeLimit ());
+            case "maxElementDepth":
+              return Integer.valueOf (m_aSettings.getMaxElementDepth ());
+            case "maxXMLNameLimit":
+              return Integer.valueOf (m_aSettings.getMaxNameLength ());
+          }
+        throw new SAXNotRecognizedException ("Property '" + sName + "' is not recognized");
+    }
+  }
+
+  public void setProperty (final String sName, final Object aValue) throws SAXNotRecognizedException,
+                                                                    SAXNotSupportedException
+  {
+    if (sName == null)
+      throw new NullPointerException ("Property name");
+    switch (sName)
+    {
+      case SAX_PROPERTY + "lexical-handler":
+        if (aValue != null && !(aValue instanceof LexicalHandler))
+          throw new SAXNotSupportedException ("The lexical handler must implement LexicalHandler");
+        m_aLexicalHandler = (LexicalHandler) aValue;
+        _changed ();
+        break;
+      case SAX_PROPERTY + "declaration-handler":
+        if (aValue != null && !(aValue instanceof DeclHandler))
+          throw new SAXNotSupportedException ("The declaration handler must implement DeclHandler");
+        m_aDeclHandler = (DeclHandler) aValue;
+        break;
+      case SAX_PROPERTY + "document-xml-version":
+        throw new SAXNotSupportedException ("Property '" + sName + "' is read-only");
+      case XMLConstants.ACCESS_EXTERNAL_DTD:
+        _changed ();
+        m_aSettings.setAccessExternalDtd (aValue == null ? "" : aValue.toString ());
+        break;
+      case XMLConstants.ACCESS_EXTERNAL_SCHEMA:
+        m_sAccessExternalSchema = aValue == null ? "" : aValue.toString ();
+        break;
+      case PROPERTY_FLAVOUR:
+        _changed ();
+        if (aValue instanceof final EParserFlavour eFlavour)
+          m_aSettings.setFlavour (eFlavour);
+        else
+          try
+          {
+            m_aSettings.setFlavour (EParserFlavour.valueOf (String.valueOf (aValue).toUpperCase (Locale.ROOT)));
+          }
+          catch (final IllegalArgumentException ex)
+          {
+            throw new SAXNotSupportedException ("Unknown flavour '" + aValue + "'");
+          }
+        m_aSymbols = null;
+        break;
+      default:
+        final String sLimit = _getLimitName (sName);
+        if (sLimit != null)
+        {
+          final int n = _toInt (aValue, sName);
+          _changed ();
+          switch (sLimit)
+          {
+            case "entityExpansionLimit":
+              m_aSettings.setEntityExpansionLimit (n);
+              return;
+            case "totalEntitySizeLimit":
+              m_aSettings.setTotalEntitySizeLimit (n);
+              return;
+            case "maxGeneralEntitySizeLimit":
+              m_aSettings.setMaxGeneralEntitySize (n);
+              return;
+            case "maxParameterEntitySizeLimit":
+              m_aSettings.setMaxParameterEntitySize (n);
+              return;
+            case "elementAttributeLimit":
+              m_aSettings.setElementAttributeLimit (n);
+              return;
+            case "maxElementDepth":
+              m_aSettings.setMaxElementDepth (n);
+              return;
+            case "maxXMLNameLimit":
+              m_aSettings.setMaxNameLength (n);
+              return;
+            case "entityReplacementLimit":
+            case "maxOccurLimit":
+            case "maxElementDepthLimit":
+              // accepted for compatibility; not applicable
+              return;
+          }
+        }
+        throw new SAXNotRecognizedException ("Property '" + sName + "' is not recognized");
+    }
+  }
+
+  public void setEntityResolver (final EntityResolver aResolver)
+  {
+    m_aEntityResolver = aResolver;
+    m_bSettingsChanged = true;
+  }
+
+  public EntityResolver getEntityResolver ()
+  {
+    return m_aEntityResolver;
+  }
+
+  public void setDTDHandler (final DTDHandler aHandler)
+  {
+    m_aDTDHandler = aHandler;
+  }
+
+  public DTDHandler getDTDHandler ()
+  {
+    return m_aDTDHandler;
+  }
+
+  public void setContentHandler (final ContentHandler aHandler)
+  {
+    m_aContentHandler = aHandler;
+  }
+
+  public ContentHandler getContentHandler ()
+  {
+    return m_aContentHandler;
+  }
+
+  public void setErrorHandler (final ErrorHandler aHandler)
+  {
+    m_aErrorHandler = aHandler;
+  }
+
+  public ErrorHandler getErrorHandler ()
+  {
+    return m_aErrorHandler;
+  }
+
+  public void parse (final String sSystemID) throws IOException, SAXException
+  {
+    parse (new InputSource (sSystemID));
+  }
+
+  @NonNull
+  private XmlScanner _getScanner ()
+  {
+    if (m_aScanner == null || m_bSettingsChanged)
+    {
+      final EParserFlavour eFlavour = m_aSettings.getFlavour ();
+      if (m_aSymbols == null)
+        m_aSymbols = new SymbolTable (eFlavour.getSymbolTableCapacity (), eFlavour.getSymbolTableRetained ());
+      final XmlParserSettings aSettings = m_aSettings.clone ();
+      EntityResolver aResolver = m_aEntityResolver;
+      if (aResolver instanceof final EntityResolver2 aResolver2 && !m_bUseEntityResolver2)
+        aResolver = (sPublicId, sSystemId) -> aResolver2.resolveEntity (sPublicId, sSystemId);
+      aSettings.setEntityResolver (aResolver);
+      aSettings.setReportEntityBoundaries (m_aLexicalHandler != null);
+      aSettings.setReportCDataBoundaries (m_aLexicalHandler != null);
+      aSettings.setReportPredefinedEntities (true);
+      m_aScanner = new XmlScanner (aSettings, m_aSymbols);
+      m_bSettingsChanged = false;
+    }
+    return m_aScanner;
+  }
+
+  private final class DtdForwarder implements IDtdListener
+  {
+    @Override
+    public void startDTD (final String sName, final String sPublicID, final String sSystemID) throws SAXException
+    {
+      if (m_aLexicalHandler != null)
+        m_aLexicalHandler.startDTD (sName, sPublicID, sSystemID);
+    }
+
+    @Override
+    public void endDTD () throws SAXException
+    {
+      if (m_aLexicalHandler != null)
+        m_aLexicalHandler.endDTD ();
+    }
+
+    @Override
+    public void startEntity (final String sName) throws SAXException
+    {
+      if (m_aLexicalHandler != null)
+        m_aLexicalHandler.startEntity (sName);
+    }
+
+    @Override
+    public void endEntity (final String sName) throws SAXException
+    {
+      if (m_aLexicalHandler != null)
+        m_aLexicalHandler.endEntity (sName);
+    }
+
+    @Override
+    public void comment (final char [] aBuf, final int nOfs, final int nLen) throws SAXException
+    {
+      if (m_aLexicalHandler != null)
+        m_aLexicalHandler.comment (aBuf, nOfs, nLen);
+    }
+
+    @Override
+    public void processingInstruction (final String sTarget, final String sData) throws SAXException
+    {
+      if (m_aContentHandler != null)
+        m_aContentHandler.processingInstruction (sTarget, sData);
+    }
+
+    @Override
+    public void elementDecl (final String sName, final String sModel) throws SAXException
+    {
+      if (m_aDeclHandler != null)
+        m_aDeclHandler.elementDecl (sName, sModel);
+    }
+
+    @Override
+    public void attributeDecl (final String sElementName,
+                               final String sAttrName,
+                               final String sType,
+                               final String sMode,
+                               final String sValue) throws SAXException
+    {
+      if (m_aDeclHandler != null)
+        m_aDeclHandler.attributeDecl (sElementName, sAttrName, sType, sMode, sValue);
+    }
+
+    @Override
+    public void internalEntityDecl (final String sName, final String sValue) throws SAXException
+    {
+      if (m_aDeclHandler != null)
+        m_aDeclHandler.internalEntityDecl (sName, sValue);
+    }
+
+    @Override
+    public void externalEntityDecl (final String sName, final String sPublicID, final String sSystemID) throws SAXException
+    {
+      if (m_aDeclHandler != null)
+        m_aDeclHandler.externalEntityDecl (sName, sPublicID, sSystemID);
+    }
+
+    @Override
+    public void unparsedEntityDecl (final String sName,
+                                    final String sPublicID,
+                                    final String sSystemID,
+                                    final String sNotationName) throws SAXException
+    {
+      if (m_aDTDHandler != null)
+        m_aDTDHandler.unparsedEntityDecl (sName, sPublicID, sSystemID, sNotationName);
+    }
+
+    @Override
+    public void notationDecl (final String sName, final String sPublicID, final String sSystemID) throws SAXException
+    {
+      if (m_aDTDHandler != null)
+        m_aDTDHandler.notationDecl (sName, sPublicID, sSystemID);
+    }
+  }
+
+  public void parse (final InputSource aInput) throws IOException, SAXException
+  {
+    if (aInput == null)
+      throw new IllegalArgumentException ("The input source must not be null");
+    if (m_bParsing)
+      throw new IllegalStateException ("The parser is already parsing");
+    final XmlScanner aScanner = _getScanner ();
+    m_bParsing = true;
+    try
+    {
+      final ContentHandler aCH = m_aContentHandler != null ? m_aContentHandler : new DefaultHandler ();
+      final LexicalHandler aLH = m_aLexicalHandler;
+      final boolean bNamespaces = aScanner.getSettings ().isNamespaceAware ();
+      aScanner.setErrorHandler (m_aErrorHandler);
+      aScanner.setDtdListener (m_aLexicalHandler != null ||
+                               m_aDeclHandler != null ||
+                               m_aDTDHandler != null ||
+                               m_aContentHandler != null ? new DtdForwarder () : null);
+      aScanner.setInput (aInput);
+      aCH.setDocumentLocator (aScanner);
+      aCH.startDocument ();
+      final ScannerAttributes aAttrs = new ScannerAttributes (aScanner, bNamespaces);
+      while (true)
+      {
+        switch (aScanner.next ())
+        {
+          case XmlScanner.START_ELEMENT:
+          {
+            final XmlName aName = aScanner.getElementName ();
+            if (bNamespaces)
+            {
+              final int nNs = aScanner.getNamespaceDeclCount ();
+              for (int i = 0; i < nNs; i++)
+                aCH.startPrefixMapping (aScanner.getNamespaceDeclPrefix (i), aScanner.getNamespaceDeclURI (i));
+              aCH.startElement (aScanner.getElementURI (), aName.getLocalName (), aName.getQName (), aAttrs);
+            }
+            else
+              aCH.startElement ("", "", aName.getQName (), aAttrs);
+            break;
+          }
+          case XmlScanner.END_ELEMENT:
+          {
+            final XmlName aName = aScanner.getElementName ();
+            if (bNamespaces)
+            {
+              aCH.endElement (aScanner.getElementURI (), aName.getLocalName (), aName.getQName ());
+              final int nNs = aScanner.getNamespaceDeclCount ();
+              for (int i = 0; i < nNs; i++)
+                aCH.endPrefixMapping (aScanner.getNamespaceDeclPrefix (i));
+            }
+            else
+              aCH.endElement ("", "", aName.getQName ());
+            break;
+          }
+          case XmlScanner.CHARACTERS:
+            if (aScanner.isIgnorableWhitespace ())
+              aCH.ignorableWhitespace (aScanner.getTextBuffer (), aScanner.getTextStart (), aScanner.getTextLength ());
+            else
+              aCH.characters (aScanner.getTextBuffer (), aScanner.getTextStart (), aScanner.getTextLength ());
+            break;
+          case XmlScanner.COMMENT:
+            if (aLH != null)
+              aLH.comment (aScanner.getTextBuffer (), aScanner.getTextStart (), aScanner.getTextLength ());
+            break;
+          case XmlScanner.PROCESSING_INSTRUCTION:
+            aCH.processingInstruction (aScanner.getPITarget ().getQName (), aScanner.getPIData ());
+            break;
+          case XmlScanner.START_CDATA:
+            if (aLH != null)
+              aLH.startCDATA ();
+            break;
+          case XmlScanner.END_CDATA:
+            if (aLH != null)
+              aLH.endCDATA ();
+            break;
+          case XmlScanner.START_ENTITY:
+            if (aLH != null)
+              aLH.startEntity (aScanner.getEntityName ());
+            break;
+          case XmlScanner.END_ENTITY:
+            if (aLH != null)
+              aLH.endEntity (aScanner.getEntityName ());
+            break;
+          case XmlScanner.SKIPPED_ENTITY:
+            aCH.skippedEntity (aScanner.getEntityName ());
+            break;
+          case XmlScanner.DOCTYPE:
+            break;
+          case XmlScanner.END_DOCUMENT:
+            aCH.endDocument ();
+            return;
+          default:
+            throw new IllegalStateException ("Unexpected token");
+        }
+      }
+    }
+    finally
+    {
+      m_bParsing = false;
+      aScanner.reset ();
+    }
+  }
+}

@@ -1,0 +1,202 @@
+/*
+ * Copyright (C) 2026 Philip Helger (www.helger.com)
+ * philip[at]helger[dot]com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.helger.xmlparser.dtd;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.xmlparser.parser.XmlName;
+
+/**
+ * The document type declaration of one document: name, external ID, internal subset text and all
+ * declarations from both subsets. Declarations keep the order in which they were made.
+ *
+ * @author Philip Helger
+ */
+@NotThreadSafe
+public final class Dtd
+{
+  private final XmlName m_aName;
+  private String m_sPublicID;
+  private String m_sSystemID;
+  private String m_sInternalSubset;
+  private final Map <XmlName, DtdElementDecl> m_aElements = new LinkedHashMap <> ();
+  private final Map <String, DtdEntityDecl> m_aGeneralEntities = new LinkedHashMap <> ();
+  private final Map <String, DtdEntityDecl> m_aParameterEntities = new HashMap <> ();
+  private final Map <String, DtdNotationDecl> m_aNotations = new LinkedHashMap <> ();
+  // true if the DTD has an external subset or parameter entity references
+  private boolean m_bHasExternalParts;
+
+  public Dtd (@NonNull final XmlName aName)
+  {
+    m_aName = aName;
+  }
+
+  @NonNull
+  public XmlName getName ()
+  {
+    return m_aName;
+  }
+
+  @Nullable
+  public String getPublicID ()
+  {
+    return m_sPublicID;
+  }
+
+  public void setPublicID (@Nullable final String s)
+  {
+    m_sPublicID = s;
+  }
+
+  @Nullable
+  public String getSystemID ()
+  {
+    return m_sSystemID;
+  }
+
+  public void setSystemID (@Nullable final String s)
+  {
+    m_sSystemID = s;
+  }
+
+  /**
+   * @return The text of the internal subset (without the brackets) or <code>null</code> if there
+   *         is none.
+   */
+  @Nullable
+  public String getInternalSubset ()
+  {
+    return m_sInternalSubset;
+  }
+
+  public void setInternalSubset (@Nullable final String s)
+  {
+    m_sInternalSubset = s;
+  }
+
+  public boolean hasExternalParts ()
+  {
+    return m_bHasExternalParts;
+  }
+
+  public void setHasExternalParts (final boolean b)
+  {
+    m_bHasExternalParts = b;
+  }
+
+  /**
+   * @param aName
+   *        Element name
+   * @return The element type, created if needed. Never <code>null</code>.
+   */
+  @NonNull
+  public DtdElementDecl getOrCreateElement (@NonNull final XmlName aName)
+  {
+    DtdElementDecl ret = m_aElements.get (aName);
+    if (ret == null)
+    {
+      ret = new DtdElementDecl (aName);
+      m_aElements.put (aName, ret);
+    }
+    return ret;
+  }
+
+  @Nullable
+  public DtdElementDecl getElement (@NonNull final XmlName aName)
+  {
+    return m_aElements.get (aName);
+  }
+
+  @NonNull
+  public Map <XmlName, DtdElementDecl> getElements ()
+  {
+    return m_aElements;
+  }
+
+  @Nullable
+  public DtdEntityDecl getGeneralEntity (@NonNull final String sName)
+  {
+    return m_aGeneralEntities.get (sName);
+  }
+
+  @Nullable
+  public DtdEntityDecl getParameterEntity (@NonNull final String sName)
+  {
+    return m_aParameterEntities.get (sName);
+  }
+
+  /**
+   * Adds an entity unless one with the same name exists (the first declaration binds).
+   *
+   * @param aDecl
+   *        The entity
+   * @return <code>true</code> if added
+   */
+  public boolean addEntity (@NonNull final DtdEntityDecl aDecl)
+  {
+    final Map <String, DtdEntityDecl> aMap = aDecl.isParameter () ? m_aParameterEntities : m_aGeneralEntities;
+    if (aMap.containsKey (aDecl.getName ()))
+      return false;
+    aMap.put (aDecl.getName (), aDecl);
+    return true;
+  }
+
+  /**
+   * @return All general entities in declaration order
+   */
+  @NonNull
+  public List <DtdEntityDecl> getGeneralEntities ()
+  {
+    return new ArrayList <> (m_aGeneralEntities.values ());
+  }
+
+  @Nullable
+  public DtdNotationDecl getNotation (@NonNull final String sName)
+  {
+    return m_aNotations.get (sName);
+  }
+
+  /**
+   * @param aDecl
+   *        The notation
+   * @return <code>true</code> if added, <code>false</code> if one with the same name exists
+   */
+  public boolean addNotation (@NonNull final DtdNotationDecl aDecl)
+  {
+    if (m_aNotations.containsKey (aDecl.getName ()))
+      return false;
+    m_aNotations.put (aDecl.getName (), aDecl);
+    return true;
+  }
+
+  /**
+   * @return All notations in declaration order
+   */
+  @NonNull
+  public List <DtdNotationDecl> getNotations ()
+  {
+    return new ArrayList <> (m_aNotations.values ());
+  }
+}

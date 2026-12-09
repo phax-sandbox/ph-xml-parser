@@ -1,0 +1,86 @@
+# ph-xml-parser - notes for Claude
+
+A JAXP compliant XML 1.0 (Fifth Edition) parser in pure Java 21 with SAX and DOM, in two flavours: FAST
+(throughput) and COMPACT (memory). XML 1.1 is out of scope: documents labelled 1.1 are parsed as 1.0 (as XML 1.0 5th
+edition section 2.8 requires). Zero runtime dependencies: jspecify and ph-annotations are `optional` (annotations
+only), ph-commons is used in tests only.
+
+## Build
+
+- `mvn install` (JDK 21; switch with `j21`). Parent POM `com.helger:parent-pom`, ph-commons BOM for test libraries.
+- W3C conformance: `mvn verify -Pconformance` (module `ph-xml-parser-conformance`, `XmlConformanceIT`, failsafe). The suite
+  (xmlts20130923) lives outside the repo in `../../git-thirdparty/xmlconf` (system property `xmlparser.xmlconf.dir`); never
+  copy it in. It runs all 2001 applicable tests in four modes (fast/compact x non-validating/validating); XML 1.1 tests
+  and tests only for editions 1-4 (584 together) are not applicable. Reports: `ph-xml-parser-conformance/target/conformance-*.txt`.
+  The gate is 100 %: there is no accepted-failure list in use (`src/test/resources/accepted-failures-*.txt` would be
+  read if it existed - do not add one without the user's consent).
+- Benchmarks: `ph-xml-parser-benchmark` (JMH, standalone POM, not in the reactor, never installed).
+- Names: project `ph-xml-parser` (formerly "phexp"), groupId and base package `com.helger.xmlparser`, modules
+  `ph-xml-parser-*` (directory = artifactId), public classes prefixed `PhXml`. Upstream:
+  https://github.com/phax-sandbox/ph-xml-parser
+
+## Modules and packages
+
+| Module | Packages | Content |
+|---|---|---|
+| `ph-xml-parser-core` | `com.helger.xmlparser.io` | encoding detection (XML 1.0 Appendix F), hand written UTF-8/UTF-16/Latin-1/ASCII readers, `CharsetDecodingReader` for every other JDK charset |
+| | `com.helger.xmlparser.parser` | `XmlScanner` (pull scanner, the core), `AbstractDtdScanner`, `AbstractScannerBase`, `SymbolTable`/`XmlName`, `XmlChars`, `XmlParserSettings`, `EParserFlavour` |
+| | `com.helger.xmlparser.dtd` | DTD model, content model automaton (Glushkov, lazily determinised) |
+| | `com.helger.xmlparser.sax` | `PhXmlXMLReader` (SAX2), JAXP `PhXmlSAXParserFactory` (+ `PhXmlFastSAXParserFactory`, `PhXmlCompactSAXParserFactory`), schema validation via `ValidatorHandler` |
+| `ph-xml-parser-dom` | `com.helger.xmlparser.dom` | JAXP `DocumentBuilderFactory`, shared DOM algorithms |
+| | `com.helger.xmlparser.dom.fast` | fast flavour: complete, mutable W3C DOM Level 3 Core |
+| | `com.helger.xmlparser.dom.compact` | compact flavour: read-only DOM over parallel arrays (TinyTree-like), node objects created on demand and cached for identity |
+| `ph-xml-parser-jaxp-services` | - | only `META-INF/services` registrations: opt-in replacement of the JDK default parsers |
+| `ph-xml-parser-conformance` | `com.helger.xmlparser.conformance` | W3C XML test suite harness (not deployed) |
+
+## Architecture rules
+
+- The scanner is a pull scanner: `XmlScanner.next ()` returns int tokens; SAX (`PhXmlXMLReader`) and the DOM builders
+  are loops over it. Character data is handed out as a range of the input buffer (zero copy), valid until the next
+  `next ()`. Attribute values live in one `TextBuffer`; strings are created on request only.
+- Names come from the `SymbolTable` (one interned `XmlName` per distinct name, prefix and local part precomputed);
+  compare names by identity. Namespace URIs are canonicalised in a second symbol table.
+- Buffer invariant: `fill ()` keeps characters from `m_nMark` (or `m_nPos`); any index kept across a fill must be the
+  mark. Text chunks end at buffer ends (SAX may get several `characters` calls for one text node).
+- Internal entity replacement text is scanned in place from its `char []` (frame without reader): never modify an
+  entity's array (line end normalisation in place happens only in frames with a reader).
+- The DTD is a cold path (correctness first, plain collections); real world validation is XSD via JAXP `setSchema`.
+- Errors: fatal errors go through `AbstractScannerBase.fatal` (reported to the ErrorHandler, then thrown); validity
+  errors through `vc`/`error` (only when validating).
+- Security defaults follow the JDK (entity expansion and size limits on, external access "all"); the name length
+  limit is 100,000 (the JDK's 1,000 rejects valid W3C tests).
+- `DomAlgorithms` (textContent, namespace lookups, isEqualNode, compareDocumentPosition, wholeText) only uses the
+  plain `org.w3c.dom` interfaces and is shared by both DOM flavours: keep its signatures stable and its walks iterative.
+- Fast DOM (`FastNode`): three references per node (owner = parent / owner element / document, next, previous; the
+  previous of the first child is the last child), one shared immutable `FastName` per name (cache in `FastDocument`),
+  attributes as an array in the element, user data in one document-level `IdentityHashMap`. One document-wide
+  modification counter invalidates the child index cache, the live `getElementsByTagName` lists and the ID map; every
+  mutation must increment it. `internal*` methods are unchecked fast paths for `FastDomBuilder` only.
+- Compact DOM (`CompactDocument`): parallel arrays in document order (kind byte, parent, next sibling, name code, two
+  data ints), first child = index + 1 if its parent is the node, attributes in their own arrays, all text and
+  attribute values in one character store that is Latin-1 bytes until the first other character. Node objects are
+  created on demand and cached per index (identity); everything modifying throws NO_MODIFICATION_ALLOWED_ERR,
+  creating nodes NOT_SUPPORTED_ERR. `newDocument ()` and `getImplementation ()` give the mutable fast DOM.
+- Tests: `SaxPropertyTest` compares with the JDK parser; its documented JDK deviations (leniencies, 4th edition name
+  rules, version 1.x, DTD PIs, entity end events) are listed in `docs/jdk-differences.md` - keep both in sync.
+  Shared test helpers (`RandomXmlGenerator`, `SaxEventRecorder`) are in the parser's test-jar.
+- Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"
+  org.openjdk.jmh.Main SaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained
+  heap. Tree models (`TreeModels`): JDK, Xerces, ph-xml-parser DOMs, Saxon-HE TinyTree and phoxtrot XDM (both fed by the JDK
+  SAX parser). Documents (`BenchData`, fixed seeds): 5 KB invoice, five 2 MB documents and `nested-50mb` (deeply
+  nested catalogue, ~1M elements, depth 15; needs `-Xmx8g` for the memory tool);
+  `ProfileMain <doc> <parser> <seconds>` is a loop for JFR. Reports in `docs/benchmarks/`. SAX parsers compared: JDK,
+  Xerces, Woodstox, Aalto, CelerXML, BFO SAX (threaded and single), MXParser (XmlPull loop) and both flavours;
+  `W3cWellFormednessMain` checks all of them against the W3C suite (accept well-formed, reject malformed). BFO SAX is
+  not on Maven Central: build it from https://github.com/faceless2/sax (`javac` of `src/main`, without its
+  `META-INF/services`) and `mvn install:install-file` it as `com.bfo:bfo-sax:1.0-main-20250625`.
+
+## Documentation
+
+- `docs/design.md`: design decisions and their reasons - update it when a decision changes or a new one is made.
+- `docs/jdk-differences.md`: JDK deviations found by the tests; `docs/benchmarks/`: dated benchmark reports.
+
+## Conventions
+
+Follow the global rules (Hungarian notation, `final` parameters, Allman braces, 2 spaces, space before parentheses,
+no `@Override` on pure interface implementations, British English). Copyright header "Philip Helger" only.
