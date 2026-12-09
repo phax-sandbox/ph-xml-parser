@@ -76,6 +76,13 @@ public final class CompactDomBuilder
   private int m_nPendingText;
   private boolean m_bInCData;
 
+  /**
+   * Constructor.
+   *
+   * @param aOptions
+   *        The build options. Their values are copied, so later changes have no effect. May not be
+   *        <code>null</code>.
+   */
   public CompactDomBuilder (@NonNull final DomBuildOptions aOptions)
   {
     m_bNamespaceAware = aOptions.isNamespaceAware ();

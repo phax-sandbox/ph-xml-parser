@@ -76,15 +76,29 @@ public final class XmlParserSettings implements Cloneable
   private int m_nMaxNameLength = DEFAULT_MAX_NAME_LENGTH;
   private int m_nCharBufferSize = -1;
 
+  /**
+   * Constructor with the default settings.
+   */
   public XmlParserSettings ()
   {}
 
+  /**
+   * @return The parser flavour. Default is {@link EParserFlavour#FAST}.
+   */
   @NonNull
   public EParserFlavour getFlavour ()
   {
     return m_eFlavour;
   }
 
+  /**
+   * Sets the parser flavour, which determines the default buffer and symbol table sizes. Default is
+   * {@link EParserFlavour#FAST}.
+   *
+   * @param e
+   *        The flavour to use. May not be <code>null</code>.
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setFlavour (@NonNull final EParserFlavour e)
   {
@@ -92,11 +106,22 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return <code>true</code> if namespaces are processed (SAX feature namespaces). Default is
+   *         <code>true</code>.
+   */
   public boolean isNamespaceAware ()
   {
     return m_bNamespaceAware;
   }
 
+  /**
+   * Enables or disables namespace processing (SAX feature namespaces). Default is <code>true</code>.
+   *
+   * @param b
+   *        <code>true</code> to process namespaces
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setNamespaceAware (final boolean b)
   {
@@ -113,6 +138,14 @@ public final class XmlParserSettings implements Cloneable
     return m_bReportNamespaceAttributes;
   }
 
+  /**
+   * Defines whether namespace declarations (<code>xmlns</code> attributes) stay in the attribute list in
+   * namespace aware mode (SAX feature namespace-prefixes). Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to report namespace declarations as attributes
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setReportNamespaceAttributes (final boolean b)
   {
@@ -129,6 +162,14 @@ public final class XmlParserSettings implements Cloneable
     return m_bXmlnsURIs;
   }
 
+  /**
+   * Defines whether namespace declarations reported as attributes are in the namespace
+   * <code>http://www.w3.org/2000/xmlns/</code> (SAX feature xmlns-uris). Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to put namespace declaration attributes in the xmlns namespace
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setXmlnsURIs (final boolean b)
   {
@@ -136,11 +177,22 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return <code>true</code> if the document is validated against its DTD (SAX feature validation).
+   *         Default is <code>false</code>.
+   */
   public boolean isValidating ()
   {
     return m_bValidating;
   }
 
+  /**
+   * Enables or disables DTD validation (SAX feature validation). Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to validate against the DTD
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setValidating (final boolean b)
   {
@@ -157,6 +209,14 @@ public final class XmlParserSettings implements Cloneable
     return m_bLoadExternalDtd;
   }
 
+  /**
+   * Defines whether the external DTD subset is read when not validating. A validating parser always
+   * reads it. Default is <code>true</code>.
+   *
+   * @param b
+   *        <code>true</code> to read the external DTD subset
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setLoadExternalDtd (final boolean b)
   {
@@ -164,11 +224,25 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return <code>true</code> if external general entities are read when not validating; otherwise a
+   *         reference to one is reported as skipped entity (SAX feature external-general-entities).
+   *         Default is <code>true</code>.
+   */
   public boolean isExternalGeneralEntities ()
   {
     return m_bExternalGeneralEntities;
   }
 
+  /**
+   * Defines whether external general entities are read when not validating; otherwise a reference
+   * to one is reported as skipped entity (SAX feature external-general-entities). A validating parser
+   * always reads them. Default is <code>true</code>.
+   *
+   * @param b
+   *        <code>true</code> to read external general entities
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setExternalGeneralEntities (final boolean b)
   {
@@ -176,11 +250,24 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return <code>true</code> if external parameter entities are read when not validating (SAX feature
+   *         external-parameter-entities). Default is <code>true</code>.
+   */
   public boolean isExternalParameterEntities ()
   {
     return m_bExternalParameterEntities;
   }
 
+  /**
+   * Defines whether external parameter entities are read when not validating; otherwise the
+   * following declarations are skipped (SAX feature external-parameter-entities). A validating parser
+   * always reads them. Default is <code>true</code>.
+   *
+   * @param b
+   *        <code>true</code> to read external parameter entities
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setExternalParameterEntities (final boolean b)
   {
@@ -196,6 +283,13 @@ public final class XmlParserSettings implements Cloneable
     return m_bDisallowDoctype;
   }
 
+  /**
+   * Defines whether a document type declaration is a fatal error. Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to reject documents with a DOCTYPE
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setDisallowDoctype (final boolean b)
   {
@@ -212,6 +306,14 @@ public final class XmlParserSettings implements Cloneable
     return m_bReportEntityBoundaries;
   }
 
+  /**
+   * Defines whether the start and end of general entities in content (and of parameter entities in
+   * the DTD) are reported as tokens. Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to report entity boundaries
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setReportEntityBoundaries (final boolean b)
   {
@@ -229,6 +331,15 @@ public final class XmlParserSettings implements Cloneable
     return m_bReportPredefinedEntities;
   }
 
+  /**
+   * Defines whether references to the five predefined entities in content are reported with entity
+   * boundaries as well. Only effective together with {@link #isReportEntityBoundaries()}. Default is
+   * <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to report predefined entities with boundaries
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setReportPredefinedEntities (final boolean b)
   {
@@ -245,6 +356,14 @@ public final class XmlParserSettings implements Cloneable
     return m_bReportCDataBoundaries;
   }
 
+  /**
+   * Defines whether CDATA sections are reported with start and end tokens; otherwise their content
+   * is reported as plain characters. Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to report CDATA boundaries
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setReportCDataBoundaries (final boolean b)
   {
@@ -261,6 +380,13 @@ public final class XmlParserSettings implements Cloneable
     return m_bKeepInternalSubset;
   }
 
+  /**
+   * Defines whether the text of the internal DTD subset is kept. Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to keep the internal subset text
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setKeepInternalSubset (final boolean b)
   {
@@ -277,6 +403,14 @@ public final class XmlParserSettings implements Cloneable
     return m_bResolveDtdURIs;
   }
 
+  /**
+   * Defines whether the system IDs reported for notations and entities in the DTD are made absolute
+   * (SAX feature resolve-dtd-uris). Default is <code>true</code>.
+   *
+   * @param b
+   *        <code>true</code> to make the system IDs absolute
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setResolveDtdURIs (final boolean b)
   {
@@ -295,6 +429,16 @@ public final class XmlParserSettings implements Cloneable
     return m_sAccessExternalDtd;
   }
 
+  /**
+   * Sets the protocols allowed for external DTDs and entities in the form of
+   * {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_DTD}. It is checked only when no entity resolver
+   * provided the input. Default is "all".
+   *
+   * @param s
+   *        "all", "" (none) or a comma separated list like "file,jar". May not be
+   *        <code>null</code>.
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setAccessExternalDtd (@NonNull final String s)
   {
@@ -302,12 +446,25 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The entity resolver used for external entities and the external DTD subset. May be
+   *         <code>null</code>. Default is <code>null</code>.
+   */
   @Nullable
   public EntityResolver getEntityResolver ()
   {
     return m_aEntityResolver;
   }
 
+  /**
+   * Sets the entity resolver used for external entities and the external DTD subset. An
+   * {@link org.xml.sax.ext.EntityResolver2} is called with the unresolved system ID. Default is
+   * <code>null</code>.
+   *
+   * @param a
+   *        The resolver to use. May be <code>null</code>.
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setEntityResolver (@Nullable final EntityResolver a)
   {
@@ -315,11 +472,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum number of entity expansions per document; 0 means unlimited. Default is
+   *         {@link #DEFAULT_ENTITY_EXPANSION_LIMIT}.
+   */
   public int getEntityExpansionLimit ()
   {
     return m_nEntityExpansionLimit;
   }
 
+  /**
+   * Sets the maximum number of entity expansions per document. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_ENTITY_EXPANSION_LIMIT}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setEntityExpansionLimit (@Nonnegative final int n)
   {
@@ -327,11 +496,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum accumulated size of all expanded entities in characters; 0 means unlimited. Default is
+   *         {@link #DEFAULT_TOTAL_ENTITY_SIZE_LIMIT}.
+   */
   public int getTotalEntitySizeLimit ()
   {
     return m_nTotalEntitySizeLimit;
   }
 
+  /**
+   * Sets the maximum accumulated size of all expanded entities in characters. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_TOTAL_ENTITY_SIZE_LIMIT}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setTotalEntitySizeLimit (@Nonnegative final int n)
   {
@@ -339,11 +520,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum size of a single general entity in characters; 0 means unlimited. Default is
+   *         {@link #DEFAULT_MAX_GENERAL_ENTITY_SIZE}.
+   */
   public int getMaxGeneralEntitySize ()
   {
     return m_nMaxGeneralEntitySize;
   }
 
+  /**
+   * Sets the maximum size of a single general entity in characters. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_MAX_GENERAL_ENTITY_SIZE}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setMaxGeneralEntitySize (@Nonnegative final int n)
   {
@@ -351,11 +544,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum size of a single parameter entity in characters; 0 means unlimited. Default is
+   *         {@link #DEFAULT_MAX_PARAMETER_ENTITY_SIZE}.
+   */
   public int getMaxParameterEntitySize ()
   {
     return m_nMaxParameterEntitySize;
   }
 
+  /**
+   * Sets the maximum size of a single parameter entity in characters. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_MAX_PARAMETER_ENTITY_SIZE}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setMaxParameterEntitySize (@Nonnegative final int n)
   {
@@ -363,11 +568,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum number of attributes per element; 0 means unlimited. Default is
+   *         {@link #DEFAULT_ELEMENT_ATTRIBUTE_LIMIT}.
+   */
   public int getElementAttributeLimit ()
   {
     return m_nElementAttributeLimit;
   }
 
+  /**
+   * Sets the maximum number of attributes per element. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_ELEMENT_ATTRIBUTE_LIMIT}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setElementAttributeLimit (@Nonnegative final int n)
   {
@@ -375,11 +592,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum element nesting depth; 0 means unlimited. Default is
+   *         {@link #DEFAULT_MAX_ELEMENT_DEPTH}.
+   */
   public int getMaxElementDepth ()
   {
     return m_nMaxElementDepth;
   }
 
+  /**
+   * Sets the maximum element nesting depth. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_MAX_ELEMENT_DEPTH}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setMaxElementDepth (@Nonnegative final int n)
   {
@@ -387,11 +616,23 @@ public final class XmlParserSettings implements Cloneable
     return this;
   }
 
+  /**
+   * @return The maximum length of a name in characters; 0 means unlimited. Default is
+   *         {@link #DEFAULT_MAX_NAME_LENGTH}.
+   */
   public int getMaxNameLength ()
   {
     return m_nMaxNameLength;
   }
 
+  /**
+   * Sets the maximum length of a name in characters. Exceeding it is a fatal error. Default is
+   * {@link #DEFAULT_MAX_NAME_LENGTH}.
+   *
+   * @param n
+   *        The limit; 0 for unlimited
+   * @return this
+   */
   @NonNull
   public XmlParserSettings setMaxNameLength (@Nonnegative final int n)
   {

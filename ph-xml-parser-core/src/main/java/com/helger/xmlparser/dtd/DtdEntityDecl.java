@@ -77,61 +77,96 @@ public final class DtdEntityDecl
     m_bExternalDecl = bExternalDecl;
   }
 
+  /**
+   * @return The entity name. Never <code>null</code>.
+   */
   @NonNull
   public String getName ()
   {
     return m_sName;
   }
 
+  /**
+   * @return <code>true</code> for a parameter entity, <code>false</code> for a general entity
+   */
   public boolean isParameter ()
   {
     return m_bParameter;
   }
 
+  /**
+   * @return <code>true</code> for an internal entity (one with replacement text)
+   */
   public boolean isInternal ()
   {
     return m_aValue != null;
   }
 
+  /**
+   * @return <code>true</code> for an external entity (one without replacement text)
+   */
   public boolean isExternal ()
   {
     return m_aValue == null;
   }
 
+  /**
+   * @return <code>true</code> for an unparsed entity (one with a notation name)
+   */
   public boolean isUnparsed ()
   {
     return m_sNotation != null;
   }
 
+  /**
+   * @return The replacement text of an internal entity, <code>null</code> for an external one. This is
+   *         the internal array: never modify it.
+   */
   public char @Nullable [] getValue ()
   {
     return m_aValue;
   }
 
+  /**
+   * @return The replacement text of an internal entity as a new string, <code>null</code> for an
+   *         external one
+   */
   @Nullable
   public String getValueAsString ()
   {
     return m_aValue == null ? null : new String (m_aValue);
   }
 
+  /**
+   * @return The public ID of an external entity. May be <code>null</code>.
+   */
   @Nullable
   public String getPublicID ()
   {
     return m_sPublicID;
   }
 
+  /**
+   * @return The system ID (as written) of an external entity. May be <code>null</code>.
+   */
   @Nullable
   public String getSystemID ()
   {
     return m_sSystemID;
   }
 
+  /**
+   * @return The base URI of the declaration, to resolve the system ID against. May be <code>null</code>.
+   */
   @Nullable
   public String getBaseURI ()
   {
     return m_sBaseURI;
   }
 
+  /**
+   * @return The notation name of an unparsed entity, <code>null</code> otherwise
+   */
   @Nullable
   public String getNotation ()
   {
@@ -147,11 +182,18 @@ public final class DtdEntityDecl
     return m_bExternalDecl;
   }
 
+  /**
+   * @return <code>true</code> while the entity is being expanded (recursion check)
+   */
   public boolean isInUse ()
   {
     return m_bInUse;
   }
 
+  /**
+   * @param bInUse
+   *        <code>true</code> when the expansion of the entity starts, <code>false</code> when it ends
+   */
   public void setInUse (final boolean bInUse)
   {
     m_bInUse = bInUse;

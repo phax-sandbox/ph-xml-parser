@@ -35,6 +35,9 @@ public final class DomBuildOptions
   private boolean m_bIgnoringComments;
   private boolean m_bCoalescing;
 
+  /**
+   * Constructor with the default options.
+   */
   public DomBuildOptions ()
   {}
 
@@ -47,6 +50,13 @@ public final class DomBuildOptions
     return m_bNamespaceAware;
   }
 
+  /**
+   * Set whether the tree is built with namespace information (local name, namespace URI, prefix).
+   *
+   * @param b
+   *        <code>true</code> to build with namespace information.
+   * @return this for chaining
+   */
   @NonNull
   public DomBuildOptions setNamespaceAware (final boolean b)
   {
@@ -63,6 +73,13 @@ public final class DomBuildOptions
     return m_bIgnoringElementContentWhitespace;
   }
 
+  /**
+   * Set whether white space in element content is dropped.
+   *
+   * @param b
+   *        <code>true</code> to drop white space in element content.
+   * @return this for chaining
+   */
   @NonNull
   public DomBuildOptions setIgnoringElementContentWhitespace (final boolean b)
   {
@@ -79,6 +96,14 @@ public final class DomBuildOptions
     return m_bExpandEntityReferences;
   }
 
+  /**
+   * Set whether entity references are replaced by their content or EntityReference nodes are created.
+   *
+   * @param b
+   *        <code>true</code> to replace entity references by their content, <code>false</code> to create
+   *        EntityReference nodes.
+   * @return this for chaining
+   */
   @NonNull
   public DomBuildOptions setExpandEntityReferences (final boolean b)
   {
@@ -94,6 +119,13 @@ public final class DomBuildOptions
     return m_bIgnoringComments;
   }
 
+  /**
+   * Set whether comments are dropped.
+   *
+   * @param b
+   *        <code>true</code> to drop comments.
+   * @return this for chaining
+   */
   @NonNull
   public DomBuildOptions setIgnoringComments (final boolean b)
   {
@@ -110,6 +142,13 @@ public final class DomBuildOptions
     return m_bCoalescing;
   }
 
+  /**
+   * Set whether CDATA sections are converted to text and merged with adjacent text.
+   *
+   * @param b
+   *        <code>true</code> to convert CDATA sections to text.
+   * @return this for chaining
+   */
   @NonNull
   public DomBuildOptions setCoalescing (final boolean b)
   {

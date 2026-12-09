@@ -34,6 +34,12 @@ public final class TextBuffer
   char [] m_aChars;
   int m_nLen;
 
+  /**
+   * Constructor.
+   *
+   * @param nInitialCapacity
+   *        The initial capacity in characters. Values below 16 are raised to 16.
+   */
   public TextBuffer (@Nonnegative final int nInitialCapacity)
   {
     m_aChars = new char [Math.max (16, nInitialCapacity)];
@@ -47,11 +53,20 @@ public final class TextBuffer
     return m_aChars;
   }
 
+  /**
+   * @return The number of characters currently in the buffer.
+   */
   public int length ()
   {
     return m_nLen;
   }
 
+  /**
+   * Sets the number of characters in the buffer, e.g. to truncate it. The array is neither cleared nor grown.
+   *
+   * @param nLen
+   *        The new length. Must not exceed the capacity of the internal array.
+   */
   public void setLength (@Nonnegative final int nLen)
   {
     m_nLen = nLen;
@@ -63,6 +78,12 @@ public final class TextBuffer
       m_aChars = Arrays.copyOf (m_aChars, Math.max (m_aChars.length * 2, nCapacity));
   }
 
+  /**
+   * Appends one character, growing the array if needed.
+   *
+   * @param c
+   *        The character to append.
+   */
   public void append (final char c)
   {
     if (m_nLen == m_aChars.length)
@@ -70,6 +91,16 @@ public final class TextBuffer
     m_aChars[m_nLen++] = c;
   }
 
+  /**
+   * Appends a range of a character array, growing the internal array if needed.
+   *
+   * @param aBuf
+   *        The source array. May not be <code>null</code>.
+   * @param nOfs
+   *        The index of the first character to append.
+   * @param nLen
+   *        The number of characters to append.
+   */
   public void append (final char @NonNull [] aBuf, final int nOfs, final int nLen)
   {
     if (m_nLen + nLen > m_aChars.length)
@@ -78,6 +109,12 @@ public final class TextBuffer
     m_nLen += nLen;
   }
 
+  /**
+   * Appends a code point: one character in the Basic Multilingual Plane, otherwise a surrogate pair.
+   *
+   * @param nCP
+   *        The code point to append. Must be a valid code point.
+   */
   public void appendCodePoint (final int nCP)
   {
     if (nCP < 0x10000)
@@ -89,6 +126,15 @@ public final class TextBuffer
     }
   }
 
+  /**
+   * Creates a string from a range of the buffer.
+   *
+   * @param nStart
+   *        The index of the first character (inclusive).
+   * @param nEnd
+   *        The end index (exclusive).
+   * @return A new string with the characters of the range. Never <code>null</code>.
+   */
   @NonNull
   public String substring (final int nStart, final int nEnd)
   {

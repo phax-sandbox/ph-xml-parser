@@ -89,11 +89,20 @@ public class PhXmlXMLReader implements XMLReader
   private DeclHandler m_aDeclHandler;
   private String m_sAccessExternalSchema = "all";
 
+  /**
+   * Constructor creating a reader of the {@link EParserFlavour#FAST fast} flavour.
+   */
   public PhXmlXMLReader ()
   {
     this (EParserFlavour.FAST);
   }
 
+  /**
+   * Constructor.
+   *
+   * @param eFlavour
+   *        The parser flavour to use. Stored in the settings. May not be <code>null</code>.
+   */
   public PhXmlXMLReader (@NonNull final EParserFlavour eFlavour)
   {
     m_aSettings.setFlavour (eFlavour);

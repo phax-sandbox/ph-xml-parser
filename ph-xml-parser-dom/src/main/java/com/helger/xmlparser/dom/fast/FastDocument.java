@@ -91,24 +91,37 @@ public class FastDocument extends FastParentNode implements Document
       m_bIsId = bIsId;
     }
 
+    /**
+     * @return The qualified attribute name. Never <code>null</code>.
+     */
     @NonNull
     public String getQName ()
     {
       return m_sQName;
     }
 
+    /**
+     * @return The namespace URI if known, <code>null</code> if the prefix is resolved in scope of the
+     *         element on use.
+     */
     @Nullable
     public String getNamespaceURI ()
     {
       return m_sNamespaceURI;
     }
 
+    /**
+     * @return The default value. Never <code>null</code>.
+     */
     @NonNull
     public String getValue ()
     {
       return m_sValue;
     }
 
+    /**
+     * @return <code>true</code> if the attribute is of type ID
+     */
     public boolean isId ()
     {
       return m_bIsId;
@@ -142,6 +155,9 @@ public class FastDocument extends FastParentNode implements Document
   private String m_sDocumentURI;
   boolean m_bStrictErrorChecking = true;
 
+  /**
+   * Constructor for an empty document.
+   */
   public FastDocument ()
   {
     super (null);
@@ -404,11 +420,23 @@ public class FastDocument extends FastParentNode implements Document
     internalAppendChild (aDocType);
   }
 
+  /**
+   * Internal: sets the encoding from the XML declaration, as returned by {@link #getXmlEncoding()}.
+   *
+   * @param s
+   *        The declared encoding. May be <code>null</code>.
+   */
   public final void internalSetXmlEncoding (@Nullable final String s)
   {
     m_sXmlEncoding = s;
   }
 
+  /**
+   * Internal: sets the encoding used for parsing, as returned by {@link #getInputEncoding()}.
+   *
+   * @param s
+   *        The input encoding. May be <code>null</code>.
+   */
   public final void internalSetInputEncoding (@Nullable final String s)
   {
     m_sInputEncoding = s;

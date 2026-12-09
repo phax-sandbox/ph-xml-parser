@@ -56,16 +56,28 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   private Schema m_aSchema;
   private boolean m_bXIncludeAware;
 
+  /**
+   * Constructor for the fast flavour.
+   */
   public PhXmlDocumentBuilderFactory ()
   {
     this (EParserFlavour.FAST);
   }
 
+  /**
+   * Constructor.
+   *
+   * @param eFlavour
+   *        The parser flavour used for the created document builders. May not be <code>null</code>.
+   */
   public PhXmlDocumentBuilderFactory (@NonNull final EParserFlavour eFlavour)
   {
     m_eFlavour = eFlavour;
   }
 
+  /**
+   * @return The parser flavour passed in the constructor. Never <code>null</code>.
+   */
   @NonNull
   public final EParserFlavour getFlavour ()
   {

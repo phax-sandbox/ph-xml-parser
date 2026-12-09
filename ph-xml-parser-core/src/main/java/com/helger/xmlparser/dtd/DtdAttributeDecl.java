@@ -71,35 +71,53 @@ public final class DtdAttributeDecl
     m_bExternal = bExternal;
   }
 
+  /**
+   * @return The name of the element the attribute belongs to. Never <code>null</code>.
+   */
   @NonNull
   public XmlName getElementName ()
   {
     return m_aElementName;
   }
 
+  /**
+   * @return The attribute name. Never <code>null</code>.
+   */
   @NonNull
   public XmlName getName ()
   {
     return m_aName;
   }
 
+  /**
+   * @return The attribute type. Never <code>null</code>.
+   */
   @NonNull
   public EDtdAttributeType getType ()
   {
     return m_eType;
   }
 
+  /**
+   * @return The allowed values for NOTATION and enumerations, <code>null</code> otherwise
+   */
   public String @Nullable [] getEnumeration ()
   {
     return m_aEnumeration;
   }
 
+  /**
+   * @return The default type. Never <code>null</code>.
+   */
   @NonNull
   public EDtdDefaultType getDefaultType ()
   {
     return m_eDefaultType;
   }
 
+  /**
+   * @return The normalised default value for FIXED and DEFAULT, <code>null</code> otherwise
+   */
   @Nullable
   public String getDefaultValue ()
   {
@@ -114,6 +132,9 @@ public final class DtdAttributeDecl
     return m_sDefaultValue != null;
   }
 
+  /**
+   * @return <code>true</code> if declared in the external subset or in a parameter entity
+   */
   public boolean isExternal ()
   {
     return m_bExternal;

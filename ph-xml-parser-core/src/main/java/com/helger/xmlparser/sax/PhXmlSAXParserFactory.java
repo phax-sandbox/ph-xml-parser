@@ -45,11 +45,20 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
   private Schema m_aSchema;
   private boolean m_bXIncludeAware;
 
+  /**
+   * Constructor creating a factory for parsers of the {@link EParserFlavour#FAST fast} flavour.
+   */
   public PhXmlSAXParserFactory ()
   {
     this (EParserFlavour.FAST);
   }
 
+  /**
+   * Constructor.
+   *
+   * @param eFlavour
+   *        The flavour of the parsers this factory creates. May not be <code>null</code>.
+   */
   public PhXmlSAXParserFactory (@NonNull final EParserFlavour eFlavour)
   {
     m_eFlavour = eFlavour;

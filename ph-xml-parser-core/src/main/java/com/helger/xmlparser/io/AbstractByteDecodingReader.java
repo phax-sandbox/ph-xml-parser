@@ -36,10 +36,15 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 public abstract class AbstractByteDecodingReader extends Reader
 {
+  /** The underlying input stream, read after the initial bytes in the buffer */
   protected final InputStream m_aIS;
+  /** The byte buffer, adopted from the caller */
   protected byte [] m_aBBuf;
+  /** The index of the next byte to decode in {@link #m_aBBuf} */
   protected int m_nBPos;
+  /** The end of the valid bytes in {@link #m_aBBuf} (exclusive) */
   protected int m_nBEnd;
+  /** <code>true</code> once the end of {@link #m_aIS} was reached */
   protected boolean m_bEOF;
 
   /**

@@ -25,15 +25,25 @@ import org.jspecify.annotations.NonNull;
  */
 public enum EDtdAttributeType
 {
+  /** String type CDATA */
   CDATA ("CDATA"),
+  /** Tokenized type ID */
   ID ("ID"),
+  /** Tokenized type IDREF */
   IDREF ("IDREF"),
+  /** Tokenized type IDREFS */
   IDREFS ("IDREFS"),
+  /** Tokenized type ENTITY */
   ENTITY ("ENTITY"),
+  /** Tokenized type ENTITIES */
   ENTITIES ("ENTITIES"),
+  /** Tokenized type NMTOKEN */
   NMTOKEN ("NMTOKEN"),
+  /** Tokenized type NMTOKENS */
   NMTOKENS ("NMTOKENS"),
+  /** Enumerated type NOTATION (notation type) */
   NOTATION ("NOTATION"),
+  /** Enumerated type: an enumeration of name tokens */
   ENUMERATION ("NMTOKEN");
 
   private final String m_sSaxName;

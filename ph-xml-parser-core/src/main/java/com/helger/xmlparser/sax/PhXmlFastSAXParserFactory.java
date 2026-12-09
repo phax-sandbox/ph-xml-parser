@@ -26,6 +26,9 @@ import com.helger.xmlparser.parser.EParserFlavour;
  */
 public class PhXmlFastSAXParserFactory extends PhXmlSAXParserFactory
 {
+  /**
+   * Constructor creating a factory for parsers of the {@link EParserFlavour#FAST fast} flavour.
+   */
   public PhXmlFastSAXParserFactory ()
   {
     super (EParserFlavour.FAST);

@@ -285,11 +285,20 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_aElemURIs[m_nDepth - 1];
   }
 
+  /**
+   * @return The number of attributes of the current START_ELEMENT token, including attributes
+   *         defaulted from the DTD
+   */
   public int getAttributeCount ()
   {
     return m_nAttrCount;
   }
 
+  /**
+   * @param i
+   *        Attribute index
+   * @return The name of the attribute
+   */
   @NonNull
   public XmlName getAttributeName (final int i)
   {
@@ -332,11 +341,22 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_aAttrValues.m_aChars;
   }
 
+  /**
+   * @param i
+   *        Attribute index
+   * @return The index of the first character of the normalised value in
+   *         {@link #getAttributeValueBuffer()}
+   */
   public int getAttributeValueStart (final int i)
   {
     return m_aAttrValStart[i];
   }
 
+  /**
+   * @param i
+   *        Attribute index
+   * @return The length of the normalised value in {@link #getAttributeValueBuffer()}
+   */
   public int getAttributeValueLength (final int i)
   {
     return m_aAttrValLen[i];
@@ -365,6 +385,12 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_aAttrDecls[i];
   }
 
+  /**
+   * @param i
+   *        Attribute index
+   * @return <code>true</code> if the attribute is specified in the document, <code>false</code> if
+   *         it is defaulted from the DTD
+   */
   public boolean isAttributeSpecified (final int i)
   {
     return (m_aAttrFlags[i] & ATTR_SPECIFIED) != 0;
@@ -389,12 +415,23 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_nNsCount - m_aElemNsStart[m_nDepth - 1];
   }
 
+  /**
+   * @param i
+   *        Index of the namespace declaration, 0-based, less than {@link #getNamespaceDeclCount()}
+   * @return The declared prefix of the current element, "" for the default namespace
+   */
   @NonNull
   public String getNamespaceDeclPrefix (final int i)
   {
     return m_aNsPrefixes[m_aElemNsStart[m_nDepth - 1] + i];
   }
 
+  /**
+   * @param i
+   *        Index of the namespace declaration, 0-based, less than {@link #getNamespaceDeclCount()}
+   * @return The declared namespace URI of the current element, "" if the default namespace is
+   *         undeclared
+   */
   @NonNull
   public String getNamespaceDeclURI (final int i)
   {
@@ -422,16 +459,25 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_aTextBuf;
   }
 
+  /**
+   * @return The index of the first character of the current token in {@link #getTextBuffer()}
+   */
   public int getTextStart ()
   {
     return m_nTextStart;
   }
 
+  /**
+   * @return The number of characters of the current token in {@link #getTextBuffer()}
+   */
   public int getTextLength ()
   {
     return m_nTextLen;
   }
 
+  /**
+   * @return The text of the current CHARACTERS or COMMENT token as a new string
+   */
   @NonNull
   public String getText ()
   {
@@ -455,6 +501,9 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_nState == S_CDATA;
   }
 
+  /**
+   * @return The target of the current PROCESSING_INSTRUCTION token
+   */
   @NonNull
   public XmlName getPITarget ()
   {

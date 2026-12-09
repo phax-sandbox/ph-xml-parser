@@ -26,6 +26,9 @@ import com.helger.xmlparser.parser.EParserFlavour;
  */
 public class PhXmlCompactDocumentBuilderFactory extends PhXmlDocumentBuilderFactory
 {
+  /**
+   * Constructor for the compact flavour.
+   */
   public PhXmlCompactDocumentBuilderFactory ()
   {
     super (EParserFlavour.COMPACT);

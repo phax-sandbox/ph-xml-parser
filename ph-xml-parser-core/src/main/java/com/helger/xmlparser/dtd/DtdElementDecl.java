@@ -47,23 +47,39 @@ public final class DtdElementDecl
   // true if at least one attribute has a default value or a tokenized type
   private boolean m_bNeedsAttrProcessing;
 
+  /**
+   * Constructor for an element type that is not yet declared.
+   *
+   * @param aName
+   *        Element name. May not be <code>null</code>.
+   */
   public DtdElementDecl (@NonNull final XmlName aName)
   {
     m_aName = aName;
   }
 
+  /**
+   * @return The element name. Never <code>null</code>.
+   */
   @NonNull
   public XmlName getName ()
   {
     return m_aName;
   }
 
+  /**
+   * @return The content type, {@link EDtdContentType#UNDECLARED} if there is no element type declaration.
+   *         Never <code>null</code>.
+   */
   @NonNull
   public EDtdContentType getContentType ()
   {
     return m_eContentType;
   }
 
+  /**
+   * @return <code>true</code> if there is an element type declaration for this element
+   */
   public boolean isDeclared ()
   {
     return m_eContentType != EDtdContentType.UNDECLARED;
@@ -104,24 +120,36 @@ public final class DtdElementDecl
     m_bExternal = bExternal;
   }
 
+  /**
+   * @return The model for element content, <code>null</code> otherwise
+   */
   @Nullable
   public DtdContentParticle getModel ()
   {
     return m_aModel;
   }
 
+  /**
+   * @return The element names of mixed content, <code>null</code> otherwise
+   */
   @Nullable
   public List <XmlName> getMixedNames ()
   {
     return m_aMixedNames;
   }
 
+  /**
+   * @return The model as SAX DeclHandler reports it, <code>null</code> if not declared
+   */
   @Nullable
   public String getModelString ()
   {
     return m_sModelString;
   }
 
+  /**
+   * @return <code>true</code> if declared in the external subset or a parameter entity
+   */
   public boolean isExternal ()
   {
     return m_bExternal;
@@ -139,17 +167,27 @@ public final class DtdElementDecl
     return m_aAutomaton;
   }
 
+  /**
+   * @return The attribute declarations in declaration order. This is the internal, modifiable list.
+   *         Never <code>null</code>.
+   */
   @NonNull
   public List <DtdAttributeDecl> getAttributes ()
   {
     return m_aAttrs;
   }
 
+  /**
+   * @return The number of attribute declarations
+   */
   public int getAttributeCount ()
   {
     return m_aAttrs.size ();
   }
 
+  /**
+   * @return <code>true</code> if at least one attribute has a default value or a tokenized type
+   */
   public boolean needsAttributeProcessing ()
   {
     return m_bNeedsAttrProcessing;
@@ -186,23 +224,37 @@ public final class DtdElementDecl
     return true;
   }
 
+  /**
+   * @return The declaration of the attribute of type ID or <code>null</code> if there is none
+   */
   @Nullable
   public DtdAttributeDecl getIDAttribute ()
   {
     return m_aIDAttr;
   }
 
+  /**
+   * @param aDecl
+   *        The declaration of the attribute of type ID. May be <code>null</code>.
+   */
   public void setIDAttribute (@Nullable final DtdAttributeDecl aDecl)
   {
     m_aIDAttr = aDecl;
   }
 
+  /**
+   * @return The declaration of the attribute of type NOTATION or <code>null</code> if there is none
+   */
   @Nullable
   public DtdAttributeDecl getNotationAttribute ()
   {
     return m_aNotationAttr;
   }
 
+  /**
+   * @param aDecl
+   *        The declaration of the attribute of type NOTATION. May be <code>null</code>.
+   */
   public void setNotationAttribute (@Nullable final DtdAttributeDecl aDecl)
   {
     m_aNotationAttr = aDecl;

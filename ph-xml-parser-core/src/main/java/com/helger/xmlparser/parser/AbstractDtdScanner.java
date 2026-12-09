@@ -47,8 +47,11 @@ import com.helger.xmlparser.dtd.EDtdDefaultType;
 @NotThreadSafe
 public abstract class AbstractDtdScanner extends AbstractScannerBase
 {
+  /** The DTD of the current document, <code>null</code> if it has no document type declaration */
   protected Dtd m_aDtd;
+  /** The receiver of DTD events, may be <code>null</code> */
   protected IDtdListener m_aDtdListener;
+  /** <code>true</code> if validity constraints are reported (from the settings) */
   protected final boolean m_bValidating;
 
   // Set when a parameter entity was not read: later entity and attribute-list declarations are
@@ -65,6 +68,14 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   // the notation names used in NOTATION attribute types, checked at the end of the DTD
   private final List <String []> m_aNotationRefs = new ArrayList <> ();
 
+  /**
+   * Constructor.
+   *
+   * @param aSettings
+   *        The parser settings to use, also deciding whether validating. May not be <code>null</code>.
+   * @param aSymbols
+   *        The symbol table to intern names in. May not be <code>null</code>.
+   */
   protected AbstractDtdScanner (@NonNull final XmlParserSettings aSettings, @NonNull final SymbolTable aSymbols)
   {
     super (aSettings, aSymbols);
@@ -90,6 +101,10 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     return m_aDtd;
   }
 
+  /**
+   * Resets the DTD related state (DTD, skipped declarations, conditional sections, internal subset
+   * recording, notation references) for a new parse.
+   */
   protected void resetDtdState ()
   {
     m_aDtd = null;
@@ -284,6 +299,11 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
 
   /**
    * Scans the document type declaration after <code>&lt;!DOCTYPE</code>, including both subsets.
+   *
+   * @throws IOException
+   *         on read error
+   * @throws SAXException
+   *         on a fatal error (also if DOCTYPE is disallowed) or if the error handler throws
    */
   protected final void scanDoctypeDecl () throws IOException, SAXException
   {
@@ -938,6 +958,9 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
    * @param aName
    *        The name (not a predefined one)
    * @return The entity or <code>null</code> if it is undeclared and that is only a validity error
+   * @throws SAXException
+   *         if the entity is undeclared (and that is a well-formedness error) or external, or if the
+   *         error handler throws
    */
   @Nullable
   protected final DtdEntityDecl resolveEntityInAttrValue (@NonNull final XmlName aName) throws SAXException
@@ -964,6 +987,9 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
    *        The internal entity
    * @param aTarget
    *        The value buffer
+   * @throws SAXException
+   *         on a recursive reference, a '&lt;' or an invalid reference in the replacement text, an
+   *         exceeded entity limit, or if the error handler throws
    */
   protected final void appendEntityToAttrValue (@NonNull final DtdEntityDecl aEntity,
                                                 @NonNull final TextBuffer aTarget) throws SAXException

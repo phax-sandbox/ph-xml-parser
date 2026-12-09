@@ -26,6 +26,9 @@ import com.helger.xmlparser.parser.EParserFlavour;
  */
 public class PhXmlFastDocumentBuilderFactory extends PhXmlDocumentBuilderFactory
 {
+  /**
+   * Constructor for the fast flavour.
+   */
   public PhXmlFastDocumentBuilderFactory ()
   {
     super (EParserFlavour.FAST);

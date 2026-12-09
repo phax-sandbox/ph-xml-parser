@@ -26,6 +26,9 @@ import com.helger.xmlparser.parser.EParserFlavour;
  */
 public class PhXmlCompactSAXParserFactory extends PhXmlSAXParserFactory
 {
+  /**
+   * Constructor creating a factory for parsers of the {@link EParserFlavour#COMPACT compact} flavour.
+   */
   public PhXmlCompactSAXParserFactory ()
   {
     super (EParserFlavour.COMPACT);

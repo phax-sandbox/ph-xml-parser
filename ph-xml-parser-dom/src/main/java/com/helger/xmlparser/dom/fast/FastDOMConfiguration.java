@@ -37,21 +37,40 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 public final class FastDOMConfiguration implements DOMConfiguration
 {
+  /** DOM Level 3 parameter "canonical-form": only <code>false</code> is supported. */
   public static final String CANONICAL_FORM = "canonical-form";
+  /** DOM Level 3 parameter "cdata-sections": boolean, default <code>true</code>. */
   public static final String CDATA_SECTIONS = "cdata-sections";
+  /** DOM Level 3 parameter "check-character-normalization": only <code>false</code> is supported. */
   public static final String CHECK_CHARACTER_NORMALIZATION = "check-character-normalization";
+  /** DOM Level 3 parameter "comments": boolean, default <code>true</code>. */
   public static final String COMMENTS = "comments";
+  /** DOM Level 3 parameter "datatype-normalization": only <code>false</code> is supported. */
   public static final String DATATYPE_NORMALIZATION = "datatype-normalization";
+  /** DOM Level 3 parameter "element-content-whitespace": boolean, default <code>true</code>. */
   public static final String ELEMENT_CONTENT_WHITESPACE = "element-content-whitespace";
+  /** DOM Level 3 parameter "entities": boolean, default <code>true</code>. */
   public static final String ENTITIES = "entities";
+  /** DOM Level 3 parameter "error-handler": a DOMErrorHandler or <code>null</code>. */
   public static final String ERROR_HANDLER = "error-handler";
+  /**
+   * DOM Level 3 parameter "infoset": boolean; <code>true</code> sets the infoset parameters, <code>false</code>
+   * has no effect.
+   */
   public static final String INFOSET = "infoset";
+  /** DOM Level 3 parameter "namespaces": boolean, default <code>true</code>. */
   public static final String NAMESPACES = "namespaces";
+  /** DOM Level 3 parameter "namespace-declarations": boolean, default <code>true</code>. */
   public static final String NAMESPACE_DECLARATIONS = "namespace-declarations";
+  /** DOM Level 3 parameter "normalize-characters": only <code>false</code> is supported. */
   public static final String NORMALIZE_CHARACTERS = "normalize-characters";
+  /** DOM Level 3 parameter "split-cdata-sections": boolean, default <code>true</code>. */
   public static final String SPLIT_CDATA_SECTIONS = "split-cdata-sections";
+  /** DOM Level 3 parameter "validate": only <code>false</code> is supported. */
   public static final String VALIDATE = "validate";
+  /** DOM Level 3 parameter "validate-if-schema": only <code>false</code> is supported. */
   public static final String VALIDATE_IF_SCHEMA = "validate-if-schema";
+  /** DOM Level 3 parameter "well-formed": boolean, default <code>true</code>. */
   public static final String WELL_FORMED = "well-formed";
 
   private static final List <String> PARAMETER_NAMES = List.of (CANONICAL_FORM,
@@ -278,46 +297,80 @@ public final class FastDOMConfiguration implements DOMConfiguration
     return new FastDOMStringList (PARAMETER_NAMES);
   }
 
+  /**
+   * @return The value of the parameter "cdata-sections": <code>true</code> if CDATA sections are kept,
+   *         <code>false</code> if they are replaced by text nodes. Default <code>true</code>.
+   */
   public boolean isCDataSections ()
   {
     return m_bCDataSections;
   }
 
+  /**
+   * @return The value of the parameter "comments": <code>true</code> if comments are kept. Default <code>true</code>.
+   */
   public boolean isComments ()
   {
     return m_bComments;
   }
 
+  /**
+   * @return The value of the parameter "element-content-whitespace": <code>true</code> if white space in element
+   *         content is kept. Default <code>true</code>.
+   */
   public boolean isElementContentWhitespace ()
   {
     return m_bElementContentWhitespace;
   }
 
+  /**
+   * @return The value of the parameter "entities": <code>true</code> if entity reference nodes are kept,
+   *         <code>false</code> if they are replaced by copies of their children. Default <code>true</code>.
+   */
   public boolean isEntities ()
   {
     return m_bEntities;
   }
 
+  /**
+   * @return The value of the parameter "namespaces": <code>true</code> if namespace fix-up is performed on elements
+   *         (only when namespace declarations are kept). Default <code>true</code>.
+   */
   public boolean isNamespaces ()
   {
     return m_bNamespaces;
   }
 
+  /**
+   * @return The value of the parameter "namespace-declarations": <code>true</code> if namespace declaration attributes
+   *         are kept. Default <code>true</code>.
+   */
   public boolean isNamespaceDeclarations ()
   {
     return m_bNamespaceDeclarations;
   }
 
+  /**
+   * @return The value of the parameter "split-cdata-sections": <code>true</code> by default. The value is
+   *         only stored, {@link FastDocument#normalizeDocument()} does not evaluate it.
+   */
   public boolean isSplitCDataSections ()
   {
     return m_bSplitCDataSections;
   }
 
+  /**
+   * @return The value of the parameter "well-formed": <code>true</code> by default. The value is only stored,
+   *         {@link FastDocument#normalizeDocument()} does not evaluate it.
+   */
   public boolean isWellFormed ()
   {
     return m_bWellFormed;
   }
 
+  /**
+   * @return The value of the parameter "error-handler". May be <code>null</code>.
+   */
   @Nullable
   public DOMErrorHandler getErrorHandler ()
   {

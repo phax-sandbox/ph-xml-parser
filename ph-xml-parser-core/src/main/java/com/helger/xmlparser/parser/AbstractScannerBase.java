@@ -61,7 +61,9 @@ public abstract class AbstractScannerBase implements Locator2
   public static final String XMLNS_NS_URI = "http://www.w3.org/2000/xmlns/";
 
   // ASCII name characters including the colon
+  /** Per ASCII character: <code>true</code> if it may start a name (the colon included) */
   protected static final boolean [] NAME_START_ASCII = new boolean [128];
+  /** Per ASCII character: <code>true</code> if it may occur in a name (the colon included) */
   protected static final boolean [] NAME_ASCII = new boolean [128];
   static
   {
@@ -72,41 +74,66 @@ public abstract class AbstractScannerBase implements Locator2
     }
   }
 
+  /** The parser settings (limits, features, buffer sizes) */
   protected final XmlParserSettings m_aSettings;
+  /** The symbol table that interns all names */
   protected final SymbolTable m_aSymbols;
+  /** The receiver of warnings, errors and fatal errors, may be <code>null</code> */
   protected ErrorHandler m_aErrorHandler;
 
   // current buffer
+  /** The character buffer of the current frame */
   protected char [] m_aBuf;
+  /** The index of the next character to read in {@link #m_aBuf} */
   protected int m_nPos;
+  /** The index after the last valid character in {@link #m_aBuf} */
   protected int m_nEnd;
+  /** The index in {@link #m_aBuf} that {@link #fill()} keeps, -1 if no mark is set */
   protected int m_nMark = -1;
+  /** The 1-based line number of the current position in the current frame */
   protected int m_nLine;
+  /** The index in {@link #m_aBuf} of the first character of the current line (for the column) */
   protected int m_nLineStart;
+  /** The current input frame (top of the entity stack), <code>null</code> if there is none */
   protected InputFrame m_aFrame;
 
   // buffers of the document entity, kept between parses
   private static final int MAX_RETAINED_CHAR_BUFFER = 1024 * 1024;
   private char [] m_aSpareChars;
   private byte [] m_aSpareBytes;
+  /** The frame of the document entity, whose buffer is retained for the next parse */
   protected InputFrame m_aDocFrame;
 
   // token buffer for comments, PIs, literals etc.
+  /** The token buffer, grown on demand by the <code>tokAppend</code> methods */
   protected char [] m_aTok = new char [256];
+  /** The number of characters used in {@link #m_aTok} */
   protected int m_nTokLen;
 
   // limits
+  /** The number of entity expansions in the current document, checked against the expansion limit */
   protected int m_nEntityExpansions;
+  /** The accumulated size in characters of all expanded entities, checked against the total size limit */
   protected long m_nTotalEntitySize;
 
   // the version and encoding of the document entity
+  /** The version from the XML declaration of the document entity, <code>null</code> if none */
   protected String m_sXmlVersion;
+  /** The encoding of the document entity (declared or detected), <code>null</code> for a character stream */
   protected String m_sDocEncoding;
-  // the encoding named in the XML declaration of the document entity, null if none
+  /** The encoding named in the XML declaration of the document entity, <code>null</code> if none */
   protected String m_sDeclaredEncoding;
-  // value of the standalone declaration: 0 = none, 1 = yes, 2 = no
+  /** The value of the standalone declaration: 0 = none, 1 = yes, 2 = no */
   protected int m_nStandalone;
 
+  /**
+   * Constructor.
+   *
+   * @param aSettings
+   *        The parser settings to use. May not be <code>null</code>.
+   * @param aSymbols
+   *        The symbol table to intern names in. May not be <code>null</code>.
+   */
   protected AbstractScannerBase (@NonNull final XmlParserSettings aSettings, @NonNull final SymbolTable aSymbols)
   {
     m_aSettings = aSettings;
@@ -122,18 +149,27 @@ public abstract class AbstractScannerBase implements Locator2
     m_aErrorHandler = aErrorHandler;
   }
 
+  /**
+   * @return The receiver of warnings, errors and fatal errors. May be <code>null</code>.
+   */
   @Nullable
   public ErrorHandler getErrorHandler ()
   {
     return m_aErrorHandler;
   }
 
+  /**
+   * @return The parser settings used. Never <code>null</code>.
+   */
   @NonNull
   public final XmlParserSettings getSettings ()
   {
     return m_aSettings;
   }
 
+  /**
+   * @return The symbol table names are interned in. Never <code>null</code>.
+   */
   @NonNull
   public final SymbolTable getSymbolTable ()
   {
@@ -214,6 +250,13 @@ public abstract class AbstractScannerBase implements Locator2
   // ------------------------------------------------------------------------
   // Errors
 
+  /**
+   * Creates an exception with the current location (public ID, system ID, line and column).
+   *
+   * @param sMsg
+   *        The message
+   * @return The new exception. Never <code>null</code>.
+   */
   @NonNull
   protected final SAXParseException createException (@NonNull final String sMsg)
   {
@@ -266,6 +309,14 @@ public abstract class AbstractScannerBase implements Locator2
       m_aErrorHandler.warning (createException (sMsg));
   }
 
+  /**
+   * Describes a character for error messages.
+   *
+   * @param c
+   *        The character, or a negative value for the end of input
+   * @return "end of input" for a negative value, the quoted character for printable ASCII (#x21 to
+   *         #x7E), the upper case hexadecimal form "#x..." otherwise.
+   */
   @NonNull
   protected static String charDesc (final int c)
   {
@@ -482,11 +533,20 @@ public abstract class AbstractScannerBase implements Locator2
   // ------------------------------------------------------------------------
   // Token buffer
 
+  /**
+   * Empties the token buffer.
+   */
   protected final void tokReset ()
   {
     m_nTokLen = 0;
   }
 
+  /**
+   * Appends a character to the token buffer, growing it if needed.
+   *
+   * @param c
+   *        The character to append
+   */
   protected final void tokAppend (final char c)
   {
     if (m_nTokLen == m_aTok.length)
@@ -494,6 +554,16 @@ public abstract class AbstractScannerBase implements Locator2
     m_aTok[m_nTokLen++] = c;
   }
 
+  /**
+   * Appends a range of characters to the token buffer, growing it if needed.
+   *
+   * @param aBuf
+   *        The source array
+   * @param nOfs
+   *        The index of the first character to append
+   * @param nLen
+   *        The number of characters to append
+   */
   protected final void tokAppend (final char @NonNull [] aBuf, final int nOfs, final int nLen)
   {
     if (m_nTokLen + nLen > m_aTok.length)
@@ -502,6 +572,12 @@ public abstract class AbstractScannerBase implements Locator2
     m_nTokLen += nLen;
   }
 
+  /**
+   * Appends a code point to the token buffer, as a surrogate pair if it is outside the BMP.
+   *
+   * @param nCP
+   *        The code point to append
+   */
   protected final void tokAppendCodePoint (final int nCP)
   {
     if (nCP < 0x10000)
@@ -513,6 +589,9 @@ public abstract class AbstractScannerBase implements Locator2
     }
   }
 
+  /**
+   * @return A new string with the current content of the token buffer. Never <code>null</code>.
+   */
   @NonNull
   protected final String tokString ()
   {

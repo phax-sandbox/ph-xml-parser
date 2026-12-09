@@ -48,34 +48,57 @@ public final class Dtd
   // true if the DTD has an external subset or parameter entity references
   private boolean m_bHasExternalParts;
 
+  /**
+   * Constructor.
+   *
+   * @param aName
+   *        The root element type name from the document type declaration. May not be <code>null</code>.
+   */
   public Dtd (@NonNull final XmlName aName)
   {
     m_aName = aName;
   }
 
+  /**
+   * @return The root element type name from the document type declaration. Never <code>null</code>.
+   */
   @NonNull
   public XmlName getName ()
   {
     return m_aName;
   }
 
+  /**
+   * @return The public ID of the external subset or <code>null</code> if there is none.
+   */
   @Nullable
   public String getPublicID ()
   {
     return m_sPublicID;
   }
 
+  /**
+   * @param s
+   *        The public ID of the external subset. May be <code>null</code>.
+   */
   public void setPublicID (@Nullable final String s)
   {
     m_sPublicID = s;
   }
 
+  /**
+   * @return The system ID of the external subset or <code>null</code> if there is none.
+   */
   @Nullable
   public String getSystemID ()
   {
     return m_sSystemID;
   }
 
+  /**
+   * @param s
+   *        The system ID of the external subset. May be <code>null</code>.
+   */
   public void setSystemID (@Nullable final String s)
   {
     m_sSystemID = s;
@@ -91,16 +114,27 @@ public final class Dtd
     return m_sInternalSubset;
   }
 
+  /**
+   * @param s
+   *        The text of the internal subset (without the brackets). May be <code>null</code>.
+   */
   public void setInternalSubset (@Nullable final String s)
   {
     m_sInternalSubset = s;
   }
 
+  /**
+   * @return <code>true</code> if the DTD has an external subset or parameter entity references
+   */
   public boolean hasExternalParts ()
   {
     return m_bHasExternalParts;
   }
 
+  /**
+   * @param b
+   *        <code>true</code> if the DTD has an external subset or parameter entity references
+   */
   public void setHasExternalParts (final boolean b)
   {
     m_bHasExternalParts = b;
@@ -123,24 +157,43 @@ public final class Dtd
     return ret;
   }
 
+  /**
+   * @param aName
+   *        Element name
+   * @return The element type or <code>null</code> if none was created for the name
+   */
   @Nullable
   public DtdElementDecl getElement (@NonNull final XmlName aName)
   {
     return m_aElements.get (aName);
   }
 
+  /**
+   * @return The element types in creation order. This is the internal, modifiable map. Never
+   *         <code>null</code>.
+   */
   @NonNull
   public Map <XmlName, DtdElementDecl> getElements ()
   {
     return m_aElements;
   }
 
+  /**
+   * @param sName
+   *        Entity name
+   * @return The general entity with the name or <code>null</code> if none is declared
+   */
   @Nullable
   public DtdEntityDecl getGeneralEntity (@NonNull final String sName)
   {
     return m_aGeneralEntities.get (sName);
   }
 
+  /**
+   * @param sName
+   *        Entity name
+   * @return The parameter entity with the name or <code>null</code> if none is declared
+   */
   @Nullable
   public DtdEntityDecl getParameterEntity (@NonNull final String sName)
   {
@@ -172,6 +225,11 @@ public final class Dtd
     return new ArrayList <> (m_aGeneralEntities.values ());
   }
 
+  /**
+   * @param sName
+   *        Notation name
+   * @return The notation with the name or <code>null</code> if none is declared
+   */
   @Nullable
   public DtdNotationDecl getNotation (@NonNull final String sName)
   {

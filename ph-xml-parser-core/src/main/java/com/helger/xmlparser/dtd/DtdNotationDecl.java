@@ -34,6 +34,18 @@ public final class DtdNotationDecl
   private final String m_sSystemID;
   private final String m_sBaseURI;
 
+  /**
+   * Constructor.
+   *
+   * @param sName
+   *        Notation name. May not be <code>null</code>.
+   * @param sPublicID
+   *        Public ID from the declaration. May be <code>null</code>.
+   * @param sSystemID
+   *        System ID (as written) from the declaration. May be <code>null</code>.
+   * @param sBaseURI
+   *        Base URI of the declaration. May be <code>null</code>.
+   */
   public DtdNotationDecl (@NonNull final String sName,
                           @Nullable final String sPublicID,
                           @Nullable final String sSystemID,
@@ -45,24 +57,36 @@ public final class DtdNotationDecl
     m_sBaseURI = sBaseURI;
   }
 
+  /**
+   * @return The notation name. Never <code>null</code>.
+   */
   @NonNull
   public String getName ()
   {
     return m_sName;
   }
 
+  /**
+   * @return The public ID from the declaration. May be <code>null</code>.
+   */
   @Nullable
   public String getPublicID ()
   {
     return m_sPublicID;
   }
 
+  /**
+   * @return The system ID (as written) from the declaration. May be <code>null</code>.
+   */
   @Nullable
   public String getSystemID ()
   {
     return m_sSystemID;
   }
 
+  /**
+   * @return The base URI of the declaration. May be <code>null</code>.
+   */
   @Nullable
   public String getBaseURI ()
   {
