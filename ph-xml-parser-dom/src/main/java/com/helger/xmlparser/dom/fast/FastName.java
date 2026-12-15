@@ -131,6 +131,7 @@ public final class FastName
   {
     if (bNamespaceAware != (m_sLocalName != null))
       return false;
+    // Identity first: the parser hands out canonicalised namespace URI strings
     if (m_sNamespaceURI == sNamespaceURI)
       return true;
     return m_sNamespaceURI != null && m_sNamespaceURI.equals (sNamespaceURI);

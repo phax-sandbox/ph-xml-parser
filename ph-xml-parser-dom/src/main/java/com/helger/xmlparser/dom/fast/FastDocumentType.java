@@ -113,6 +113,7 @@ public class FastDocumentType extends FastNode implements DocumentType
    */
   public final void internalAddNotation (@NonNull final FastNotation aNotation)
   {
+    // Notations have no children: the node itself is enough
     aNotation.internalSetReadOnly (false);
     m_aNotations.add (aNotation);
   }

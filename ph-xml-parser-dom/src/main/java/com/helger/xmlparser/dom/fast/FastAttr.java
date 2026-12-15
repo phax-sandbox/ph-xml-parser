@@ -37,6 +37,8 @@ import com.helger.xmlparser.parser.XmlChars;
 @NotThreadSafe
 public class FastAttr extends FastParentNode implements Attr
 {
+  // The value is kept as a string; the text child is only created when the children are accessed
+  // (F_ATTR_CHILDREN)
   FastName m_aName;
   String m_sValue;
 
@@ -83,9 +85,11 @@ public class FastAttr extends FastParentNode implements Attr
         throw FastDomHelper.namespace ("The prefix 'xml' is bound to '" + FastDomHelper.XML_NS_URI + "'");
       if (bAttr && "xmlns".equals (sNewPrefix) && !FastDomHelper.XMLNS_NS_URI.equals (sNS))
         throw FastDomHelper.namespace ("The prefix 'xmlns' is bound to '" + FastDomHelper.XMLNS_NS_URI + "'");
+      // The default namespace declaration xmlns must stay unprefixed
       if (bAttr && "xmlns".equals (aName.getQName ()))
         throw FastDomHelper.namespace ("The attribute 'xmlns' cannot get a prefix");
     }
+    // Namespace unaware names have no prefix: removing it changes nothing
     if (sLocalName == null)
       return aName;
     final String sQName = sNewPrefix == null ? sLocalName : sNewPrefix + ":" + sLocalName;
@@ -118,6 +122,7 @@ public class FastAttr extends FastParentNode implements Attr
       if (!m_sValue.isEmpty ())
       {
         final FastText aText = new FastText (m_aDoc, m_sValue);
+        // The value of a read-only attribute must not change through its child either
         if ((m_nFlags & F_READONLY) != 0)
           aText.m_nFlags |= F_READONLY;
         linkBefore (aText, null);
@@ -128,6 +133,7 @@ public class FastAttr extends FastParentNode implements Attr
   @Override
   void afterChildChange ()
   {
+    // A changed value makes a defaulted attribute specified
     m_sValue = _computeValue ();
     m_nFlags |= F_SPECIFIED;
     m_aDoc.m_nModCount++;
@@ -139,6 +145,7 @@ public class FastAttr extends FastParentNode implements Attr
     return nType == Node.TEXT_NODE || nType == Node.ENTITY_REFERENCE_NODE;
   }
 
+  // m_aOwner of an attribute is its owner element, which is not its parent in the DOM
   @Override
   @Nullable
   FastParentNode getFastParent ()
@@ -198,6 +205,7 @@ public class FastAttr extends FastParentNode implements Attr
   @Override
   public boolean hasChildNodes ()
   {
+    // Answered without materialising the text child
     if ((m_nFlags & F_ATTR_CHILDREN) == 0)
       return !m_sValue.isEmpty ();
     return m_aFirstChild != null;
@@ -275,6 +283,7 @@ public class FastAttr extends FastParentNode implements Attr
     if ((m_nFlags & F_ATTR_CHILDREN) != 0)
     {
       FastNode aChild;
+      // Back to the plain string form; a later child access creates a new text child
       while ((aChild = m_aFirstChild) != null)
         unlink (aChild);
       m_nFlags &= ~F_ATTR_CHILDREN;

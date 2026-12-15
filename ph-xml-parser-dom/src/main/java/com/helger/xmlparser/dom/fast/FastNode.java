@@ -90,6 +90,8 @@ public abstract class FastNode implements Node
   @Nullable
   FastDocument getOwnerFastDocument ()
   {
+    // Leaf nodes have no document field: an owned node asks its parent (parents keep m_aDoc),
+    // an unowned one keeps the document in m_aOwner directly
     if ((m_nFlags & F_OWNED) != 0)
       return m_aOwner.getOwnerFastDocument ();
     return (FastDocument) m_aOwner;
@@ -121,6 +123,8 @@ public abstract class FastNode implements Node
 
   final void markModified ()
   {
+    // One counter per document: every cache keyed on it (child index and length, live element
+    // lists, ID map) is dropped on the next access
     final FastDocument aDoc = getOwnerFastDocument ();
     if (aDoc != null)
       aDoc.m_nModCount++;
@@ -187,6 +191,8 @@ public abstract class FastNode implements Node
   Map <String, FastUserData> getUserDataMap (final boolean bCreate)
   {
     final FastDocument aDoc = getOwnerFastDocument ();
+    // User data lives in one identity map of the document instead of a field per node, so nodes
+    // without user data pay nothing for it
     return aDoc == null ? null : aDoc.getUserDataMapOf (this, bCreate);
   }
 
@@ -205,6 +211,7 @@ public abstract class FastNode implements Node
     final Map <String, FastUserData> aMap = aSrc.getUserDataMap (false);
     if (aMap == null || aMap.isEmpty ())
       return;
+    // Iterate over a copy: a handler may set or remove user data of the source node
     for (final Map.Entry <String, FastUserData> aEntry : new ArrayList <> (aMap.entrySet ()))
     {
       final FastUserData aUD = aEntry.getValue ();
@@ -247,6 +254,7 @@ public abstract class FastNode implements Node
   {
     if ((m_nFlags & F_OWNED) == 0)
       return null;
+    // The previous reference of the first child is the last child, not a sibling
     return ((FastParentNode) m_aOwner).m_aFirstChild == this ? null : m_aPrev;
   }
 
@@ -275,6 +283,7 @@ public abstract class FastNode implements Node
     throw FastDomHelper.hierarchy ("Nodes of type " + getNodeType () + " have no children");
   }
 
+  // A node without children has no child to remove, but a read-only one reports that first
   public Node removeChild (final Node aOldChild)
   {
     checkWritable ();

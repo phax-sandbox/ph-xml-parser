@@ -61,6 +61,7 @@ public class FastElement extends FastParentNode implements Element
     final FastAttr [] aAttrs = m_aAttrs;
     if (aAttrs == null)
       return 0;
+    // The array may have unused null slots at the end (reserved or freed)
     int n = aAttrs.length;
     while (n > 0 && aAttrs[n - 1] == null)
       n--;
@@ -112,6 +113,7 @@ public class FastElement extends FastParentNode implements Element
     if (m_aAttrs == null)
       m_aAttrs = new FastAttr [1];
     else
+      // Grow by one; the builders reserve the exact size up front
       if (nCount == m_aAttrs.length)
         m_aAttrs = Arrays.copyOf (m_aAttrs, nCount + 1);
     m_aAttrs[nCount] = aAttr;
@@ -131,6 +133,7 @@ public class FastElement extends FastParentNode implements Element
     final FastAttr aAttr = m_aAttrs[nIndex];
     final int nCount = getAttrCount ();
     System.arraycopy (m_aAttrs, nIndex + 1, m_aAttrs, nIndex, nCount - nIndex - 1);
+    // Clear the freed slot so that getAttrCount stops before it
     m_aAttrs[nCount - 1] = null;
     _detach (aAttr);
     return aAttr;
@@ -138,6 +141,7 @@ public class FastElement extends FastParentNode implements Element
 
   private void _restoreDefault (@NonNull final FastAttr aRemoved)
   {
+    // A removed attribute with a DTD default is replaced by an unspecified one with the default value
     final DefaultAttribute aDA = m_aDoc.getDefaultAttribute (m_aName.getQName (),
                                                                           aRemoved.m_aName.getQName ());
     if (aDA != null)
@@ -148,6 +152,7 @@ public class FastElement extends FastParentNode implements Element
   private FastName _createDefaultAttrName (@NonNull final DefaultAttribute aDA)
   {
     final String sQName = aDA.getQName ();
+    // Default attributes follow the namespace awareness of the element they are added to
     if (!m_aName.isNamespaceAware ())
       return m_aDoc.getOrCreateName (sQName);
     final int nColon = sQName.indexOf (':');
@@ -162,6 +167,7 @@ public class FastElement extends FastParentNode implements Element
         if ("xml".equals (sPrefix))
           sNS = FastDomHelper.XML_NS_URI;
         else
+          // Resolved in the scope of this element; an unprefixed attribute has no namespace
           if (sPrefix != null)
             sNS = DomAlgorithms.lookupNamespaceURI (this, sPrefix);
     }
@@ -206,6 +212,7 @@ public class FastElement extends FastParentNode implements Element
     {
       final FastName aName = m_aAttrs[i].m_aName;
       final String sQName = aName.getQName ();
+      // By QName too, to catch declarations in namespace unaware names
       if (FastDomHelper.XMLNS_NS_URI.equals (aName.getNamespaceURI ()) ||
           sQName.equals ("xmlns") ||
           sQName.startsWith ("xmlns:"))
@@ -234,6 +241,7 @@ public class FastElement extends FastParentNode implements Element
     for (int i = 0; i < nCount; i++)
     {
       final FastAttr aAttr = m_aAttrs[i];
+      // An attribute whose children were never materialised is just one string
       if (aAttr.hasFlag (F_ATTR_CHILDREN) && aAttr.m_aFirstChild != null)
         bChanged |= aAttr.normalizeTextChildren ();
     }
@@ -319,6 +327,7 @@ public class FastElement extends FastParentNode implements Element
       nFlags &= ~F_SPECIFIED;
     if (bIsId)
       nFlags |= F_ID;
+    // + 1 so that type code 0 means "no declared type" (see FastTypeInfo.getForCode)
     if (eType != null)
       nFlags |= (eType.ordinal () + 1) << ATTR_TYPE_SHIFT;
     aAttr.m_nFlags = (short) nFlags;
@@ -428,16 +437,19 @@ public class FastElement extends FastParentNode implements Element
     if (!(aNewAttr instanceof final FastAttr aAttr) || aAttr.getOwnerFastDocument () != m_aDoc)
       throw FastDomHelper.wrongDocument ();
     final FastElement aOwner = aAttr.getOwnerFastElement ();
+    // Setting an attribute that is already attached here changes nothing
     if (aOwner == this)
       return aAttr;
     if (aOwner != null)
       throw FastDomHelper.ex (DOMException.INUSE_ATTRIBUTE_ERR, "The attribute is in use by another element");
     final FastName aName = aAttr.m_aName;
+    // A namespace unaware attribute has no local name and can only be matched by its QName
     final int i = bNS && aName.getLocalName () != null ? indexOfNS (aName.getNamespaceURI (), aName.getLocalName ())
                                                        : indexOfQName (aName.getQName ());
     FastAttr aOld = null;
     if (i >= 0)
     {
+      // Replaced in place: the attribute order stays the same and no DTD default is restored
       aOld = m_aAttrs[i];
       _detach (aOld);
       m_aAttrs[i] = aAttr;
@@ -486,6 +498,7 @@ public class FastElement extends FastParentNode implements Element
     if (i >= 0)
     {
       final FastAttr aAttr = m_aAttrs[i];
+      // Same namespace URI and local name: only the prefix may change with the new qualified name
       aAttr.checkWritable ();
       aAttr.m_aName = aName;
       aAttr.setValue (sValue);

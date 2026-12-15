@@ -45,6 +45,7 @@ final class FastNodeCopier
   @NonNull
   private static FastName _copyName (@NonNull final Node aSrc, @NonNull final FastDocument aTarget)
   {
+    // FastName is immutable and independent of the document, so it can be shared
     if (aSrc instanceof final FastElement aElement)
       return aElement.m_aName;
     if (aSrc instanceof final FastAttr aAttr)
@@ -115,6 +116,7 @@ final class FastNodeCopier
           if (bSpecified || !bImport)
             aElement.addAttr (_copyAttr (aAttr, aTarget, bSpecified, nOperation));
         }
+        // An imported element gets the defaults of the DTD of the target document
         if (bImport)
           aElement.applyDefaultAttributes ();
         ret = aElement;
@@ -146,6 +148,7 @@ final class FastNodeCopier
       case Node.ENTITY_REFERENCE_NODE:
       {
         final FastEntityReference aRef = new FastEntityReference (aTarget, aSrc.getNodeName ());
+        // An imported reference is filled from the DTD of the target document instead
         if (!bImport && aSrc instanceof FastEntityReference)
         {
           // Clone: copy the children of the source
@@ -172,6 +175,7 @@ final class FastNodeCopier
       {
         final Notation aNotation = (Notation) aSrc;
         ret = new FastNotation (aTarget, aNotation.getNodeName (), aNotation.getPublicId (), aNotation.getSystemId ());
+        // Notations have no children: the node itself is enough
         ret.internalSetReadOnly (false);
         break;
       }
@@ -226,8 +230,11 @@ final class FastNodeCopier
   {
     final FastNode aRoot = _shallowCopy (aSrc, aTarget, nOperation);
     final short nType = aSrc.getNodeType ();
+    // Attributes are copied by value and entity references are filled in _shallowCopy: neither
+    // has children to walk here
     if (bDeep && aRoot instanceof FastParentNode && nType != Node.ATTRIBUTE_NODE && nType != Node.ENTITY_REFERENCE_NODE)
     {
+      // Iterative walk over the source; aTargetParent follows it in the copy
       FastParentNode aTargetParent = (FastParentNode) aRoot;
       Node aCur = aSrc.getFirstChild ();
       while (aCur != null)
@@ -256,6 +263,7 @@ final class FastNodeCopier
         aCur = aNext;
       }
     }
+    // Only after the children are linked: an entity and its content are read-only
     if (nType == Node.ENTITY_NODE)
       aRoot.internalSetReadOnly (true);
     return aRoot;

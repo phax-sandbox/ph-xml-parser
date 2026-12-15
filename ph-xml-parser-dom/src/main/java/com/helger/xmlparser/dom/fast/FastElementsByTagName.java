@@ -45,6 +45,8 @@ final class FastElementsByTagName implements NodeList
   private final boolean m_bAnyNS;
   private final boolean m_bAnyName;
 
+  // Live list, filled lazily: matches are collected only as far as item () asks for them, and
+  // everything is discarded when the modification counter of the document changed
   private FastElement [] m_aFound = new FastElement [8];
   private int m_nFound;
   private FastNode m_aCursor;
@@ -96,6 +98,8 @@ final class FastElementsByTagName implements NodeList
   private void _reset ()
   {
     m_nFound = 0;
+    // Starting at the root: the first step of the walk enters its children, the root itself is
+    // never a match
     m_aCursor = m_aRoot;
     m_bComplete = false;
     m_nModCount = m_aRoot.m_aDoc.m_nModCount;

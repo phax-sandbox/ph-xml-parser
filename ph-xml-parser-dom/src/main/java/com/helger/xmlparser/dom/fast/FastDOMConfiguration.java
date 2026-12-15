@@ -215,6 +215,7 @@ public final class FastDOMConfiguration implements DOMConfiguration
       m_aErrorHandler = (DOMErrorHandler) aValue;
       return;
     }
+    // null resets a boolean parameter to its default
     final boolean bValue;
     if (aValue == null)
       bValue = _getDefault (sRealName);
@@ -223,6 +224,7 @@ public final class FastDOMConfiguration implements DOMConfiguration
         bValue = aBool.booleanValue ();
       else
       {
+        // An unknown name is NOT_FOUND_ERR even with a value of the wrong type
         if (_isSupportedBoolean (sRealName, false) < 0)
           throw FastDomHelper.notFound ("The parameter '" + sName + "' is not recognised");
         throw FastDomHelper.ex (DOMException.TYPE_MISMATCH_ERR, "The value of '" + sName + "' must be a Boolean");

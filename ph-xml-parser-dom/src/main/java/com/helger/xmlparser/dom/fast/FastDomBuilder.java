@@ -66,6 +66,7 @@ public final class FastDomBuilder
   // shared white space strings of up to WS_CACHE_MAX_LEN characters
   private final String [] m_aWSCache = new String [WS_CACHE_SIZE];
   // XmlName to FastName per build (element and attribute names may have different URIs)
+  // keyed by identity: the scanner's symbol table interns one XmlName per distinct name
   private final IdentityHashMap <XmlName, FastName> m_aElementNames = new IdentityHashMap <> ();
   private final IdentityHashMap <XmlName, FastName> m_aAttrNames = new IdentityHashMap <> ();
   private final StringBuilder m_aTextSB = new StringBuilder ();
@@ -115,6 +116,8 @@ public final class FastDomBuilder
   @NonNull
   private String _getWSString (final char @NonNull [] aBuf, final int nStart, final int nLen)
   {
+    // Indentation repeats throughout a document: equal white space text nodes share one String.
+    // A collision simply replaces the slot
     int nHash = 0;
     for (int i = 0; i < nLen; i++)
       nHash = 31 * nHash + aBuf[nStart + i];
@@ -151,6 +154,8 @@ public final class FastDomBuilder
     if (nKind == PENDING_NONE)
       return;
     m_nPendingKind = PENDING_NONE;
+    // Text is collected until the next non-text token, as the scanner splits one text node into
+    // several chunks at buffer ends
     final String sText = m_bPendingMulti ? m_aTextSB.toString () : m_sPendingText;
     m_sPendingText = null;
     // text outside the document element cannot be represented
@@ -177,6 +182,7 @@ public final class FastDomBuilder
     final char [] aBuf = aScanner.getTextBuffer ();
     final int nStart = aScanner.getTextStart ();
     final int nLen = aScanner.getTextLength ();
+    // A single chunk stays a String; the StringBuilder is only used from the second chunk on
     if (m_nPendingKind != nKind)
     {
       _flushText ();
@@ -200,6 +206,7 @@ public final class FastDomBuilder
       m_sPendingText = null;
       m_bPendingMulti = true;
     }
+    // The node is element content white space only if all its chunks are
     m_aTextSB.append (aBuf, nStart, nLen);
     m_bPendingECW &= bIgnorable;
   }
@@ -211,6 +218,8 @@ public final class FastDomBuilder
   {
     final FastName aCached = aCache.get (aXmlName);
     final String sRealURI = sURI.isEmpty () ? null : sURI;
+    // The same prefixed name may be bound to different URIs in different scopes: the cache
+    // keeps the last binding and is only a hit if the URI matches
     if (aCached != null)
     {
       final String sCachedURI = aCached.getNamespaceURI ();
@@ -247,6 +256,7 @@ public final class FastDomBuilder
                                              aScanner.getAttributeName (i),
                                              m_bNamespaceAware ? aScanner.getAttributeURI (i) : "");
         final FastAttr aAttr = new FastAttr (m_aDoc, aAttrName, aScanner.getAttributeValue (i));
+        // The attribute array is filled directly (exact size, no addAttr), the owner set here
         int nFlags = FastNode.F_OWNED;
         if (aScanner.isAttributeSpecified (i))
           nFlags |= FastNode.F_SPECIFIED;
@@ -264,6 +274,7 @@ public final class FastDomBuilder
       }
       aElement.m_aAttrs = aAttrs;
     }
+    // linkBefore without counting: the document is not visible before build () returns
     m_aCurrent.linkBefore (aElement, null);
     m_aCurrent = aElement;
   }
@@ -300,6 +311,7 @@ public final class FastDomBuilder
   {
     if (m_nEntityDepth == m_aEntityStack.length)
       m_aEntityStack = Arrays.copyOf (m_aEntityStack, m_nEntityDepth * 2);
+    // Parameter entities (DTD) and the predefined entities (plain characters) never get a node
     final boolean bRelevant = m_aCurrent != m_aDoc && !sName.startsWith ("%") && !_isPredefinedEntity (sName);
     final boolean bCreate = bRelevant && !m_bExpandEntities;
     m_aEntityStack[m_nEntityDepth++] = bCreate;
@@ -310,6 +322,9 @@ public final class FastDomBuilder
       m_aCurrent.linkBefore (aRef, null);
       m_aCurrent = aRef;
     }
+    // The DTD keeps only the replacement text, not nodes: the nodes created for the first
+    // expansion of an entity are copied into its Entity node. Pending text and the last child
+    // are remembered, as text before the entity may merge with the text at its start
     if (bRelevant && m_aCaptureEntity == null && m_aEntitiesToFill != null)
     {
       final FastEntity aEntity = m_aEntitiesToFill.remove (sName);
@@ -341,6 +356,7 @@ public final class FastDomBuilder
     final FastParentNode aParent = m_aCaptureParent;
     m_aCaptureEntity = null;
     m_aCaptureParent = null;
+    // Defensive: entities are well-balanced, so the current node should be the capture parent again
     if (m_aCurrent != aParent)
       return;
     final FastNode aFirst = m_aCaptureLastChild == null ? aParent.m_aFirstChild : m_aCaptureLastChild.m_aNext;
@@ -349,6 +365,7 @@ public final class FastDomBuilder
     {
       if (aCur == aFirst && m_bCapturePending && aCur instanceof final FastText aText)
       {
+        // Only the part of the merged text node that came from the entity belongs to it
         // the text pending at the start of the entity was merged into this node
         final String sRest = aText.m_sData.substring (Math.min (m_nCapturePendingLen, aText.m_sData.length ()));
         if (!sRest.isEmpty ())
@@ -357,6 +374,7 @@ public final class FastDomBuilder
       else
         aEntity.linkBefore (FastNodeCopier.copy (aCur, m_aDoc, true, (short) 0), null);
     }
+    // Text at the end of the entity is still pending and not yet a node
     if (m_nPendingKind != PENDING_NONE)
     {
       final String sPending = m_bPendingMulti ? m_aTextSB.toString () : m_sPendingText;
@@ -378,6 +396,7 @@ public final class FastDomBuilder
       final FastParentNode aRef = m_aCurrent;
       if (bCapture)
         _finishCapture ();
+      // The content of an entity reference is read-only once it is complete
       m_aCurrent = aRef.getFastParent ();
       aRef.internalSetReadOnly (true);
     }
@@ -391,6 +410,7 @@ public final class FastDomBuilder
     if (sName.startsWith ("%") || m_aCurrent == m_aDoc)
       return;
     _flushText ();
+    // An entity that was not read (e.g. external and not loaded) becomes an empty reference
     final FastEntityReference aRef = new FastEntityReference (m_aDoc, sName);
     aRef.internalSetReadOnly (false);
     m_aCurrent.linkBefore (aRef, null);
@@ -399,6 +419,8 @@ public final class FastDomBuilder
   @Nullable
   private static String _getDefaultAttrNamespace (@NonNull final String sQName)
   {
+    // Only these namespaces are fixed; other prefixes are resolved in the scope of the element
+    // when the default is applied
     if (sQName.equals ("xmlns") || sQName.startsWith ("xmlns:"))
       return FastDomHelper.XMLNS_NS_URI;
     if (sQName.startsWith ("xml:"))
@@ -424,6 +446,7 @@ public final class FastDomBuilder
                                                  aDecl.getSystemID (),
                                                  aDecl.getNotation ());
       aDocType.internalAddEntity (aEntity);
+      // Unparsed entities have no replacement text and so no children
       if (!aDecl.isUnparsed ())
       {
         if (m_aEntitiesToFill == null)
@@ -569,11 +592,13 @@ public final class FastDomBuilder
       final String sDocEncoding = aScanner.getDocumentEncoding ();
       aDoc.internalSetInputEncoding (sDocEncoding);
       aDoc.internalSetXmlEncoding (aScanner.getDeclaredEncoding ());
+      // The nodes were linked without counting: count once for the finished tree
       aDoc.m_nModCount++;
       return aDoc;
     }
     finally
     {
+      // The builder may be reused: it must not keep the last document alive
       m_aDoc = null;
       m_aEntitiesToFill = null;
       m_aCaptureEntity = null;

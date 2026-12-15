@@ -31,6 +31,8 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 final class FastAttributeMap implements NamedNodeMap
 {
+  // A view without state of its own: always live, and a new instance per getAttributes () costs
+  // the element no field
   private final FastElement m_aElement;
 
   FastAttributeMap (@NonNull final FastElement aElement)
@@ -63,6 +65,7 @@ final class FastAttributeMap implements NamedNodeMap
   {
     m_aElement.checkWritable ();
     final int i = m_aElement.indexOfQName (sName);
+    // Unlike Element.removeAttribute, NamedNodeMap.removeNamedItem reports a missing item
     if (i < 0)
       throw FastDomHelper.notFound ("No attribute '" + sName + "'");
     return m_aElement.removeAttributeNode (m_aElement.m_aAttrs[i]);
@@ -92,6 +95,7 @@ final class FastAttributeMap implements NamedNodeMap
   {
     m_aElement.checkWritable ();
     final int i = m_aElement.indexOfNS (sNamespaceURI, sLocalName);
+    // Unlike Element.removeAttributeNS, NamedNodeMap.removeNamedItemNS reports a missing item
     if (i < 0)
       throw FastDomHelper.notFound ("No attribute '{" + sNamespaceURI + "}" + sLocalName + "'");
     return m_aElement.removeAttributeNode (m_aElement.m_aAttrs[i]);

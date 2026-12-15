@@ -41,6 +41,7 @@ public abstract class FastCharacterData extends FastNode implements CharacterDat
   final void setDataUnchecked (@NonNull final String sData)
   {
     m_sData = sData;
+    // An attribute recomputes its value from its text children
     final FastParentNode aParent = getFastParent ();
     if (aParent != null)
       aParent.afterChildChange ();
@@ -58,6 +59,7 @@ public abstract class FastCharacterData extends FastNode implements CharacterDat
     if (nCount < 0)
       throw FastDomHelper.indexSize ();
     final int nLen = m_sData.length ();
+    // A count beyond the end means "up to the end"; written to avoid an int overflow of nOffset + nCount
     return nCount > nLen - nOffset ? nLen : nOffset + nCount;
   }
 

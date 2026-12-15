@@ -85,6 +85,8 @@ public class FastText extends FastCharacterData implements Text
       return false;
     if (_isTextOnlyEntityReference (aSibling))
       return true;
+    // DOM Level 3 Core replaceWholeText: a read-only entity reference whose content is only partly
+    // logically adjacent text can neither be removed nor changed, so the replacement fails
     // The entity reference has text adjacent to this node but other content too
     Node aEdge = aSibling;
     while (aEdge != null && aEdge.getNodeType () == Node.ENTITY_REFERENCE_NODE)
@@ -129,6 +131,7 @@ public class FastText extends FastCharacterData implements Text
     final FastParentNode aParent = getFastParent ();
     if (aParent != null)
     {
+      // The new node becomes the next sibling, so the text order stays the same
       aParent.linkBefore (aNew, m_aNext);
       aParent.afterChildChange ();
     }

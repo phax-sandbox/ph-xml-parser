@@ -67,6 +67,7 @@ final class FastReadOnlyNamedNodeMap implements NamedNodeMap
     return m_aNodes.size ();
   }
 
+  // Entities and notations have no namespace URI and no local name
   public Node getNamedItemNS (final String sNamespaceURI, final String sLocalName)
   {
     return null;

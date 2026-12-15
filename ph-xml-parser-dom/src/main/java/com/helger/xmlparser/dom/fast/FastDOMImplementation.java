@@ -72,6 +72,8 @@ public final class FastDOMImplementation implements DOMImplementation
 
   public Document createDocument (final String sNamespaceURI, final String sQualifiedName, final DocumentType aDoctype)
   {
+    // A document type from another implementation, or one already used with a document, cannot be
+    // used for a new document
     if (aDoctype != null &&
         (!(aDoctype instanceof final FastDocumentType aFastDT) || aFastDT.getOwnerFastDocument () != null))
       throw FastDomHelper.wrongDocument ();

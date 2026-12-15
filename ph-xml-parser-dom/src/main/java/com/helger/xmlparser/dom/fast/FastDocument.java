@@ -140,6 +140,8 @@ public class FastDocument extends FastParentNode implements Document
   int m_nLen;
   int m_nLenModCount;
 
+  // One shared immutable FastName per distinct name, so nodes only hold a reference; an array only
+  // when the same qualified name occurs with different namespace URIs or namespace awareness
   // qualified name to FastName or FastName[]
   private final HashMap <String, Object> m_aNames = new HashMap <> ();
   private IdentityHashMap <FastNode, Map <String, FastUserData>> m_aUserData;
@@ -160,6 +162,7 @@ public class FastDocument extends FastParentNode implements Document
    */
   public FastDocument ()
   {
+    // The document owns itself; m_aOwner stays null
     super (null);
     m_aDoc = this;
   }
@@ -207,6 +210,7 @@ public class FastDocument extends FastParentNode implements Document
     }
     if (nNewElements == 0 && nNewDoctypes == 0)
       return;
+    // aNew may already be a child (it is moved) and aReplaced goes away: count neither twice
     for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
       if (aChild != aReplaced && aChild != aNew)
       {
@@ -261,6 +265,7 @@ public class FastDocument extends FastParentNode implements Document
   {
     if (m_aUserData == null)
       return;
+    // The map is keyed by node: an adopted node would otherwise keep its data in the old document
     final Map <String, FastUserData> aMap = m_aUserData.remove (aNode);
     if (aMap != null && !aMap.isEmpty ())
     {
@@ -356,6 +361,7 @@ public class FastDocument extends FastParentNode implements Document
       throw FastDomHelper.namespace ("A prefixed name requires a namespace URI");
     if ("xml".equals (sPrefix) && !FastDomHelper.XML_NS_URI.equals (sNS))
       throw FastDomHelper.namespace ("The prefix 'xml' is bound to '" + FastDomHelper.XML_NS_URI + "'");
+    // xmlns and xmlns:* are exactly the names in the xmlns namespace (Namespaces in XML)
     final boolean bXmlns = "xmlns".equals (sQName) || "xmlns".equals (sPrefix);
     if (bXmlns != FastDomHelper.XMLNS_NS_URI.equals (sNS))
       throw FastDomHelper.namespace ("'xmlns' and the namespace '" + FastDomHelper.XMLNS_NS_URI + "' belong together");
@@ -452,6 +458,7 @@ public class FastDocument extends FastParentNode implements Document
   final void fillEntityReference (@NonNull final FastEntityReference aRef)
   {
     FastNode aChild;
+    // A reference may have content already: adoptNode refills it from the DTD of this document
     while ((aChild = aRef.m_aFirstChild) != null)
       aRef.unlink (aChild);
     final DocumentType aDocType = getDoctype ();
@@ -460,6 +467,7 @@ public class FastDocument extends FastParentNode implements Document
       final FastEntity aEntity = aFastDT.getEntity (aRef.getNodeName ());
       if (aEntity != null)
         for (FastNode aCur = aEntity.m_aFirstChild; aCur != null; aCur = aCur.m_aNext)
+          // Copies, as a node has one parent; operation 0: the entity's user data handlers are not called
           aRef.linkBefore (FastNodeCopier.copy (aCur, this, true, (short) 0), null);
     }
     aRef.internalSetReadOnly (true);
@@ -473,6 +481,8 @@ public class FastDocument extends FastParentNode implements Document
     callUserDataHandlers (aNode, null, UserDataHandler.NODE_ADOPTED);
     if (aNode instanceof final FastElement aElement)
     {
+      // Defaulted attributes belong to the DTD of the old document: they are replaced by the
+      // defaults of this document after the loop
       aElement.removeUnspecifiedAttributes ();
       final int nCount = aElement.getAttrCount ();
       for (int i = 0; i < nCount; i++)
@@ -481,6 +491,7 @@ public class FastDocument extends FastParentNode implements Document
         aAttr.m_aDoc = this;
         aOldDoc.moveUserData (aAttr, this);
         callUserDataHandlers (aAttr, null, UserDataHandler.NODE_ADOPTED);
+        // The text children of attributes are not reached by the walk in adoptNode
         for (FastNode aChild = aAttr.m_aFirstChild; aChild != null; aChild = getNextInPreorder (aChild, aAttr))
         {
           if (aChild instanceof final FastParentNode aParentChild)
@@ -557,12 +568,15 @@ public class FastDocument extends FastParentNode implements Document
       return;
     final String sNS = aName.getNamespaceURI ();
     final String sPrefix = aName.getPrefix ();
+    // Simplified DOM Level 3 namespace fix-up: the prefix of a name is kept, a missing or different
+    // declaration of it is added on the element itself
     if (sNS != null)
     {
       if (!sNS.equals (_lookupDeclaredNamespace (aElement, sPrefix)))
         _declareNamespace (aElement, sPrefix, sNS);
     }
     else
+      // An element without namespace inside the scope of a default namespace needs xmlns=""
       if (sPrefix == null && _lookupDeclaredNamespace (aElement, null) != null)
         _declareNamespace (aElement, null, "");
     final int nCount = aElement.getAttrCount ();
@@ -571,6 +585,7 @@ public class FastDocument extends FastParentNode implements Document
       final FastName aAttrName = aElement.m_aAttrs[i].m_aName;
       final String sAttrNS = aAttrName.getNamespaceURI ();
       final String sAttrPrefix = aAttrName.getPrefix ();
+      // Only prefixed attributes get a declaration; the xml prefix is predeclared
       if (sAttrNS != null &&
           sAttrPrefix != null &&
           !FastDomHelper.XMLNS_NS_URI.equals (sAttrNS) &&
@@ -613,6 +628,7 @@ public class FastDocument extends FastParentNode implements Document
         }
       aCur = aCur.getFastParent ();
     }
+    // Resolve from the outermost relative xml:base inwards
     for (int i = aBases.size () - 1; i >= 0; i--)
       sBase = FastUriHelper.resolve (sBase, aBases.get (i));
     return sBase;
@@ -662,6 +678,7 @@ public class FastDocument extends FastParentNode implements Document
     ret.m_sInputEncoding = m_sInputEncoding;
     ret.m_sDocumentURI = m_sDocumentURI;
     ret.m_bStrictErrorChecking = m_bStrictErrorChecking;
+    // The defaults are never modified, only replaced, so the clone can share them
     ret.m_aDefaultAttrs = m_aDefaultAttrs;
     if (bDeep)
       for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
@@ -775,6 +792,7 @@ public class FastDocument extends FastParentNode implements Document
   {
     if (sElementId == null)
       return null;
+    // Rebuilt in one walk after any modification, as attribute values and ID flags may change
     if (m_aIDMap == null || m_nIDMapModCount != m_nModCount)
     {
       final HashMap <String, FastElement> aMap = new HashMap <> ();
@@ -786,6 +804,7 @@ public class FastDocument extends FastParentNode implements Document
           {
             final FastAttr aAttr = aElement.m_aAttrs[i];
             if (aAttr.hasFlag (F_ID))
+              // With duplicate IDs the first element in document order wins
               aMap.putIfAbsent (aAttr.getValue (), aElement);
           }
         }
@@ -868,6 +887,7 @@ public class FastDocument extends FastParentNode implements Document
       final FastElement aOwner = aAttr.getOwnerFastElement ();
       if (aOwner != null)
         aOwner.removeAttributeNode (aAttr);
+      // An adopted attribute is always specified (DOM Level 3 Core adoptNode)
       aAttr.m_nFlags |= F_SPECIFIED;
     }
     else
@@ -876,6 +896,7 @@ public class FastDocument extends FastParentNode implements Document
       if (aParent != null)
         aParent.removeChild (aSrc);
     }
+    // Same document: removing it from its parent was all there is to do
     if (aOldDoc == this)
       return aSrc;
     aSrc.m_aOwner = this;
@@ -883,6 +904,7 @@ public class FastDocument extends FastParentNode implements Document
     while (aCur != null)
     {
       _adoptOne (aCur, aOldDoc);
+      // The content of an entity reference is replaced from this document's DTD, not walked
       if (aCur instanceof final FastEntityReference aRef)
       {
         final FastNode aNext = getNextInPreorderSkippingChildren (aCur, aSrc);
@@ -892,6 +914,7 @@ public class FastDocument extends FastParentNode implements Document
       else
         aCur = getNextInPreorder (aCur, aSrc);
     }
+    // The subtree changed documents: the ID maps and live lists of both may be affected
     aOldDoc.m_nModCount++;
     m_nModCount++;
     return aSrc;
@@ -916,6 +939,7 @@ public class FastDocument extends FastParentNode implements Document
     FastNode aCur = m_aFirstChild;
     while (aCur != null)
     {
+      // The removals below use unlink (no counting): the document counts once at the end
       final FastParentNode aParent = aCur.getFastParent ();
       switch (aCur.getNodeType ())
       {
@@ -941,6 +965,7 @@ public class FastDocument extends FastParentNode implements Document
           if (!bCData)
           {
             final FastText aText = new FastText (this, ((FastText) aCur).m_sData);
+            // Adjacent text nodes are merged by the normalize () at the end
             aParent.linkBefore (aText, aCur);
             aParent.unlink (aCur);
             aCur = aText;
@@ -948,6 +973,8 @@ public class FastDocument extends FastParentNode implements Document
           break;
         case Node.ENTITY_REFERENCE_NODE:
         {
+          // The read-only content of an entity reference is never visited; without "entities" it is
+          // replaced by copies, and the walk continues with the first copy
           FastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
           if (!bEntities)
           {
@@ -969,6 +996,7 @@ public class FastDocument extends FastParentNode implements Document
         case Node.ELEMENT_NODE:
         {
           final FastElement aElement = (FastElement) aCur;
+          // Without namespace declarations there is nothing to fix up
           if (!bNSDecls)
             aElement.removeNamespaceDeclarations ();
           else
@@ -998,6 +1026,8 @@ public class FastDocument extends FastParentNode implements Document
       aElement.internalRename (aNewName);
     else
     {
+      // An attached attribute is removed and added again under the new name (it may replace another
+      // attribute of that name); a DTD default of the old name comes back
       final FastAttr aAttr = (FastAttr) aFastNode;
       final FastElement aOwner = aAttr.getOwnerFastElement ();
       if (aOwner != null)
