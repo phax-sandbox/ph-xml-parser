@@ -127,11 +127,14 @@ public final class CharsetDecodingReaderTest
       for (final int nMaxPerRead : new int [] { 1, 1000 })
         for (final int nChunk : new int [] { 1, 1000 })
         {
-          final XmlEncodingException ex = assertThrows (aCharset.name () + " " + hex (new String (aBytes,
-                                                                                                  StandardCharsets.ISO_8859_1)),
+          final XmlEncodingException ex = assertThrows (aCharset.name () +
+                                                        " " +
+                                                        hex (new String (aBytes, StandardCharsets.ISO_8859_1)),
                                                         XmlEncodingException.class,
-                                                        () -> readAll (_reader (aBytes, aCharset, nBufSize, nMaxPerRead),
-                                                                       nChunk));
+                                                        () -> readAll (_reader (aBytes,
+                                                                                aCharset,
+                                                                                nBufSize,
+                                                                                nMaxPerRead), nChunk));
           assertTrue (ex.getMessage (), ex.getMessage ().contains (aCharset.name ()));
         }
   }
@@ -205,7 +208,8 @@ public final class CharsetDecodingReaderTest
   @Test
   public void testSupplementaryWithOneCharRead () throws IOException
   {
-    // Reader contract: a read with len > 0 returns at least one character or -1. Like Utf8Reader the
+    // Reader contract: a read with len > 0 returns at least one character or -1. Like Utf8Reader
+    // the
     // high surrogate must be returned and the low surrogate kept for the next call.
     for (final Charset aCharset : new Charset [] { UTF_32BE, StandardCharsets.UTF_8, Charset.forName ("GB18030") })
     {
@@ -241,19 +245,21 @@ public final class CharsetDecodingReaderTest
   public void testFlushOverflowWithOneCharRead () throws IOException
   {
     // a Reader returns at least one character or -1, never 0 for a request of one character or more
-    final CharsetDecodingReader aReader = new CharsetDecodingReader (stream (bytes ('x'), 1000),
-                                                                     new byte [16],
-                                                                     0,
-                                                                     0,
-                                                                     new FlushPairCharset ());
-    final char [] aBuf = new char [1];
-    final StringBuilder aSB = new StringBuilder ();
-    int nRead;
-    while ((nRead = aReader.read (aBuf, 0, 1)) != -1)
+    try (final CharsetDecodingReader aReader = new CharsetDecodingReader (stream (bytes ('x'), 1000),
+                                                                          new byte [16],
+                                                                          0,
+                                                                          0,
+                                                                          new FlushPairCharset ()))
     {
-      assertNotEquals ("read returned 0 after " + hex (aSB.toString ()), 0, nRead);
-      aSB.append (aBuf, 0, nRead);
+      final char [] aBuf = new char [1];
+      final StringBuilder aSB = new StringBuilder ();
+      int nRead;
+      while ((nRead = aReader.read (aBuf, 0, 1)) != -1)
+      {
+        assertNotEquals ("read returned 0 after " + hex (aSB.toString ()), 0, nRead);
+        aSB.append (aBuf, 0, nRead);
+      }
+      assertEquals (hex ("\uD83D\uDE00"), hex (aSB.toString ()));
     }
-    assertEquals (hex ("\uD83D\uDE00"), hex (aSB.toString ()));
   }
 }
