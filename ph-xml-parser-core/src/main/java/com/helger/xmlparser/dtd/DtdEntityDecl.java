@@ -31,6 +31,8 @@ public final class DtdEntityDecl
 {
   private final String m_sName;
   private final boolean m_bParameter;
+  // Replacement text of an internal entity, null for external ones. The scanner reads it in place, so
+  // it must never be modified
   private final char [] m_aValue;
   private final String m_sPublicID;
   private final String m_sSystemID;

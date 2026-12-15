@@ -174,6 +174,7 @@ public final class DtdAttributeDecl
       case REQUIRED -> "#REQUIRED";
       case IMPLIED -> "#IMPLIED";
       case FIXED -> "#FIXED";
+      // a plain default value has no keyword
       default -> null;
     };
   }

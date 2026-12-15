@@ -43,9 +43,12 @@ public final class Dtd
   private String m_sInternalSubset;
   private final Map <XmlName, DtdElementDecl> m_aElements = new LinkedHashMap <> ();
   private final Map <String, DtdEntityDecl> m_aGeneralEntities = new LinkedHashMap <> ();
+  // No declaration order needed: parameter entities are never listed
   private final Map <String, DtdEntityDecl> m_aParameterEntities = new HashMap <> ();
   private final Map <String, DtdNotationDecl> m_aNotations = new LinkedHashMap <> ();
-  // true if the DTD has an external subset or parameter entity references
+  // true if the DTD has an external subset or parameter entity references. Then a reference to an
+  // undeclared entity is only a validity error, not a fatal one (WFC Entity Declared), unless the
+  // document is standalone
   private boolean m_bHasExternalParts;
 
   /**
@@ -148,6 +151,7 @@ public final class Dtd
   @NonNull
   public DtdElementDecl getOrCreateElement (@NonNull final XmlName aName)
   {
+    // An attribute-list declaration may come before the element type declaration (or without one)
     DtdElementDecl ret = m_aElements.get (aName);
     if (ret == null)
     {

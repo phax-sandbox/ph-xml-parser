@@ -43,6 +43,7 @@ public final class DtdContentAutomaton
   /** The error state: the content does not match */
   public static final int ERROR = -1;
 
+  // Glushkov positions: one per name occurrence in the content model (index = position)
   private final XmlName [] m_aSymbols;
   private final BitSet [] m_aFollow;
   private final BitSet m_aFirst;
@@ -81,7 +82,7 @@ public final class DtdContentAutomaton
     m_aLast = aRootInfo.m_aLast;
     m_bNullable = aRootInfo.m_bNullable;
 
-    // start state
+    // start state: it has no position set of its own, next () takes its candidates from m_aFirst
     m_aStates.add (null);
     m_aTransitions.add (new IdentityHashMap <> ());
     m_aFinal.add (Boolean.valueOf (m_bNullable));
@@ -90,6 +91,7 @@ public final class DtdContentAutomaton
   private static void _collectSymbolsRecursive (@NonNull final DtdContentParticle aCP,
                                                 @NonNull final List <XmlName> aSymbols)
   {
+    // Must visit the names in the same order as _analyseRecursive numbers the positions
     if (aCP.getKind () == DtdContentParticle.KIND_NAME)
       aSymbols.add (aCP.getName ());
     else
@@ -125,8 +127,10 @@ public final class DtdContentAutomaton
           final Info aChildInfo = _analyseRecursive (aChild);
           // follow(last so far) += first(child)
           _addFollow (m_aFollow, ret.m_aLast, aChildInfo.m_aFirst);
+          // A child contributes to first only while everything before it may be empty
           if (ret.m_bNullable)
             ret.m_aFirst.or (aChildInfo.m_aFirst);
+          // A non-nullable child replaces last; a nullable one leaves the earlier last positions valid
           if (aChildInfo.m_bNullable)
             ret.m_aLast.or (aChildInfo.m_aLast);
           else
@@ -151,6 +155,7 @@ public final class DtdContentAutomaton
         throw new IllegalStateException ();
     }
     final char cOcc = aCP.getOccurrence ();
+    // Repetition: after the last position of the particle its first position may follow again
     if (cOcc == '*' || cOcc == '+')
       _addFollow (m_aFollow, ret.m_aLast, ret.m_aFirst);
     if (cOcc == '*' || cOcc == '?')
@@ -160,6 +165,8 @@ public final class DtdContentAutomaton
 
   private int _getOrCreateState (@NonNull final BitSet aSet)
   {
+    // Subset construction: equal position sets share one DFA state; a state is final if it contains
+    // a last position
     final Integer aID = m_aStateIDs.get (aSet);
     if (aID != null)
       return aID.intValue ();
@@ -182,6 +189,8 @@ public final class DtdContentAutomaton
   {
     if (nState < 0)
       return ERROR;
+    // Transitions are determinised lazily and cached per state, ERROR included; the maps are
+    // identity based because names are interned in the SymbolTable
     final Map <XmlName, Integer> aTrans = m_aTransitions.get (nState);
     final Integer aCached = aTrans.get (aName);
     if (aCached != null)
@@ -197,6 +206,8 @@ public final class DtdContentAutomaton
       for (int i = aCur.nextSetBit (0); i >= 0; i = aCur.nextSetBit (i + 1))
         aCandidates.or (m_aFollow[i]);
     }
+    // Several candidate positions may carry the same name in a non-deterministic model: the next
+    // state is the set of all of them
     final BitSet aNext = new BitSet ();
     for (int i = aCandidates.nextSetBit (0); i >= 0; i = aCandidates.nextSetBit (i + 1))
       if (m_aSymbols[i] == aName)
@@ -237,6 +248,7 @@ public final class DtdContentAutomaton
       for (int i = aCur.nextSetBit (0); i >= 0; i = aCur.nextSetBit (i + 1))
         aCandidates.or (m_aFollow[i]);
     }
+    // Several positions may carry the same name: report each name once
     for (int i = aCandidates.nextSetBit (0); i >= 0; i = aCandidates.nextSetBit (i + 1))
     {
       final String sName = m_aSymbols[i].getQName ();

@@ -26,8 +26,8 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.parser.XmlName;
 
 /**
- * An element type: its declaration (if any) and its attribute declarations. It is attached to the
- * {@link XmlName} of the element, so the scanner finds it without a map lookup.
+ * An element type: its declaration (if any) and its attribute declarations. The {@link Dtd} keeps
+ * it in a map by the interned {@link XmlName} of the element.
  *
  * @author Philip Helger
  */
@@ -42,6 +42,8 @@ public final class DtdElementDecl
   private DtdContentAutomaton m_aAutomaton;
   private boolean m_bExternal;
   private final List <DtdAttributeDecl> m_aAttrs = new ArrayList <> ();
+  // Only the first ID and the first NOTATION attribute are kept: a second one is a validity error
+  // (VCs One ID per Element Type, One Notation Per Element Type), reported by the DTD scanner
   private DtdAttributeDecl m_aIDAttr;
   private DtdAttributeDecl m_aNotationAttr;
   // true if at least one attribute has a default value or a tokenized type
@@ -162,6 +164,7 @@ public final class DtdElementDecl
   @Nullable
   public DtdContentAutomaton getAutomaton ()
   {
+    // Built lazily: only needed when an element of this type is validated
     if (m_aAutomaton == null && m_aModel != null)
       m_aAutomaton = new DtdContentAutomaton (m_aModel);
     return m_aAutomaton;
@@ -201,6 +204,7 @@ public final class DtdElementDecl
   @Nullable
   public DtdAttributeDecl getAttribute (@NonNull final XmlName aName)
   {
+    // Linear search by identity: names are interned and elements declare few attributes
     for (final DtdAttributeDecl aDecl : m_aAttrs)
       if (aDecl.getName () == aName)
         return aDecl;
@@ -219,6 +223,7 @@ public final class DtdElementDecl
     if (getAttribute (aDecl.getName ()) != null)
       return false;
     m_aAttrs.add (aDecl);
+    // Lets the scanner skip defaulting and normalisation for elements that need neither
     if (aDecl.hasDefaultValue () || aDecl.getType ().isTokenized ())
       m_bNeedsAttrProcessing = true;
     return true;
