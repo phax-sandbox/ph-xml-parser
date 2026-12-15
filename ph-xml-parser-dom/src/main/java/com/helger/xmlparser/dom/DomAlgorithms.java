@@ -53,6 +53,7 @@ public final class DomAlgorithms
   @Nullable
   private static Node _getNextInPreorderSkippingChildren (@NonNull final Node aNode, @NonNull final Node aRoot)
   {
+    // Climb until a node below aRoot has a next sibling; the walk never leaves the subtree of aRoot
     Node aCur = aNode;
     while (aCur != null && aCur != aRoot)
     {
@@ -87,6 +88,7 @@ public final class DomAlgorithms
       else
         if (nType == Node.ELEMENT_NODE || nType == Node.ENTITY_REFERENCE_NODE)
         {
+          // Descend; comments and processing instructions contribute nothing and are skipped
           final Node aChild = aCur.getFirstChild ();
           if (aChild != null)
           {
@@ -195,6 +197,7 @@ public final class DomAlgorithms
     Node aElement = _getStartElement (aNode);
     while (aElement != null)
     {
+      // The element's own name binds its prefix as well, even without a matching xmlns attribute
       final String sElementNS = aElement.getNamespaceURI ();
       if (sElementNS != null && Objects.equals (sRealPrefix, _emptyToNull (aElement.getPrefix ())))
         return sElementNS;
@@ -209,9 +212,11 @@ public final class DomAlgorithms
           {
             final String sAttrPrefix = _emptyToNull (aAttr.getPrefix ());
             final String sLocalName = aAttr.getLocalName ();
+            // The default namespace is declared by xmlns, a prefix p by xmlns:p
             final boolean bMatch = sRealPrefix == null ? sAttrPrefix == null && "xmlns".equals (sLocalName)
                                                        : "xmlns".equals (sAttrPrefix) &&
                                                          sRealPrefix.equals (sLocalName);
+            // xmlns="" undeclares the default namespace
             if (bMatch)
               return _emptyToNull (aAttr.getNodeValue ());
           }
@@ -241,6 +246,8 @@ public final class DomAlgorithms
     while (aElement != null)
     {
       final String sElementPrefix = _emptyToNull (aElement.getPrefix ());
+      // A prefix found on an ancestor only counts if no element closer to the start rebinds it to
+      // another URI, hence the lookup back from the original element
       if (sElementPrefix != null &&
           sNamespaceURI.equals (aElement.getNamespaceURI ()) &&
           sNamespaceURI.equals (lookupNamespaceURI (aOriginal, sElementPrefix)))
@@ -282,6 +289,7 @@ public final class DomAlgorithms
     Node aElement = _getStartElement (aNode);
     while (aElement != null)
     {
+      // An unprefixed element is in the default namespace in scope, so it answers the question
       if (_emptyToNull (aElement.getPrefix ()) == null)
         return Objects.equals (sRealNS, aElement.getNamespaceURI ());
       final NamedNodeMap aAttrs = aElement.getAttributes ();
@@ -310,6 +318,7 @@ public final class DomAlgorithms
       return false;
     for (int i = 0; i < nLenA; i++)
     {
+      // Look up by name: the order of entities and notations in the two maps does not matter
       final Node aItem = a.item (i);
       final Node aOther = b.getNamedItem (aItem.getNodeName ());
       if (aOther == null || !isEqualNode (aItem, aOther))
@@ -400,6 +409,7 @@ public final class DomAlgorithms
       return false;
     if (!_isEqualShallow (a, b))
       return false;
+    // The value of an attribute was compared above; its children are not compared
     if (a.getNodeType () == Node.ATTRIBUTE_NODE)
       return true;
     // Walk both trees in lock step
@@ -411,10 +421,12 @@ public final class DomAlgorithms
     {
       if (aCurA == null || aCurB == null)
       {
+        // Both child lists must end at the same time
         if (aCurA != aCurB)
           return false;
         if (aParentA == a)
           return true;
+        // Continue with the next siblings of the nodes whose children are done
         aCurA = aParentA.getNextSibling ();
         aCurB = aParentB.getNextSibling ();
         aParentA = aParentA.getParentNode ();
@@ -451,6 +463,7 @@ public final class DomAlgorithms
   @NonNull
   private static List <Node> _getContainerChain (@NonNull final Node aNode)
   {
+    // From the node up to its root (the last entry)
     final List <Node> ret = new ArrayList <> ();
     Node aCur = aNode;
     while (aCur != null)
@@ -475,6 +488,7 @@ public final class DomAlgorithms
 
   private static int _indexInDoctype (@NonNull final DocumentType aDocType, @NonNull final Node aNode)
   {
+    // Entities are ordered before notations
     final NamedNodeMap aEntities = aDocType.getEntities ();
     if (aNode.getNodeType () == Node.ENTITY_NODE)
       return _indexInMap (aEntities, aNode);
@@ -494,6 +508,7 @@ public final class DomAlgorithms
     final boolean bAttrB = b.getNodeType () == Node.ATTRIBUTE_NODE;
     if (bAttrA && bAttrB)
     {
+      // Attributes are unordered, so their order by map index is implementation specific
       final NamedNodeMap aAttrs = aContainer.getAttributes ();
       final boolean bFollowing = _indexInMap (aAttrs, a) < _indexInMap (aAttrs, b);
       return Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC |
@@ -511,6 +526,7 @@ public final class DomAlgorithms
       return Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC |
              (bFollowing ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING);
     }
+    // Two children of the same node: b follows a if it is reached through the next siblings of a
     Node aCur = a.getNextSibling ();
     while (aCur != null)
     {
@@ -547,12 +563,15 @@ public final class DomAlgorithms
     final Node aRootOther = aChainOther.get (j);
     if (aRootThis != aRootOther)
     {
+      // Disconnected: the order only has to be consistent, so it is derived from the roots' identity
       final int nHashThis = System.identityHashCode (aRootThis);
       final int nHashOther = System.identityHashCode (aRootOther);
       return (short) (Node.DOCUMENT_POSITION_DISCONNECTED |
                       Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC |
                       (nHashThis < nHashOther ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING));
     }
+    // Drop the common containers from the root end; afterwards index i + 1 (= j + 1) is the deepest
+    // common container, and i and j are the different children of it on the way to both nodes
     while (i >= 0 && j >= 0 && aChainThis.get (i) == aChainOther.get (j))
     {
       i--;
@@ -589,6 +608,7 @@ public final class DomAlgorithms
     {
       if (aCandidate == null)
       {
+        // Start of the content of an entity reference: continue before the entity reference
         final Node aParent = aContext.getParentNode ();
         if (aParent == null || aParent.getNodeType () != Node.ENTITY_REFERENCE_NODE)
           return null;
@@ -601,6 +621,7 @@ public final class DomAlgorithms
         return aCandidate;
       if (nType != Node.ENTITY_REFERENCE_NODE)
         return null;
+      // Enter the entity reference from its end; an empty one is passed over
       final Node aLast = aCandidate.getLastChild ();
       if (aLast != null)
         aCandidate = aLast;
@@ -625,6 +646,7 @@ public final class DomAlgorithms
     {
       if (aCandidate == null)
       {
+        // End of the content of an entity reference: continue after the entity reference
         final Node aParent = aContext.getParentNode ();
         if (aParent == null || aParent.getNodeType () != Node.ENTITY_REFERENCE_NODE)
           return null;
@@ -637,6 +659,7 @@ public final class DomAlgorithms
         return aCandidate;
       if (nType != Node.ENTITY_REFERENCE_NODE)
         return null;
+      // Enter the entity reference from its start; an empty one is passed over
       final Node aFirst = aCandidate.getFirstChild ();
       if (aFirst != null)
         aCandidate = aFirst;
@@ -660,6 +683,7 @@ public final class DomAlgorithms
   @NonNull
   public static String getWholeText (@NonNull final Text aText)
   {
+    // Go back to the first logically adjacent text node, then collect forwards in document order
     Node aFirst = aText;
     Node aPrev;
     while ((aPrev = _getPreviousLogicalText (aFirst)) != null)

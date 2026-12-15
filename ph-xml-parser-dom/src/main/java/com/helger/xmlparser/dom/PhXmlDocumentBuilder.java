@@ -82,6 +82,8 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
   @NonNull
   private XmlScanner _getScanner ()
   {
+    // Created once and reused for all parses (buffers, symbol table); the entity resolver is part of
+    // the scanner's settings, so setEntityResolver drops the scanner
     if (m_aScanner == null)
     {
       final XmlParserSettings aSettings = m_aSettings.clone ();
@@ -116,6 +118,7 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
     }
     finally
     {
+      // Releases the input but keeps the buffers for the next parse
       aScanner.reset ();
     }
   }

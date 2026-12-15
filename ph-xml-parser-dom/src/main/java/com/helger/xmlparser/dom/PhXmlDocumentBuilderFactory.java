@@ -87,6 +87,8 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   @NonNull
   private PhXmlXMLReader _createConfiguredReader () throws SAXNotRecognizedException, SAXNotSupportedException
   {
+    // The reader turns the features and attributes into XmlParserSettings, exactly as for SAX; the
+    // schema attributes are no reader properties and are handled in newDocumentBuilder
     final PhXmlXMLReader aReader = new PhXmlXMLReader (m_eFlavour);
     for (final Map.Entry <String, Boolean> aEntry : m_aFeatures.entrySet ())
       aReader.setFeature (aEntry.getKey (), aEntry.getValue ().booleanValue ());
@@ -104,6 +106,9 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
     try
     {
       final XmlParserSettings aSettings = _createConfiguredReader ().getSettings ().clone ();
+      // The DOM needs the namespace declarations as Attr nodes in the xmlns namespace, the internal
+      // subset text for DocumentType, entity boundaries only for EntityReference nodes (never for
+      // the predefined entities) and CDATA boundaries only if CDATA sections are kept as nodes
       aSettings.setNamespaceAware (isNamespaceAware ())
                .setValidating (isValidating ())
                .setReportNamespaceAttributes (true)
@@ -144,6 +149,8 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   {
     if (sName == null)
       throw new NullPointerException ("Attribute name");
+    // Tried on a throw-away reader, so that an unsupported attribute or value fails here and not only
+    // in newDocumentBuilder
     if (!sName.equals (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE) && !sName.equals (PhXmlSAXParser.JAXP_SCHEMA_SOURCE))
       try
       {
@@ -166,6 +173,7 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
       return m_aAttributes.get (sName);
     if (sName.equals (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE) || sName.equals (PhXmlSAXParser.JAXP_SCHEMA_SOURCE))
       return null;
+    // Not set: the reader's default value
     try
     {
       return new PhXmlXMLReader (m_eFlavour).getProperty (sName);
@@ -189,6 +197,8 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
     {
       throw new ParserConfigurationException ("Unsupported feature '" + sName + "': " + ex.getMessage ());
     }
+    // The SAX namespaces and validation features are the factory's own switches, so that
+    // setNamespaceAware/setValidating and the features cannot disagree
     if ("http://xml.org/sax/features/namespaces".equals (sName))
       setNamespaceAware (bValue);
     else
