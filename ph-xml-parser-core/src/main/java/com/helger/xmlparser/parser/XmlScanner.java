@@ -249,9 +249,6 @@ public final class XmlScanner extends AbstractDtdScanner
     m_sDocEncoding = aFrame.m_sEncoding;
   }
 
-  // ------------------------------------------------------------------------
-  // Accessors
-
   /**
    * @return <code>true</code> if the document has an XML declaration with a version
    */
@@ -551,9 +548,6 @@ public final class XmlScanner extends AbstractDtdScanner
     return m_sEntityName;
   }
 
-  // ------------------------------------------------------------------------
-  // Element stack and namespaces
-
   private void _pushElement (@NonNull final XmlName aName, @Nullable final DtdElementDecl aDecl, final int nNsStart) throws SAXException
   {
     if (m_nDepth == m_aElemNames.length)
@@ -762,9 +756,6 @@ public final class XmlScanner extends AbstractDtdScanner
       m_nAttrCount = nOut;
     }
   }
-
-  // ------------------------------------------------------------------------
-  // Attributes
 
   private void _growAttrs ()
   {
@@ -1107,9 +1098,6 @@ public final class XmlScanner extends AbstractDtdScanner
     }
   }
 
-  // ------------------------------------------------------------------------
-  // Validation of content
-
   private void _validateChildElement (@NonNull final XmlName aName, @Nullable final DtdElementDecl aDecl) throws SAXException
   {
     if (aDecl == null || !aDecl.isDeclared ())
@@ -1224,9 +1212,6 @@ public final class XmlScanner extends AbstractDtdScanner
         if (m_aIDs == null || !m_aIDs.contains (aEntry.getKey ()))
           error ("The IDREF '" + aEntry.getKey () + "' does not match the value of any ID attribute (IDREF)");
   }
-
-  // ------------------------------------------------------------------------
-  // Tags
 
   private int _scanStartTag () throws IOException, SAXException
   {
@@ -1388,9 +1373,6 @@ public final class XmlScanner extends AbstractDtdScanner
     m_bPendingPop = true;
     return END_ELEMENT;
   }
-
-  // ------------------------------------------------------------------------
-  // Text
 
   /**
    * Scans character data in content.
@@ -1790,9 +1772,6 @@ public final class XmlScanner extends AbstractDtdScanner
     // the caller goes on scanning in the new frame
     return 0;
   }
-
-  // ------------------------------------------------------------------------
-  // Main loop
 
   private int _nextContent () throws IOException, SAXException
   {

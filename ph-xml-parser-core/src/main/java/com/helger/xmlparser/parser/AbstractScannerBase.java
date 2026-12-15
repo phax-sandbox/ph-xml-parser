@@ -184,9 +184,6 @@ public abstract class AbstractScannerBase implements Locator2
     return m_aSymbols;
   }
 
-  // ------------------------------------------------------------------------
-  // Locator
-
   @Nullable
   private InputFrame _getLocationFrame ()
   {
@@ -258,9 +255,6 @@ public abstract class AbstractScannerBase implements Locator2
   {
     return m_nStandalone == 1;
   }
-
-  // ------------------------------------------------------------------------
-  // Errors
 
   /**
    * Creates an exception with the current location (public ID, system ID, line and column).
@@ -338,9 +332,6 @@ public abstract class AbstractScannerBase implements Locator2
       return "'" + (char) c + "'";
     return "#x" + Integer.toHexString (c).toUpperCase (Locale.ROOT);
   }
-
-  // ------------------------------------------------------------------------
-  // Buffer
 
   /**
    * Reads more characters into the current buffer. Moves the unread part (from the mark if set) to
@@ -549,9 +540,6 @@ public abstract class AbstractScannerBase implements Locator2
     }
   }
 
-  // ------------------------------------------------------------------------
-  // Token buffer
-
   /**
    * Empties the token buffer.
    */
@@ -617,9 +605,6 @@ public abstract class AbstractScannerBase implements Locator2
     return new String (m_aTok, 0, m_nTokLen);
   }
 
-  // ------------------------------------------------------------------------
-  // Characters
-
   /**
    * Checks the character at the current position (which must be available) for being a legal XML
    * character, consuming a surrogate pair as a whole.
@@ -655,9 +640,6 @@ public abstract class AbstractScannerBase implements Locator2
       throw fatal ("Invalid XML character " + charDesc (c));
     return c;
   }
-
-  // ------------------------------------------------------------------------
-  // Names
 
   /**
    * Slow path of name scanning: any characters, names across buffer boundaries.
@@ -822,9 +804,6 @@ public abstract class AbstractScannerBase implements Locator2
       throw fatal ("The " + sWhat + " '" + aName.getQName () + "' must not contain a colon");
   }
 
-  // ------------------------------------------------------------------------
-  // References
-
   /**
    * Scans a character reference after the leading <code>&amp;#</code>.
    *
@@ -908,9 +887,6 @@ public abstract class AbstractScannerBase implements Locator2
     return -1;
   }
 
-  // ------------------------------------------------------------------------
-  // Literals
-
   /**
    * Scans a quoted literal into the token buffer without interpretation (system literals). Line
    * ends are normalised.
@@ -983,9 +959,6 @@ public abstract class AbstractScannerBase implements Locator2
     }
     return aSB.toString ();
   }
-
-  // ------------------------------------------------------------------------
-  // Comments and processing instructions
 
   /**
    * Scans a comment after the leading <code>&lt;!--</code> into the token buffer.
@@ -1119,9 +1092,6 @@ public abstract class AbstractScannerBase implements Locator2
     }
   }
 
-  // ------------------------------------------------------------------------
-  // XML and text declaration
-
   private void _requireEq () throws IOException, SAXException
   {
     skipWS ();
@@ -1247,9 +1217,6 @@ public abstract class AbstractScannerBase implements Locator2
         return false;
     return true;
   }
-
-  // ------------------------------------------------------------------------
-  // Entity stack
 
   /**
    * Makes the frame the current one, saving the state of the previous current frame.

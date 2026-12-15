@@ -157,9 +157,6 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     m_nSize = 1;
   }
 
-  // ------------------------------------------------------------------------
-  // Building (package private, used by CompactDomBuilder)
-
   int addName (@NonNull final CompactName aName)
   {
     if (m_nNameCount == m_aNames.length)
@@ -327,9 +324,6 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     m_aPIIndex = Arrays.copyOf (m_aPIIndex, m_nPICount);
     m_aPILength = Arrays.copyOf (m_aPILength, m_nPICount);
   }
-
-  // ------------------------------------------------------------------------
-  // Navigation helpers
 
   int getKind (final int i)
   {
@@ -637,9 +631,6 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     return m_nCharLen;
   }
 
-  // ------------------------------------------------------------------------
-  // Node
-
   public String getNodeName ()
   {
     return "#document";
@@ -685,9 +676,6 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   {
     return m_sDocumentURI;
   }
-
-  // ------------------------------------------------------------------------
-  // Document
 
   public DocumentType getDoctype ()
   {

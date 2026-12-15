@@ -158,9 +158,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     return false;
   }
 
-  // ------------------------------------------------------------------------
-  // Parameter entities
-
   /**
    * Pushes the frame of a parameter entity.
    *
@@ -310,9 +307,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       vc ("The " + sWhat + " is not completely contained in the same parameter entity (Proper Declaration/PE Nesting)");
     }
   }
-
-  // ------------------------------------------------------------------------
-  // DOCTYPE
 
   private void _scanExternalSubset (@NonNull final InputFrame aFrame) throws IOException, SAXException
   {
@@ -511,9 +505,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         throw fatal ("'SYSTEM' or 'PUBLIC' expected");
     return ret;
   }
-
-  // ------------------------------------------------------------------------
-  // Declarations
 
   /**
    * Scans markup declarations and declaration separators until the end of the internal subset (at
@@ -1003,9 +994,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     return aValues.toArray (new String [0]);
   }
 
-  // ------------------------------------------------------------------------
-  // Attribute values with entity references
-
   /**
    * Parses a character reference within an array, starting at the '&amp;'.
    *
@@ -1243,9 +1231,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       nLen = collapseSpaces (aTB.getChars (), 0, nLen);
     return new String (aTB.getChars (), 0, nLen);
   }
-
-  // ------------------------------------------------------------------------
-  // Entity and notation declarations
 
   /**
    * Scans an entity value literal: parameter entity references are included (external subset
