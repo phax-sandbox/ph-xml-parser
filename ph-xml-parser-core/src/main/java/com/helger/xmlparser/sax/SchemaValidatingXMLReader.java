@@ -145,6 +145,13 @@ final class SchemaValidatingXMLReader implements XMLReader
     {
       m_aReader.parse (aInput);
     }
+    catch (final EntityResolverResourceResolver.ResolverFailureException ex)
+    {
+      // a checked exception of the entity resolver, wrapped to get through the validator
+      if (ex.getCause () instanceof final IOException aIOEx)
+        throw aIOEx;
+      throw (SAXException) ex.getCause ();
+    }
     finally
     {
       if (!bOldNamespaces)

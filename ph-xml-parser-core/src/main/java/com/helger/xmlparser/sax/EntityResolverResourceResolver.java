@@ -19,7 +19,6 @@ package com.helger.xmlparser.sax;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
-import java.io.UncheckedIOException;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -43,6 +42,19 @@ import com.helger.xmlparser.parser.UriHelper;
 @NotThreadSafe
 final class EntityResolverResourceResolver implements LSResourceResolver
 {
+  /**
+   * Carries an {@link IOException} or {@link SAXException} of the entity resolver through the
+   * validator, as {@link LSResourceResolver} cannot throw checked exceptions.
+   * {@link SchemaValidatingXMLReader#parse(InputSource)} throws the cause again.
+   */
+  static final class ResolverFailureException extends RuntimeException
+  {
+    ResolverFailureException (@NonNull final Exception aCause)
+    {
+      super (aCause);
+    }
+  }
+
   /**
    * The {@link InputSource} of the entity resolver as {@link LSInput}.
    */
@@ -193,14 +205,10 @@ final class EntityResolverResourceResolver implements LSResourceResolver
         aInput.setSystemId (UriHelper.resolve (sSystemID, sBaseURI));
       return aInput;
     }
-    catch (final IOException ex)
+    catch (final IOException | SAXException ex)
     {
-      // LSResourceResolver cannot throw checked exceptions
-      throw new UncheckedIOException (ex);
-    }
-    catch (final SAXException ex)
-    {
-      throw new IllegalStateException ("The entity resolver failed for '" + sSystemID + "'", ex);
+      // LSResourceResolver cannot throw checked exceptions; unwrapped again in the parse method
+      throw new ResolverFailureException (ex);
     }
   }
 }

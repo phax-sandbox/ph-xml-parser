@@ -24,6 +24,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,6 +42,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 
@@ -287,5 +289,38 @@ public final class SchemaValidatingXMLReaderTest
     assertEquals ("[http://example.invalid/schema.xsd]", aResolved.toString ());
     // 'abc' is no xs:int
     assertFalse (aRec.m_aErrors.toString (), aRec.m_aErrors.isEmpty ());
+  }
+
+  @NonNull
+  private static Exception _parseWithFailingResolver (@NonNull final Exception aFailure) throws Exception
+  {
+    final Schema aSchema = SchemaFactory.newInstance (XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema ();
+    final SchemaValidatingXMLReader aReader = new SchemaValidatingXMLReader (new PhXmlXMLReader (), aSchema);
+    aReader.setEntityResolver ( (sPublicID, sSystemID) -> {
+      if (aFailure instanceof final IOException aIOEx)
+        throw aIOEx;
+      throw (SAXException) aFailure;
+    });
+    try
+    {
+      aReader.parse (new InputSource (new StringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
+                                                        " xsi:schemaLocation='urn:t http://example.invalid/schema.xsd'/>")));
+      fail ();
+      return null;
+    }
+    catch (final IOException | SAXException ex)
+    {
+      return ex;
+    }
+  }
+
+  @Test
+  public void testEntityResolverFailureForSchemaLocationHint () throws Exception
+  {
+    // a checked exception of the entity resolver reaches the caller of parse unchanged
+    final IOException aIOEx = new IOException ("not found");
+    assertSame (aIOEx, _parseWithFailingResolver (aIOEx));
+    final SAXException aSAXEx = new SAXException ("refused");
+    assertSame (aSAXEx, _parseWithFailingResolver (aSAXEx));
   }
 }
