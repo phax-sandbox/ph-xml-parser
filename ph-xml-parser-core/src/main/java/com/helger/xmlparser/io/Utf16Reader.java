@@ -74,6 +74,7 @@ public final class Utf16Reader extends AbstractByteDecodingReader
     }
     final byte [] aBBuf = m_aBBuf;
     int nBPos = m_nBPos;
+    // only whole code units; an odd trailing byte stays in the buffer for the next fill
     final int nCount = Math.min (nLen, (m_nBEnd - nBPos) >> 1);
     final int nLimit = nOfs + nCount;
     if (m_bBigEndian)

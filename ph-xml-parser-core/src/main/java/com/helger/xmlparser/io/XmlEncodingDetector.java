@@ -117,6 +117,7 @@ public final class XmlEncodingDetector
                                    final int nWanted) throws IOException
   {
     int nPos = nHave;
+    // reads into the whole rest of the buffer, so more than nWanted bytes may arrive
     while (nPos < nWanted)
     {
       final int nRead = aIS.read (aBuf, nPos, aBuf.length - nPos);
@@ -161,6 +162,7 @@ public final class XmlEncodingDetector
           aSB.append ((char) (((aBuf[i + 2] & 0xff) << 8) | (aBuf[i + 3] & 0xff)));
         break;
       case EBCDIC:
+        // only to find the encoding declaration; the declared code page decodes the entity
         aSB.append (new String (aBuf, nOfs, nEnd - nOfs, Charset.forName ("IBM037")));
         break;
     }
@@ -181,6 +183,7 @@ public final class XmlEncodingDetector
     final int nDeclEnd = sHead.indexOf ("?>");
     final String sDecl = nDeclEnd < 0 ? sHead : sHead.substring (0, nDeclEnd);
     int nIdx = sDecl.indexOf ("encoding");
+    // no match at 0: the head starts with "<?xml"
     while (nIdx > 0)
     {
       // must be preceded by white space
@@ -291,6 +294,8 @@ public final class XmlEncodingDetector
       return false;
     try
     {
+      // the characters of the declaration must have their ASCII byte values, or the head
+      // read as ASCII would not be what the declared encoding sees
       final byte [] aEncoded = "<?xml version=\"1.0\" encoding=\"".getBytes (aCharset);
       return Arrays.equals (aEncoded, "<?xml version=\"1.0\" encoding=\"".getBytes (StandardCharsets.US_ASCII));
     }
@@ -364,6 +369,7 @@ public final class XmlEncodingDetector
       if (aCharset == null)
         return new Result (null, sExternalEncoding, "Unsupported encoding '" + sExternalEncoding + "'");
       int nOfs = 0;
+      // external encoding information takes precedence over the detection (XML 1.0 Appendix F.2)
       // skip a BOM that matches
       if (aCharset.equals (StandardCharsets.UTF_8) &&
           nLen >= 3 &&
@@ -385,6 +391,7 @@ public final class XmlEncodingDetector
           if (nLen >= 2 && (aHead[0] & 0xff) == 0xFE && (aHead[1] & 0xff) == 0xFF)
             nOfs = 2;
           else
+            // no BOM: "<" as first character tells the byte order
             if (nLen >= 2 && aHead[0] == '<' && aHead[1] == 0)
               aEffective = StandardCharsets.UTF_16LE;
         }
@@ -397,6 +404,9 @@ public final class XmlEncodingDetector
     final int b2 = nLen > 2 ? aHead[2] & 0xff : -1;
     final int b3 = nLen > 3 ? aHead[3] & 0xff : -1;
 
+    // XML 1.0 Appendix F.1: first with a byte order mark, then by the encoded "<?xm"; the UTF-32
+    // BOMs are tested before the UTF-16 ones because FF FE 00 00 starts with the UTF-16LE BOM;
+    // anything else is treated as ASCII compatible (UTF-8 without declaration)
     EFamily eFamily = EFamily.ASCII;
     int nBOMLen = 0;
     if (b0 == 0x00 && b1 == 0x00 && b2 == 0xFE && b3 == 0xFF)
@@ -441,6 +451,7 @@ public final class XmlEncodingDetector
                     if (b0 == 0x3C && b1 == 0x00 && b2 == 0x3F && b3 == 0x00)
                       eFamily = EFamily.UTF16LE;
                     else
+                      // "<?xm" in EBCDIC
                       if (b0 == 0x4C && b1 == 0x6F && b2 == 0xA7 && b3 == 0x94)
                         eFamily = EFamily.EBCDIC;
 
@@ -457,7 +468,9 @@ public final class XmlEncodingDetector
       // (reading more if needed) until "?>" is found or the maximum is reached
       final int nStep = 128 * nUnit;
       int nDecodeEnd = Math.min (nLen, nBOMLen + nStep);
+      // decode whole code units only
       String sHead = _decodeHead (aHead, nBOMLen, nDecodeEnd - ((nDecodeEnd - nBOMLen) % nUnit), eFamily);
+      // a head shorter than "<?xml" may still become a declaration once more bytes are read
       if (sHead.startsWith ("<?xml") || "<?xml".startsWith (sHead))
       {
         while (sHead.indexOf ("?>") < 0 && nDecodeEnd - nBOMLen < MAX_DECL_BYTES)
@@ -466,6 +479,8 @@ public final class XmlEncodingDetector
           {
             final int nOld = nLen;
             if (nLen + nStep > aHead.length)
+              // a long declaration: the reader then adopts this copy instead of the caller's buffer;
+              // doubling suffices because the buffer is at least 512 bytes and nStep at most 512
               aHead = Arrays.copyOf (aHead, aHead.length * 2);
             nLen = _readAtLeast (aIS, aHead, nLen, Math.min (nLen + nStep, aHead.length));
             if (nLen == nOld)
@@ -554,6 +569,7 @@ public final class XmlEncodingDetector
           else
           {
             final String sUpper = sDeclared.toUpperCase (Locale.ROOT);
+            // the head was read as single bytes, so the declared encoding must agree with that
             if (_isUtf16Name (sUpper) || _isUtf32Name (sUpper) || !_isAsciiCompatible (aDecl))
               return new Result (null,
                                  sDeclared,

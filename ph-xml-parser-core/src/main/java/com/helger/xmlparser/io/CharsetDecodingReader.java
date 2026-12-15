@@ -130,15 +130,18 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
         throw _createError (aRes);
       final int nProduced = aOut.position () - nOfs;
       if (aRes.isOverflow ())
+        // overflow without output: the next character is a surrogate pair and nLen is 1
         return nProduced > 0 ? nProduced : _readSurrogatePair (aCBuf, nOfs);
       // underflow: need more input
       if (m_bEOF)
       {
         final CoderResult aFlush = m_aDecoder.flush (aOut);
+        // the rest of the flush output comes with the next call (not flushed yet)
         if (aFlush.isOverflow ())
           return aOut.position () - nOfs;
         m_bFlushed = true;
         final int nTotal = aOut.position () - nOfs;
+        // bytes the decoder did not consume at the end of the input are an incomplete sequence
         if (m_nBPos < m_nBEnd)
           throw new XmlEncodingException ("Truncated byte sequence at the end of the input for encoding " +
                                           m_aCharset.name ());

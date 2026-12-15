@@ -69,6 +69,7 @@ public final class SingleByteReader extends AbstractByteDecodingReader
 
     final byte [] aBBuf = m_aBBuf;
     final int nBPos = m_nBPos;
+    // only what is buffered: a short result instead of blocking on the stream for more
     final int nCount = Math.min (nLen, m_nBEnd - nBPos);
     if (m_bAsciiOnly)
     {

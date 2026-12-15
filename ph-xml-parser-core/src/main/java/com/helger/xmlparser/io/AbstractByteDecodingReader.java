@@ -89,9 +89,12 @@ public abstract class AbstractByteDecodingReader extends Reader
       m_nBPos = 0;
       m_nBEnd = nRemaining;
     }
+    // buffer still full after compacting: nothing was consumed, but no caller needs more
+    // than 4 bytes at once and the buffer is larger, so there is enough to continue
     if (m_nBEnd == m_aBBuf.length)
       return true;
 
+    // InputStream.read may return 0 without being at the end: try again
     while (true)
     {
       final int nRead = m_aIS.read (m_aBBuf, m_nBEnd, m_aBBuf.length - m_nBEnd);

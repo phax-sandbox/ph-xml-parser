@@ -28,6 +28,7 @@ import org.jspecify.annotations.NonNull;
  */
 public class XmlEncodingException extends CharacterCodingException
 {
+  // CharacterCodingException has no constructor with a message
   private final String m_sMessage;
 
   /**

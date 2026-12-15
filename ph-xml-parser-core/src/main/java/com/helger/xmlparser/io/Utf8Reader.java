@@ -107,6 +107,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
 
     int nOut = nOfs;
     final int nLimit = nOfs + nLen;
+    // the previous call ended between the two surrogates of a 4 byte sequence
     if (m_cPendingLow != 0)
     {
       aCBuf[nOut++] = m_cPendingLow;
@@ -121,6 +122,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
       final int nAvail = nBEnd - nBPos;
       if (nAvail <= 0)
       {
+        // hand out what was decoded instead of blocking on the stream for more (here and below)
         if (nOut > nOfs)
           break;
         m_nBPos = nBPos;
@@ -181,25 +183,31 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         int d0 = c0;
         while (true)
         {
+          // the loop condition below guarantees 3 bytes for every further sequence
           final int c1 = aBBuf[nBPos + 1] & 0xff;
           final int c2 = aBBuf[nBPos + 2] & 0xff;
           if ((c1 & 0xC0) != 0x80)
             throw _invalid (2, 3);
           if ((c2 & 0xC0) != 0x80)
             throw _invalid (3, 3);
+          // E0 needs a second byte A0..BF (below that it is an overlong form of a code point below
+          // U+0800), ED needs 80..9F (above that it encodes a surrogate D800..DFFF) - RFC 3629 section 4
           if ((c1 < 0xA0 ? d0 == 0xE0 : d0 == 0xED))
             throw _invalid (2, 3);
           aCBuf[nOut++] = (char) (((d0 & 0x0F) << 12) | ((c1 & 0x3F) << 6) | (c2 & 0x3F));
           nBPos += 3;
+          // a sequence that may cross the end of the buffer goes back to the outer loop, which refills
           if (nOut >= nLimit || nBEnd - nBPos < 3)
             break;
           d0 = aBBuf[nBPos] & 0xff;
+          // another lead byte than E0..EF: dispatched by the outer loop
           if ((d0 & 0xF0) != 0xE0)
             break;
         }
         continue;
       }
 
+      // C0 and C1 are excluded: they could only start overlong forms of ASCII characters
       if (c0 >= 0xC2 && c0 <= 0xDF)
       {
         if (nAvail < 2)
@@ -222,6 +230,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         continue;
       }
 
+      // F5..FF would start code points above U+10FFFF
       if (c0 >= 0xF0 && c0 <= 0xF4)
       {
         if (nAvail < 4)
@@ -245,6 +254,8 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           throw _invalid (3, 4);
         if ((c3 & 0xC0) != 0x80)
           throw _invalid (4, 4);
+        // F0 needs a second byte 90..BF (below that it is overlong, below U+10000), F4 needs
+        // 80..8F (above that the code point is beyond U+10FFFF) - RFC 3629 section 4
         if ((c1 < 0x90 ? c0 == 0xF0 : c0 == 0xF4))
           throw _invalid (2, 4);
 
@@ -252,6 +263,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         aCBuf[nOut++] = Character.highSurrogate (nCP);
         nBPos += 4;
         final char cLow = Character.lowSurrogate (nCP);
+        // no room for the low surrogate: it starts the next read call
         if (nOut < nLimit)
           aCBuf[nOut++] = cLow;
         else
@@ -259,6 +271,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         continue;
       }
 
+      // a continuation byte 80..BF without lead byte, or one of C0, C1, F5..FF
       throw _invalid (1, 1);
     }
     m_nBPos = nBPos;
