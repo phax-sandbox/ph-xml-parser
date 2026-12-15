@@ -61,8 +61,8 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
    */
   public CharsetDecodingReader (@NonNull final InputStream aIS,
                                 final byte @NonNull [] aBuffer,
-      @Nonnegative final int nPos,
-      @Nonnegative final int nEnd,
+                                @Nonnegative final int nPos,
+                                @Nonnegative final int nEnd,
                                 @NonNull final Charset aCharset)
   {
     super (aIS, aBuffer, nPos, nEnd);
@@ -75,7 +75,10 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
   @NonNull
   private XmlEncodingException _createError (@NonNull final CoderResult aRes)
   {
-    return new XmlEncodingException ("Invalid byte sequence of length " + aRes.length () + " for encoding " + m_aCharset.name ());
+    return new XmlEncodingException ("Invalid byte sequence of length " +
+                                     aRes.length () +
+                                     " for encoding " +
+                                     m_aCharset.name ());
   }
 
   /**
@@ -90,8 +93,12 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
     m_nBPos = aIn.position ();
     if (aRes.isError ())
       throw _createError (aRes);
+
     if (aPair.position () == 0)
-      throw new IllegalStateException ("The decoder of " + m_aCharset.name () + " produced no character with room for two");
+      throw new IllegalStateException ("The decoder of " +
+                                       m_aCharset.name () +
+                                       " produced no character with room for two");
+
     aCBuf[nOfs] = m_aPair[0];
     m_bHasPendingLow = aPair.position () == 2;
     return 1;
@@ -102,14 +109,17 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
   {
     if (nLen == 0)
       return 0;
+
     if (m_bHasPendingLow)
     {
       aCBuf[nOfs] = m_aPair[1];
       m_bHasPendingLow = false;
       return 1;
     }
+
     if (m_bFlushed)
       return -1;
+
     final CharBuffer aOut = CharBuffer.wrap (aCBuf, nOfs, nLen);
     while (true)
     {
@@ -136,6 +146,7 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
       }
       if (nProduced > 0)
         return nProduced;
+
       fillBytes ();
     }
   }

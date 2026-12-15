@@ -25,8 +25,8 @@ import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
- * Decodes ISO-8859-1 (every byte is the character with the same number) or, in strict ASCII
- * mode, US-ASCII (a byte above 0x7F is an {@link XmlEncodingException}).
+ * Decodes ISO-8859-1 (every byte is the character with the same number) or, in strict ASCII mode,
+ * US-ASCII (a byte above 0x7F is an {@link XmlEncodingException}).
  *
  * @author Philip Helger
  */
@@ -50,8 +50,8 @@ public final class SingleByteReader extends AbstractByteDecodingReader
    */
   public SingleByteReader (@NonNull final InputStream aIS,
                            final byte @NonNull [] aBuffer,
-      @Nonnegative final int nPos,
-      @Nonnegative final int nEnd,
+                           @Nonnegative final int nPos,
+                           @Nonnegative final int nEnd,
                            final boolean bAsciiOnly)
   {
     super (aIS, aBuffer, nPos, nEnd);
@@ -63,8 +63,10 @@ public final class SingleByteReader extends AbstractByteDecodingReader
   {
     if (nLen == 0)
       return 0;
+
     if (m_nBPos >= m_nBEnd && !fillBytes ())
       return -1;
+
     final byte [] aBBuf = m_aBBuf;
     final int nBPos = m_nBPos;
     final int nCount = Math.min (nLen, m_nBEnd - nBPos);
@@ -79,8 +81,11 @@ public final class SingleByteReader extends AbstractByteDecodingReader
       }
     }
     else
+    {
       for (int i = 0; i < nCount; i++)
         aCBuf[nOfs + i] = (char) (aBBuf[nBPos + i] & 0xff);
+    }
+
     m_nBPos = nBPos + nCount;
     return nCount;
   }

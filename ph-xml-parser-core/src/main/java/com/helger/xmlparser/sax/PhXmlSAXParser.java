@@ -138,13 +138,14 @@ public class PhXmlSAXParser extends SAXParser
   }
 
   @Override
-  public void setProperty (final String sName, final Object aValue) throws SAXNotRecognizedException,
-                                                                    SAXNotSupportedException
+  public void setProperty (final String sName,
+                           final Object aValue) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (JAXP_SCHEMA_LANGUAGE.equals (sName))
     {
       if (!m_bValidating)
         throw new SAXNotSupportedException ("The schema language can only be set on a validating parser");
+
       final String sLanguage = aValue == null ? null : aValue.toString ();
       if (sLanguage != null && !XMLConstants.W3C_XML_SCHEMA_NS_URI.equals (sLanguage))
         throw new SAXNotSupportedException ("Unsupported schema language '" + sLanguage + "'");
@@ -152,6 +153,7 @@ public class PhXmlSAXParser extends SAXParser
       _updateHintValidation ();
       return;
     }
+
     if (JAXP_SCHEMA_SOURCE.equals (sName))
     {
       if (m_sSchemaLanguage == null)

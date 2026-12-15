@@ -80,6 +80,7 @@ public abstract class AbstractByteDecodingReader extends Reader
   {
     if (m_bEOF)
       return false;
+
     final int nRemaining = m_nBEnd - m_nBPos;
     if (m_nBPos > 0)
     {
@@ -90,6 +91,7 @@ public abstract class AbstractByteDecodingReader extends Reader
     }
     if (m_nBEnd == m_aBBuf.length)
       return true;
+
     while (true)
     {
       final int nRead = m_aIS.read (m_aBBuf, m_nBEnd, m_aBBuf.length - m_nBEnd);

@@ -512,7 +512,9 @@ public final class XmlEncodingDetector
         if (sDeclared != null && !_isUtf32Name (sDeclared.toUpperCase (Locale.ROOT)))
           return new Result (null,
                              sDeclared,
-                             "The encoding declaration '" + sDeclared + "' does not match the UTF-32 encoding of the entity");
+                             "The encoding declaration '" +
+                                        sDeclared +
+                                        "' does not match the UTF-32 encoding of the entity");
         aCharset = Charset.forName (eFamily == EFamily.UTF32LE ? "UTF-32LE" : "UTF-32BE");
         sEncodingName = sDeclared != null ? sDeclared : "UTF-32";
         break;

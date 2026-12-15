@@ -37,8 +37,10 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 public final class Utf8Reader extends AbstractByteDecodingReader
 {
-  // Reads 8 bytes of a byte array as one long (little endian), for the ASCII check of 8 bytes at a time
-  private static final VarHandle LONG_VIEW = MethodHandles.byteArrayViewVarHandle (long [].class, ByteOrder.LITTLE_ENDIAN);
+  // Reads 8 bytes of a byte array as one long (little endian), for the ASCII check of 8 bytes at a
+  // time
+  private static final VarHandle LONG_VIEW = MethodHandles.byteArrayViewVarHandle (long [].class,
+                                                                                   ByteOrder.LITTLE_ENDIAN);
   private static final long HIGH_BITS = 0x8080808080808080L;
 
   // A low surrogate that did not fit into the previous read call; 0 if none
@@ -57,8 +59,8 @@ public final class Utf8Reader extends AbstractByteDecodingReader
    */
   public Utf8Reader (@NonNull final InputStream aIS,
                      final byte @NonNull [] aBuffer,
-      @Nonnegative final int nPos,
-      @Nonnegative final int nEnd)
+                     @Nonnegative final int nPos,
+                     @Nonnegative final int nEnd)
   {
     super (aIS, aBuffer, nPos, nEnd);
   }
@@ -90,7 +92,11 @@ public final class Utf8Reader extends AbstractByteDecodingReader
     final int nHave = m_nBEnd - m_nBPos;
     while (m_nBEnd - m_nBPos < n)
       if (!fillBytes ())
-        throw new XmlEncodingException ("Truncated " + n + "-byte UTF-8 sequence at the end of the input (" + nHave + " bytes)");
+        throw new XmlEncodingException ("Truncated " +
+                                        n +
+                                        "-byte UTF-8 sequence at the end of the input (" +
+                                        nHave +
+                                        " bytes)");
   }
 
   @Override
@@ -98,6 +104,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
   {
     if (nLen == 0)
       return 0;
+
     int nOut = nOfs;
     final int nLimit = nOfs + nLen;
     if (m_cPendingLow != 0)
@@ -105,6 +112,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
       aCBuf[nOut++] = m_cPendingLow;
       m_cPendingLow = 0;
     }
+
     byte [] aBBuf = m_aBBuf;
     int nBPos = m_nBPos;
     int nBEnd = m_nBEnd;
@@ -123,6 +131,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         nBEnd = m_nBEnd;
         continue;
       }
+
       final int b0 = aBBuf[nBPos];
       if (b0 >= 0)
       {
@@ -138,6 +147,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           aCBuf[nOut + n] = (char) b;
           n++;
         }
+
         if (n == 16 && n < nMax)
         {
           final int nRun = n + _asciiRun (aBBuf, nBPos + n, nMax - n);
@@ -145,10 +155,12 @@ public final class Utf8Reader extends AbstractByteDecodingReader
             aCBuf[nOut + i] = (char) aBBuf[nBPos + i];
           n = nRun;
         }
+
         nOut += n;
         nBPos += n;
         continue;
       }
+
       final int c0 = b0 & 0xff;
       if (c0 >= 0xE0 && c0 <= 0xEF)
       {
@@ -164,6 +176,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           nBEnd = m_nBEnd;
           continue;
         }
+
         // decode consecutive 3 byte sequences in one go
         int d0 = c0;
         while (true)
@@ -174,7 +187,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
             throw _invalid (2, 3);
           if ((c2 & 0xC0) != 0x80)
             throw _invalid (3, 3);
-          if ((d0 == 0xE0 && c1 < 0xA0) || (d0 == 0xED && c1 >= 0xA0))
+          if ((c1 < 0xA0 ? d0 == 0xE0 : d0 == 0xED))
             throw _invalid (2, 3);
           aCBuf[nOut++] = (char) (((d0 & 0x0F) << 12) | ((c1 & 0x3F) << 6) | (c2 & 0x3F));
           nBPos += 3;
@@ -186,6 +199,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         }
         continue;
       }
+
       if (c0 >= 0xC2 && c0 <= 0xDF)
       {
         if (nAvail < 2)
@@ -199,6 +213,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           nBEnd = m_nBEnd;
           continue;
         }
+
         final int c1 = aBBuf[nBPos + 1] & 0xff;
         if ((c1 & 0xC0) != 0x80)
           throw _invalid (2, 2);
@@ -206,6 +221,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         nBPos += 2;
         continue;
       }
+
       if (c0 >= 0xF0 && c0 <= 0xF4)
       {
         if (nAvail < 4)
@@ -219,6 +235,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           nBEnd = m_nBEnd;
           continue;
         }
+
         final int c1 = aBBuf[nBPos + 1] & 0xff;
         final int c2 = aBBuf[nBPos + 2] & 0xff;
         final int c3 = aBBuf[nBPos + 3] & 0xff;
@@ -228,8 +245,9 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           throw _invalid (3, 4);
         if ((c3 & 0xC0) != 0x80)
           throw _invalid (4, 4);
-        if ((c0 == 0xF0 && c1 < 0x90) || (c0 == 0xF4 && c1 >= 0x90))
+        if ((c1 < 0x90 ? c0 == 0xF0 : c0 == 0xF4))
           throw _invalid (2, 4);
+
         final int nCP = ((c0 & 0x07) << 18) | ((c1 & 0x3F) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
         aCBuf[nOut++] = Character.highSurrogate (nCP);
         nBPos += 4;
@@ -240,6 +258,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           m_cPendingLow = cLow;
         continue;
       }
+
       throw _invalid (1, 1);
     }
     m_nBPos = nBPos;

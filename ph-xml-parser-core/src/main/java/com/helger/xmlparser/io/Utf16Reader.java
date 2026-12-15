@@ -25,8 +25,8 @@ import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
- * Decodes UTF-16 in a fixed byte order. Surrogates are passed on unchanged; the scanner checks
- * that they are paired. An odd number of bytes is an {@link XmlEncodingException}.
+ * Decodes UTF-16 in a fixed byte order. Surrogates are passed on unchanged; the scanner checks that
+ * they are paired. An odd number of bytes is an {@link XmlEncodingException}.
  *
  * @author Philip Helger
  */
@@ -50,8 +50,8 @@ public final class Utf16Reader extends AbstractByteDecodingReader
    */
   public Utf16Reader (@NonNull final InputStream aIS,
                       final byte @NonNull [] aBuffer,
-      @Nonnegative final int nPos,
-      @Nonnegative final int nEnd,
+                      @Nonnegative final int nPos,
+                      @Nonnegative final int nEnd,
                       final boolean bBigEndian)
   {
     super (aIS, aBuffer, nPos, nEnd);
