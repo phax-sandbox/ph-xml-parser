@@ -41,6 +41,7 @@ final class CompactAttr extends AbstractCompactNode implements Attr
 
   CompactAttr (@NonNull final CompactDocument aDoc, final int nAttr, final int nOwner)
   {
+    // -1: attributes have no entry in the node arrays; m_nAttr indexes the attribute arrays
     super (aDoc, -1);
     m_nAttr = nAttr;
     m_nOwner = nOwner;
@@ -55,6 +56,7 @@ final class CompactAttr extends AbstractCompactNode implements Attr
   @NonNull
   private CompactAttrText _text ()
   {
+    // created on demand and kept, so the text child keeps its identity
     if (m_aText == null)
       m_aText = new CompactAttrText (m_aDoc, this);
     return m_aText;

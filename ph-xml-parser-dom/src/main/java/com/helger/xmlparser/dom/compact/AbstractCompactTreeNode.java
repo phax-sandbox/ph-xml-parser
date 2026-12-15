@@ -60,6 +60,8 @@ abstract class AbstractCompactTreeNode extends AbstractCompactNode
   @Override
   public final Node getParentNode ()
   {
+    // only nodes not reached from their parent or a sibling (e.g. by index from a node list) pay
+    // for the walk along the next links, and only once
     if (m_nParent == CompactDocument.PARENT_UNKNOWN)
       m_nParent = m_aDoc.getParentIndex (m_nIndex);
     return m_aDoc.getNode (m_nParent);

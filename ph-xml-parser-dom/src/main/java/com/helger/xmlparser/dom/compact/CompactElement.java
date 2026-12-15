@@ -63,6 +63,7 @@ final class CompactElement extends AbstractCompactTreeNode implements Element
     final int nEnd = aDoc.getSubtreeEnd (nRoot);
     int [] aFound = new int [16];
     int nCount = 0;
+    // the descendants are the index range up to the subtree end, already in document order
     for (int n = nRoot + 1; n < nEnd; n++)
       if (aDoc.getKind (n) == ELEMENT_NODE && aNameMatcher.test (aDoc.m_aBeta[n]))
       {
@@ -129,6 +130,7 @@ final class CompactElement extends AbstractCompactTreeNode implements Element
   {
     if (sName == null)
       return -1;
+    // without attributes the first index is -1 and the count 0, so the loop does not run
     final int nFirst = getFirstAttrIndex ();
     final int nEnd = nFirst + getAttrCount ();
     for (int a = nFirst; a < nEnd; a++)

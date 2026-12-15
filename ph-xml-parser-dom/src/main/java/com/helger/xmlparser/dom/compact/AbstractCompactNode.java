@@ -107,6 +107,7 @@ abstract class AbstractCompactNode implements Node
 
   public Node getFirstChild ()
   {
+    // this node is the parent of the result: pass it on for the parent index cache
     return m_aDoc.getNode (m_aDoc.getFirstChildIndex (m_nIndex), m_nIndex);
   }
 
@@ -123,6 +124,7 @@ abstract class AbstractCompactNode implements Node
 
   public Node getNextSibling ()
   {
+    // siblings share the parent
     return m_aDoc.getNode (m_aDoc.getNextSiblingIndex (m_nIndex), getKnownParentIndex ());
   }
 
@@ -163,6 +165,7 @@ abstract class AbstractCompactNode implements Node
 
   public Node cloneNode (final boolean bDeep)
   {
+    // a clone would be a new node outside the arrays, which the compact DOM cannot represent
     throw notSupported ("cloneNode");
   }
 
@@ -253,6 +256,7 @@ abstract class AbstractCompactNode implements Node
 
   public Object setUserData (final String sKey, final Object aData, final UserDataHandler aHandler)
   {
+    // kept in one map of the document, so node objects have no field for it
     return m_aDoc.setUserData (this, sKey, aData);
   }
 

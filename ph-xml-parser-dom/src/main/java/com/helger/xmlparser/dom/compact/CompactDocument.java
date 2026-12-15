@@ -77,6 +77,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   static final byte K_PI = PROCESSING_INSTRUCTION_NODE;
   static final byte K_COMMENT = COMMENT_NODE;
   static final byte K_DOCUMENT_TYPE = DOCUMENT_TYPE_NODE;
+  // the DOM node type constants are all below 0x20 (KIND_MASK), so the two high bits are free for
+  // flags and no extra array is needed for them
   static final byte FLAG_ECW = (byte) 0x80;
   static final byte FLAG_HAS_CHILDREN = 0x40;
   static final byte KIND_MASK = 0x1f;
@@ -147,6 +149,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     m_aLatin1 = new byte [Math.max (64, nCharCapacity)];
     // node 0 is the document
     m_aKind[0] = DOCUMENT_NODE;
+    // the document has neither siblings nor a parent; the navigation helpers handle index 0
+    // before they would follow this link
     m_aNext[0] = Integer.MIN_VALUE;
     m_aAlpha[0] = -1;
     m_aBeta[0] = -1;
@@ -190,6 +194,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
 
   void addProcessingInstructionLength (final int nIndex, final int nLength)
   {
+    // PIs are added in document order, so the index table stays sorted for the binary search in
+    // getProcessingInstructionLength
     if (m_nPICount == m_aPIIndex.length)
     {
       m_aPIIndex = Arrays.copyOf (m_aPIIndex, m_nPICount * 2);
@@ -379,6 +385,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     final int nParent = nKnownParent != PARENT_UNKNOWN ? nKnownParent : getParentIndex (i);
     if (nParent < 0)
       return -1;
+    // there are no previous links: walk forward from the first child (always parent + 1)
     int n = nParent + 1;
     if (n == i)
       return -1;
@@ -394,6 +401,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
    */
   int getSubtreeEnd (final int i)
   {
+    // in document order the subtree is followed by the next sibling of the nearest
+    // ancestor-or-self that has one; if there is none, the subtree reaches the end of the arrays
     int n = i;
     while (n > 0)
     {
@@ -416,6 +425,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
     final int nFirst = m_aAlpha[nElement];
     if (nFirst < 0)
       return 0;
+    // the attributes of an element are stored contiguously, so the flag of the last one is enough
     int n = nFirst;
     while ((m_aAttrFlags[n] & ATTR_LAST) == 0)
       n++;
@@ -442,6 +452,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   @NonNull
   private static String _getInlineWhitespace (final int nAlpha, final int nLen)
   {
+    // see getInlineWhitespaceAlpha: bit 0 of the code selects tab or space, the rest is the number
+    // of newlines; the number of indentation characters follows from the length
     final int nCode = -1 - nAlpha;
     final int nNewlines = nCode >>> 1;
     final char cIndent = (nCode & 1) != 0 ? '\t' : ' ';
@@ -460,6 +472,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
    */
   static int getInlineWhitespaceAlpha (final int nNewlines, final boolean bTabs)
   {
+    // -1 - code makes every code negative (code 0 too), so it never collides with a start index
+    // in the character store
     return -1 - ((nNewlines << 1) | (bTabs ? 1 : 0));
   }
 
@@ -525,6 +539,9 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
       return null;
     if (i == 0)
       return this;
+    // one cache slot per node index: the same node is always the same object, which isSameNode,
+    // == comparisons and the identity based user data map rely on. Created on first use, after
+    // the build, so m_nSize is final
     Node [] aCache = m_aNodeCache;
     if (aCache == null)
     {
@@ -543,11 +560,14 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
         case COMMENT_NODE -> new CompactComment (this, i);
         case PROCESSING_INSTRUCTION_NODE -> new CompactProcessingInstruction (this, i);
         case ENTITY_REFERENCE_NODE -> new CompactEntityReference (this, i);
+        // created by the builder, as it holds the DTD data that is not in the arrays
         case DOCUMENT_TYPE_NODE -> m_aDoctype;
         default -> throw new IllegalStateException ("Unexpected node kind " + nKind);
       };
       aCache[i] = ret;
     }
+    // the caller came from the parent or a sibling: hand the parent on, so that the node object
+    // never has to search for it
     if (nParent != PARENT_UNKNOWN && ret instanceof final AbstractCompactTreeNode aTreeNode)
       aTreeNode.setParentIndex (nParent);
     return ret;
@@ -676,6 +696,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
 
   public DOMImplementation getImplementation ()
   {
+    // the compact DOM cannot create nodes, so documents created through the implementation are
+    // mutable fast DOM documents
     return FastDOMImplementation.getInstance ();
   }
 
@@ -689,6 +711,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
 
   public Element createElement (final String sTagName) throws DOMException
   {
+    // NOT_SUPPORTED_ERR rather than NO_MODIFICATION_ALLOWED_ERR: creating a node changes nothing,
+    // but a node object can only be a view of an entry in the arrays, which are final after the build
     throw notSupported ("createElement");
   }
 
@@ -756,12 +780,16 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   {
     if (sElementId == null)
       return null;
+    // built on the first call and never invalidated, as the document cannot change
     if (m_aIDs == null)
     {
       m_aIDs = new HashMap <> ();
       for (int n = 1; n < m_nSize; n++)
         if (getKind (n) == ELEMENT_NODE)
         {
+          // without attributes nFirst is -1 and the count 0, so the loop does not run. The first
+          // element in document order wins for duplicate IDs (a validity error, which does not
+          // stop the parse)
           final int nFirst = m_aAlpha[n];
           final int nEnd = nFirst + getAttrCount (n);
           for (int a = nFirst; a < nEnd; a++)
@@ -810,6 +838,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
 
   public void setStrictErrorChecking (final boolean bStrictErrorChecking)
   {
+    // allowed: a setting of the API, not content of the document
     m_bStrictErrorChecking = bStrictErrorChecking;
   }
 

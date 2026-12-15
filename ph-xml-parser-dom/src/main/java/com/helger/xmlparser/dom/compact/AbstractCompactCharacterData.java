@@ -65,6 +65,7 @@ abstract class AbstractCompactCharacterData extends AbstractCompactTreeNode impl
 
   public final int getLength ()
   {
+    // beta is the length also for inlined white space, so no string is created
     return m_aDoc.m_aBeta[m_nIndex];
   }
 

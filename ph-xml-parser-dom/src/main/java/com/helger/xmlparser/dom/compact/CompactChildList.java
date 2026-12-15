@@ -49,6 +49,8 @@ final class CompactChildList implements NodeList
       return null;
     int nPos;
     int nNode;
+    // there are only forward links: continue from the last position if possible, otherwise
+    // restart at the first child
     if (m_nLastPos >= 0 && nIndex >= m_nLastPos)
     {
       nPos = m_nLastPos;
@@ -59,6 +61,7 @@ final class CompactChildList implements NodeList
       nPos = 0;
       nNode = m_aDoc.getFirstChildIndex (m_nParent);
     }
+    // a negative next link is the end of the siblings (-1 - parent)
     while (nNode >= 0 && nPos < nIndex)
     {
       nNode = m_aDoc.m_aNext[nNode];

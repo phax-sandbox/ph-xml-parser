@@ -70,6 +70,8 @@ final class CompactProcessingInstruction extends AbstractCompactTreeNode impleme
 
   public String getData ()
   {
+    // alpha is the start in the character store, beta the target name: the length is in the side
+    // table of the document
     return m_aDoc.getString (m_aDoc.m_aAlpha[m_nIndex], m_aDoc.getProcessingInstructionLength (m_nIndex));
   }
 

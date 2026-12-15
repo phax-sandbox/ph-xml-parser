@@ -94,6 +94,10 @@ public final class CompactDomBuilder
 
   private int _getNameCode (@NonNull final XmlName aName, @Nullable final String sURI)
   {
+    // XmlName objects are interned by the scanner's symbol table and namespace URIs canonicalised,
+    // so identity comparisons suffice. The same qualified name may be bound to different URIs in
+    // different scopes, hence a list per name. In namespace aware mode "no namespace" is reported as
+    // "", never null, so these entries do not mix with the null-URI ones of _getPlainNameCode
     final NameEntry aHead = m_aNameCodes.get (aName);
     for (NameEntry e = aHead; e != null; e = e.m_aNext)
       if (e.m_sURI == sURI)
@@ -138,6 +142,7 @@ public final class CompactDomBuilder
       return;
     final int nStart = aDoc.m_aAlpha[nIndex];
     final int nLen = aDoc.m_aBeta[nIndex];
+    // only the characters appended last can be given back to the store
     if (nLen == 0 || nStart + nLen != aDoc.getCharLength ())
       return;
     int nNewlines = 0;
@@ -149,6 +154,7 @@ public final class CompactDomBuilder
     for (int i = nStart + nNewlines + 1; i < nStart + nLen; i++)
       if (aDoc.getChar (i) != cIndent)
         return;
+    // the code is the number of newlines shifted left by one: keep it clear of an int overflow
     if (nNewlines >= 1 << 29)
       return;
     aDoc.m_aAlpha[nIndex] = CompactDocument.getInlineWhitespaceAlpha (nNewlines, cIndent == '\t');
@@ -157,7 +163,10 @@ public final class CompactDomBuilder
 
   private int _addChild (final byte nKind, final int nAlpha, final int nBeta)
   {
+    // a new sibling ends the pending text node. Callers that append characters for the new node
+    // end it themselves before that, while the pending text is still at the end of the store
     _endPendingText ();
+    // the next link of the new node stays -1 until a sibling follows or _pop links it to the parent
     final int nIndex = m_aDoc.addNode (nKind, nAlpha, nBeta);
     final int nPrev = m_aLastChild[m_nDepth];
     if (nPrev >= 0)
@@ -237,7 +246,9 @@ public final class CompactDomBuilder
     final int nStart = m_aDoc.appendChars (aScanner.getTextBuffer (), aScanner.getTextStart (), nLen);
     if (m_nPendingText >= 0)
     {
-      // contiguous in the character store: extend the pending node
+      // contiguous in the character store, as everything else appended to it ends the pending
+      // text first: extend the pending node. Several chunks (buffer ends, entity boundaries
+      // when expanding, ignored comments) so become one text node
       m_aDoc.m_aBeta[m_nPendingText] += nLen;
       if (!bIgnorable)
         m_aDoc.m_aKind[m_nPendingText] &= (byte) ~CompactDocument.FLAG_ECW;
@@ -314,6 +325,7 @@ public final class CompactDomBuilder
           case XmlScanner.COMMENT:
             if (!m_bIgnoreComments)
             {
+              // before the comment text goes to the character store
               _endPendingText ();
               final int nLen = aScanner.getTextLength ();
               final int nStart = m_aDoc.appendChars (aScanner.getTextBuffer (), aScanner.getTextStart (), nLen);
@@ -322,10 +334,12 @@ public final class CompactDomBuilder
             break;
           case XmlScanner.PROCESSING_INSTRUCTION:
           {
+            // before the PI data goes to the character store
             _endPendingText ();
             final String sData = aScanner.getPIData ();
             final int nStart = m_aDoc.appendChars (sData.toCharArray (), 0, sData.length ());
             final int nIndex = _addChild (CompactDocument.K_PI, nStart, _getPlainNameCode (aScanner.getPITarget ()));
+            // beta holds the target name, so the data length goes to the side table
             m_aDoc.addProcessingInstructionLength (nIndex, sData.length ());
             break;
           }
@@ -338,6 +352,7 @@ public final class CompactDomBuilder
               m_nPendingText = _addChild (CompactDocument.K_CDATA, m_aDoc.getCharLength (), 0);
             }
             else
+              // coalescing: the section's content joins the preceding text node, if any
               if (m_nPendingText < 0)
                 m_nPendingText = _addChild (CompactDocument.K_TEXT, m_aDoc.getCharLength (), 0);
             break;
@@ -352,6 +367,7 @@ public final class CompactDomBuilder
           case XmlScanner.START_ENTITY:
             if (!m_bExpandEntities)
             {
+              // the replacement content becomes the children of the entity reference node
               final String sName = aScanner.getEntityName ();
               final int nIndex = _addChild (CompactDocument.K_ENTITY_REFERENCE,
                                             -1,
