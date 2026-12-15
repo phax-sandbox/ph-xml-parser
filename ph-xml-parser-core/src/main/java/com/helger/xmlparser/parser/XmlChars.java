@@ -85,6 +85,7 @@ public final class XmlChars
   {
     for (int i = 0; i < 0x20; i++)
       ASCII_FLAGS[i] = F_INVALID | F_TEXT_SPECIAL | F_ATTR_SPECIAL;
+    // TAB is plain text in content, but becomes a space in attribute values (section 3.3.3)
     ASCII_FLAGS['\t'] = F_WS | F_ATTR_SPECIAL;
     ASCII_FLAGS['\n'] = F_WS | F_TEXT_SPECIAL | F_ATTR_SPECIAL | F_PUBID;
     ASCII_FLAGS['\r'] = F_WS | F_TEXT_SPECIAL | F_ATTR_SPECIAL | F_PUBID;
@@ -102,6 +103,7 @@ public final class XmlChars
       ASCII_FLAGS[c] |= F_PUBID;
     ASCII_FLAGS['<'] |= F_TEXT_SPECIAL | F_ATTR_SPECIAL;
     ASCII_FLAGS['&'] |= F_TEXT_SPECIAL | F_ATTR_SPECIAL;
+    // ']' only to detect "]]>", which is not allowed in content (section 2.4)
     ASCII_FLAGS[']'] |= F_TEXT_SPECIAL;
     ASCII_FLAGS['"'] |= F_ATTR_SPECIAL;
     ASCII_FLAGS['\''] |= F_ATTR_SPECIAL;
@@ -190,6 +192,7 @@ public final class XmlChars
   {
     if (nCodePoint < 0x10000)
       return nCodePoint == ':' || isNCNameStartChar (nCodePoint);
+    // [#x10000-#xEFFFF] of production [4]
     return nCodePoint <= 0xEFFFF;
   }
 

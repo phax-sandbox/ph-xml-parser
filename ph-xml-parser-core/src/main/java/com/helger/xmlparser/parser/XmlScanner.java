@@ -93,8 +93,13 @@ public final class XmlScanner extends AbstractDtdScanner
   private final boolean m_bReportPredefined;
   private final SymbolTable m_aUriSymbols;
 
+  // S_PROLOG -> S_CONTENT at the root start tag (S_CDATA while in a CDATA section) -> S_EPILOG
+  // when the root element is popped -> S_END after END_DOCUMENT
   private int m_nState;
+  // an empty element tag gives START_ELEMENT, then END_ELEMENT on the next call
   private boolean m_bPendingEmptyEnd;
+  // the element of an END_ELEMENT token is popped on the next call only, so that the accessors
+  // (element name, URI, namespace declarations) still work for the END_ELEMENT token
   private boolean m_bPendingPop;
   private boolean m_bSeenDoctype;
   // a predefined entity reported with boundaries: 1 = its character is next, 2 = its end is next
@@ -105,6 +110,7 @@ public final class XmlScanner extends AbstractDtdScanner
   private int m_nTextStart;
   private int m_nTextLen;
   private boolean m_bIgnorableWS;
+  // the text of a character reference or predefined entity: one character or a surrogate pair
   private final char [] m_aRefChars = new char [2];
 
   // current PI / entity name
@@ -121,6 +127,7 @@ public final class XmlScanner extends AbstractDtdScanner
   private byte [] m_aAttrFlags = new byte [16];
   private DtdAttributeDecl [] m_aAttrDecls = new DtdAttributeDecl [16];
   private final TextBuffer m_aAttrValues = new TextBuffer (256);
+  // the attribute count of the previous start tag: its value strings are dropped at the next one
   private int m_nLastAttrCount;
   // counted while the start tag is scanned: namespace declarations and prefixed attributes
   private int m_nNsDeclAttrs;
@@ -130,18 +137,24 @@ public final class XmlScanner extends AbstractDtdScanner
   private int m_nDepth;
   private XmlName [] m_aElemNames = new XmlName [32];
   private String [] m_aElemURIs = new String [32];
+  // index of the element's first namespace binding: popping the element drops all bindings after it
   private int [] m_aElemNsStart = new int [32];
+  // the entity in which the start tag was read; the end tag must be in the same one
   private InputFrame [] m_aElemFrames = new InputFrame [32];
   private DtdElementDecl [] m_aElemDecls = new DtdElementDecl [32];
+  // the state of the content model automaton over the children read so far
   private int [] m_aElemStates = new int [32];
 
-  // namespace bindings
+  // namespace bindings: a stack over all open elements, searched from the top; the prefixes are
+  // interned and compared by identity
   private int m_nNsCount;
   private String [] m_aNsPrefixes = new String [16];
   private String [] m_aNsURIs = new String [16];
 
   // validation
   private Set <String> m_aIDs;
+  // IDREF value to line and column of its first use: checked against the IDs at the end of the
+  // document, because a reference may come before the ID
   private Map <String, int []> m_aIDRefs;
   private boolean m_bRootSeen;
 
@@ -160,11 +173,13 @@ public final class XmlScanner extends AbstractDtdScanner
   {
     super (aSettings, aSymbols);
     m_bNamespaceAware = aSettings.isNamespaceAware ();
+    // without namespace processing, xmlns attributes are ordinary attributes
     m_bReportNsAttrs = aSettings.isReportNamespaceAttributes () || !m_bNamespaceAware;
     m_bXmlnsURIs = aSettings.isXmlnsURIs ();
     m_bReportEntities = aSettings.isReportEntityBoundaries ();
     m_bReportCData = aSettings.isReportCDataBoundaries ();
     m_bReportPredefined = m_bReportEntities && aSettings.isReportPredefinedEntities ();
+    // canonicalises namespace URIs, so that they can be compared by identity
     m_aUriSymbols = new SymbolTable (64, 1024);
   }
 
@@ -173,6 +188,7 @@ public final class XmlScanner extends AbstractDtdScanner
    */
   public void reset ()
   {
+    // before the frames are popped, which drops the buffer of the document entity
     retainDocumentBuffer ();
     while (m_aFrame != null)
       try
@@ -194,6 +210,7 @@ public final class XmlScanner extends AbstractDtdScanner
     m_nPendingPredefined = 0;
     m_nDepth = 0;
     m_nNsCount = 0;
+    // release the value strings of the last document
     for (int i = 0; i < m_nLastAttrCount; i++)
       m_aAttrValStr[i] = null;
     m_nAttrCount = 0;
@@ -453,6 +470,7 @@ public final class XmlScanner extends AbstractDtdScanner
   @Nullable
   public String getNamespaceURI (@NonNull final String sPrefix)
   {
+    // the bindings are looked up by identity of the interned prefix
     return _lookupNamespace (sPrefix.intern ());
   }
 
@@ -572,9 +590,12 @@ public final class XmlScanner extends AbstractDtdScanner
   private String _lookupNamespace (@NonNull final String sPrefix)
   {
     final String [] aPrefixes = m_aNsPrefixes;
+    // from the top, so that the innermost declaration wins
     for (int i = m_nNsCount - 1; i >= 0; i--)
       if (aPrefixes[i] == sPrefix)
         return m_aNsURIs[i];
+    // "xml" is bound by definition and needs no declaration; an undeclared default namespace is
+    // no namespace
     if (sPrefix == "xml")
       return XML_NS_URI;
     if (sPrefix.isEmpty ())
@@ -600,13 +621,18 @@ public final class XmlScanner extends AbstractDtdScanner
     final int nStart = m_aAttrValStart[i];
     final int nLen = m_aAttrValLen[i];
     final char [] aChars = m_aAttrValues.m_aChars;
+    // the symbol table interns the string, so the URI compares by identity with XML_NS_URI and
+    // XMLNS_NS_URI, and one string is shared by all declarations of the same URI
     return m_aUriSymbols.lookup (aChars, nStart, nLen, SymbolTable.hash (aChars, nStart, nLen)).getQName ();
   }
 
   private void _processNamespaces (@NonNull final XmlName aElemName) throws SAXException
   {
     final int nAttrCount = m_nAttrCount;
-    // 1. declarations
+    // 1. declarations, before anything is resolved: a declaration applies to the element that
+    // carries it and to all its attributes, whatever their order. The checks of the reserved
+    // prefixes and names are the constraints of Namespaces in XML 1.0, section 3; violating them is
+    // a namespace well-formedness error, hence fatal
     if (m_nNsDeclAttrs > 0)
       for (int i = 0; i < nAttrCount; i++)
       {
@@ -658,6 +684,8 @@ public final class XmlScanner extends AbstractDtdScanner
       throw fatal ("The prefix '" + sElemPrefix + "' for element '" + aElemName + "' is not bound");
     m_aElemURIs[m_nDepth - 1] = sElemURI;
     // 3. attributes (unprefixed ones are in no namespace, as set by _addAttribute)
+    // Fast path: without declarations and prefixed attributes all URIs are already right, and
+    // unprefixed duplicates were already found by _checkDuplicateAttributes
     if (m_nNsDeclAttrs == 0 && m_nPrefixedAttrs == 0)
     {
       for (int i = 0; i < nAttrCount; i++)
@@ -688,7 +716,9 @@ public final class XmlScanner extends AbstractDtdScanner
         nPrefixed++;
       }
     }
-    // 4. duplicate expanded names
+    // 4. duplicate expanded names (Namespaces in XML 1.0, section 6.3): two different prefixes may
+    // be bound to the same URI. Only prefixed attributes can collide, as unprefixed ones are in no
+    // namespace and equal names were already rejected; URIs and local names are interned
     if (nPrefixed > 0 && nAttrCount > 1)
       for (int i = 0; i < nAttrCount; i++)
       {
@@ -783,12 +813,15 @@ public final class XmlScanner extends AbstractDtdScanner
       {
         case '"':
         case '\'':
+          // the other quote character is plain text
           aTB.append (c);
           m_nPos++;
           break;
         case '\t':
         case '\n':
         case '\r':
+          // read () turns CR LF into one line end first (section 2.11), which then becomes one
+          // space (attribute value normalisation, section 3.3.3)
           read ();
           aTB.append (' ');
           break;
@@ -800,6 +833,7 @@ public final class XmlScanner extends AbstractDtdScanner
           if (peek () == '#')
           {
             m_nPos++;
+            // appended as is: a white space character from a reference is not normalised
             aTB.appendCodePoint (scanCharRefAfterHash ());
             break;
           }
@@ -824,6 +858,7 @@ public final class XmlScanner extends AbstractDtdScanner
           break;
         }
         default:
+          // a surrogate or a character that is not allowed: checked one at a time
           aTB.appendCodePoint (readCheckedCodePoint ());
           break;
       }
@@ -838,6 +873,7 @@ public final class XmlScanner extends AbstractDtdScanner
     if (nLimit > 0 && m_nAttrCount >= nLimit)
       throw fatal ("The number of attributes exceeds the limit of " + nLimit);
     final int i = m_nAttrCount++;
+    // counted here so that _processNamespaces can skip the work for tags without them
     if (aName.hasPrefix ())
     {
       if (aName.getPrefix () == "xmlns")
@@ -862,6 +898,8 @@ public final class XmlScanner extends AbstractDtdScanner
     final int n = m_nAttrCount;
     if (n < 2)
       return;
+    // names are interned, so identity is equality. Few attributes: a quadratic loop is cheaper than
+    // a set; many attributes: a set keeps a hostile tag from costing quadratic time
     if (n <= 16)
     {
       for (int i = 1; i < n; i++)
@@ -905,6 +943,7 @@ public final class XmlScanner extends AbstractDtdScanner
 
   private void _validateAttrValue (@NonNull final DtdAttributeDecl aDecl, @NonNull final String sValue) throws SAXException
   {
+    // validity constraints of section 3.3.1: reported as errors, the parse goes on
     final String sWhat = "Attribute '" + aDecl.getName () + "' with value '" + sValue + "'";
     switch (aDecl.getType ())
     {
@@ -1014,6 +1053,7 @@ public final class XmlScanner extends AbstractDtdScanner
       }
       if (aAttrDecl.getType ().isTokenized ())
       {
+        // the second step of section 3.3.3 for non-CDATA types, in place: only shortens the value
         final int nStart = m_aAttrValStart[i];
         final int nOldLen = m_aAttrValLen[i];
         final int nNewEnd = collapseSpaces (m_aAttrValues.m_aChars, nStart, nStart + nOldLen);
@@ -1031,6 +1071,7 @@ public final class XmlScanner extends AbstractDtdScanner
     }
     if (aDecl == null)
       return;
+    // add the defaulted attributes after the specified ones
     for (final DtdAttributeDecl aAttrDecl : aDecl.getAttributes ())
     {
       if (_isAttrSpecified (aAttrDecl.getName (), nSpecified))
@@ -1050,6 +1091,7 @@ public final class XmlScanner extends AbstractDtdScanner
           _addAttribute (aAttrDecl.getName (), nStart, sValue.length (), (byte) 0);
           final int i = m_nAttrCount - 1;
           m_aAttrDecls[i] = aAttrDecl;
+          // the string exists already: no need to create it again on request
           m_aAttrValStr[i] = sValue;
           if (m_bValidating)
           {
@@ -1090,6 +1132,7 @@ public final class XmlScanner extends AbstractDtdScanner
       case CHILDREN:
       {
         final int nState = m_aElemStates[nParent];
+        // once in the error state, the content of this parent is not reported again
         if (nState != DtdContentAutomaton.ERROR)
         {
           final int nNext = aParent.getAutomaton ().next (nState, aName);
@@ -1149,6 +1192,7 @@ public final class XmlScanner extends AbstractDtdScanner
       if (bWS && !bDirect)
       {
         m_bIgnorableWS = true;
+        // the constraint is about white space occurring directly in the element, not in an entity
         if (m_nStandalone == 1 && aDecl.isExternal () && m_aFrame.m_aEntity == null)
           vc ("White space occurs in the element content of '" +
               aDecl.getName () +
@@ -1168,6 +1212,7 @@ public final class XmlScanner extends AbstractDtdScanner
     if (!m_bValidating || m_nDepth == 0)
       return;
     final DtdElementDecl aDecl = m_aElemDecls[m_nDepth - 1];
+    // EMPTY allows no content at all: not even comments, PIs or a reference to an empty entity
     if (aDecl != null && aDecl.getContentType () == EDtdContentType.EMPTY)
       error ("The element '" + aDecl.getName () + "' is declared EMPTY but contains " + sWhat + " (Element Valid)");
   }
@@ -1188,8 +1233,12 @@ public final class XmlScanner extends AbstractDtdScanner
     final XmlName aName = scanName ();
     if (aName == null)
       throw fatal ("The markup in the document following the root element must be well-formed (invalid start tag)");
+    // the root element of a document without DOCTYPE: an EntityResolver2 may still supply an
+    // external subset, which needs the root element name
     if (!m_bRootSeen && !m_bSeenDoctype)
       scanExternalSubsetWithoutDoctype (aName);
+    // the values of the previous start tag are no longer valid: drop their strings and reuse the
+    // value buffer
     for (int i = 0; i < m_nLastAttrCount; i++)
       m_aAttrValStr[i] = null;
     m_nAttrCount = 0;
@@ -1234,6 +1283,7 @@ public final class XmlScanner extends AbstractDtdScanner
         bEmpty = true;
         break;
       }
+      // an attribute needs white space before it (production [40])
       if (!bWS)
         throw fatal ("Element type '" + aName + "' must be followed by either attribute specifications, '>' or '/>'");
       final XmlName aAttrName = scanName ();
@@ -1256,9 +1306,12 @@ public final class XmlScanner extends AbstractDtdScanner
     if (m_aDtd != null)
     {
       aDecl = m_aDtd.getElement (aName);
+      // before the namespace processing: a defaulted attribute may be a namespace declaration
       if (aDecl != null && aDecl.needsAttributeProcessing () || m_bValidating)
         _processAttributesWithDtd (aName, aDecl);
       else
+        // no defaults and no tokenized types: the values stay as scanned, only the declarations
+        // are attached for the attribute types
         if (aDecl != null)
           for (int i = 0; i < m_nAttrCount; i++)
             m_aAttrDecls[i] = aDecl.getAttribute (m_aAttrNames[i]);
@@ -1277,10 +1330,12 @@ public final class XmlScanner extends AbstractDtdScanner
                    aName +
                    "' (Root Element Type)");
       }
+      // before the push, while the parent is still the top of the element stack
       if (m_aDtd != null)
         _validateChildElement (aName, aDecl);
     }
     m_bRootSeen = true;
+    // pushed before the namespace processing, which binds into the new element's scope
     _pushElement (aName, aDecl, m_nNsCount);
     if (m_bNamespaceAware)
       _processNamespaces (aName);
@@ -1296,7 +1351,9 @@ public final class XmlScanner extends AbstractDtdScanner
     final XmlName aExpected = m_aElemNames[m_nDepth - 1];
     final char [] aExp = aExpected.m_aChars;
     final int nLen = aExp.length;
-    // fast path: the name followed by '>'
+    // fast path: the name followed by '>', compared with the open element's characters, so no
+    // symbol table lookup is needed. The '>' check makes sure the name does not just start with the
+    // expected one
     if (ensure (nLen + 1))
     {
       final char [] aBuf = m_aBuf;
@@ -1323,6 +1380,7 @@ public final class XmlScanner extends AbstractDtdScanner
 
   private int _endElement () throws SAXException
   {
+    // logical and physical structures must nest (section 4.3.2)
     if (m_aElemFrames[m_nDepth - 1] != m_aFrame)
       throw fatal ("The element '" + m_aElemNames[m_nDepth - 1] + "' must start and end within the same entity");
     if (m_bValidating)
@@ -1348,12 +1406,19 @@ public final class XmlScanner extends AbstractDtdScanner
       final char [] aBuf = m_aBuf;
       final int nEnd = m_nEnd;
       final int nStart = m_nPos;
+      // line ends are normalised only in entities read from a reader: the replacement text of an
+      // internal entity was normalised when its literal was read (a CR in it comes from a character
+      // reference and stays), and its array must never be modified
       final boolean bNormEOL = m_aFrame.m_aReader != null;
       final boolean bEOF = m_aFrame.m_bEOF;
       int nPos = nStart;
+      // write index once CR LF was shortened to LF: from then on the text is compacted in place
+      // (-1: no compaction yet, the text is the unchanged buffer range)
       int nW = -1;
+      // the line position in locals for the hot loop, written back before returning or throwing
       int nLine = m_nLine;
       int nLineStart = m_nLineStart;
+      // a CR or ']' at the end of the buffer needs the next characters (LF, "]>") to be decided
       boolean bNeedMore = false;
       loop: while (true)
       {
@@ -1419,6 +1484,7 @@ public final class XmlScanner extends AbstractDtdScanner
             }
             if (nPos + 2 < nEnd && aBuf[nPos + 1] == ']' && aBuf[nPos + 2] == '>')
             {
+              // section 2.4; the position is written back for the error location
               m_nPos = nPos;
               m_nLine = nLine;
               m_nLineStart = nLineStart;
@@ -1429,6 +1495,8 @@ public final class XmlScanner extends AbstractDtdScanner
             nPos++;
             continue;
           default:
+            // the stop table also stops at every surrogate, as only a high surrogate followed by
+            // a low one is allowed; everything else that ends up here is not an XML character
             if (c >= 0xD800 && c <= 0xDBFF)
             {
               if (nPos + 1 >= nEnd)
@@ -1465,6 +1533,9 @@ public final class XmlScanner extends AbstractDtdScanner
       m_nLine = nLine;
       m_nLineStart = nLineStart;
       final int nLen = (nW >= 0 ? nW : nPos) - nStart;
+      // zero copy: the token is a range of the input buffer, valid until the next fill, i.e.
+      // until the next call of next (). Text read so far is handed out before the buffer is
+      // refilled, so one text node may come as several CHARACTERS tokens
       if (nLen > 0)
       {
         m_aTextBuf = aBuf;
@@ -1472,8 +1543,11 @@ public final class XmlScanner extends AbstractDtdScanner
         m_nTextLen = nLen;
         return true;
       }
+      // at '<' or '&'
       if (nPos < nEnd && !bNeedMore)
         return false;
+      // fill keeps the characters from m_nPos, so a pending CR or ']' is scanned again with more
+      // input; if the entity is over, the next pass sees bEOF and decides without lookahead
       if (!fill () && !bNeedMore)
         return false;
     }
@@ -1498,6 +1572,8 @@ public final class XmlScanner extends AbstractDtdScanner
       int nW = -1;
       boolean bNeedMore = false;
       boolean bAtEnd = false;
+      // the same scheme as _scanText, but '<' and '&' are plain characters here and only "]]>"
+      // ends the section
       loop: while (nPos < nEnd)
       {
         final char c = aBuf[nPos];
@@ -1598,6 +1674,7 @@ public final class XmlScanner extends AbstractDtdScanner
         m_nTextLen = nLen;
         return true;
       }
+      // the text before "]]>" was handed out first; now consume the delimiter
       if (bAtEnd)
       {
         m_nPos += 3;
@@ -1650,6 +1727,8 @@ public final class XmlScanner extends AbstractDtdScanner
     {
       _setRefText (nPredef);
       _checkText (true);
+      // START_ENTITY now, the character and END_ENTITY on the next calls (m_nPendingPredefined);
+      // the text set above stays in m_aRefChars until then
       if (m_bReportPredefined)
       {
         m_sEntityName = aName.getQName ();
@@ -1662,6 +1741,9 @@ public final class XmlScanner extends AbstractDtdScanner
     final DtdEntityDecl aEntity = m_aDtd == null ? null : m_aDtd.getGeneralEntity (sName);
     if (aEntity == null || (m_nStandalone == 1 && aEntity.isExternalDecl ()))
     {
+      // section 4.1: without external DTD parts, or with standalone="yes", an undeclared entity
+      // violates the WFC Entity Declared (fatal); otherwise the declaration might be in parts that
+      // were not read, so it is only the VC Entity Declared and the reference is skipped
       final String sMsg = "The entity '" + sName + "' was referenced, but not declared";
       if (m_aDtd == null || !m_aDtd.hasExternalParts () || m_nStandalone == 1)
         throw fatal (sMsg);
@@ -1677,6 +1759,7 @@ public final class XmlScanner extends AbstractDtdScanner
     final InputFrame aFrame;
     if (aEntity.isExternal ())
     {
+      // a validating parser must read external entities; only a non-validating one may skip them
       if (!m_bValidating && !m_aSettings.isExternalGeneralEntities ())
       {
         m_sEntityName = sName;
@@ -1693,6 +1776,7 @@ public final class XmlScanner extends AbstractDtdScanner
     else
     {
       countExpansion (aEntity, aEntity.getValue ().length);
+      // a frame without reader: the replacement text is scanned in place from the entity's array
       aFrame = createInternalFrame (aEntity, sName);
       aFrame.m_nElementDepth = m_nDepth;
       pushFrame (aFrame);
@@ -1703,6 +1787,7 @@ public final class XmlScanner extends AbstractDtdScanner
       m_sEntityName = sName;
       return START_ENTITY;
     }
+    // the caller goes on scanning in the new frame
     return 0;
   }
 
@@ -1718,6 +1803,8 @@ public final class XmlScanner extends AbstractDtdScanner
         final InputFrame aFrame = m_aFrame;
         if (aFrame.m_aEntity != null)
         {
+          // the end of an entity's replacement text: every element started in it must be closed
+          // (section 4.3.2); then continue in the entity that referenced it
           if (m_nDepth != aFrame.m_nElementDepth)
             throw fatal ("The replacement text of entity '" +
                          aFrame.m_aEntity.getName () +
@@ -1754,6 +1841,7 @@ public final class XmlScanner extends AbstractDtdScanner
             m_nPos += 4;
             scanCommentBody ();
             _checkEmptyContent ("a comment");
+            // the comment text is in the token buffer, not in the input buffer
             m_aTextBuf = m_aTok;
             m_nTextStart = 0;
             m_nTextLen = m_nTokLen;
@@ -1879,6 +1967,7 @@ public final class XmlScanner extends AbstractDtdScanner
    */
   public int next () throws IOException, SAXException
   {
+    // first the tokens already decided by the previous call, then the state of the document
     if (m_nPendingPredefined != 0)
     {
       if (m_nPendingPredefined == 1)

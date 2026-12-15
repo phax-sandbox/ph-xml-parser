@@ -177,6 +177,8 @@ public final class SymbolTable
         }
       }
     }
+    // a copy: the characters of the source buffer are overwritten by the next fill.
+    // Interned, so that the scanner can compare with literals such as "xmlns" by identity
     final char [] aChars = Arrays.copyOfRange (aBuf, nOfs, nOfs + nLen);
     final XmlName aNew = new XmlName (new String (aChars).intern (), aChars, nHash);
     aNew.m_aNext = aBuckets[nIdx];

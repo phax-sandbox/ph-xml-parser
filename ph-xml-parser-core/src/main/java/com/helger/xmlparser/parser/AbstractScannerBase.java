@@ -190,6 +190,8 @@ public abstract class AbstractScannerBase implements Locator2
   @Nullable
   private InputFrame _getLocationFrame ()
   {
+    // Locations refer to the innermost external entity: internal entities have no system ID and
+    // their line numbers would mean nothing to the user
     InputFrame aFrame = m_aFrame;
     while (aFrame != null && !aFrame.m_bExternal)
       aFrame = aFrame.m_aParent;
@@ -213,6 +215,8 @@ public abstract class AbstractScannerBase implements Locator2
     final InputFrame aFrame = _getLocationFrame ();
     if (aFrame == null)
       return -1;
+    // The current frame's state lives in the scanner fields; the frame object is only updated on
+    // push
     return aFrame == m_aFrame ? m_nLine : aFrame.m_nLine;
   }
 
@@ -351,6 +355,8 @@ public abstract class AbstractScannerBase implements Locator2
   protected final boolean fill () throws IOException, SAXException
   {
     final InputFrame aFrame = m_aFrame;
+    // An internal entity frame has no reader: its whole replacement text is already in the buffer,
+    // which is the entity's own array and must never be shifted or written
     if (aFrame.m_aReader == null || aFrame.m_bEOF)
       return false;
     final int nKeep = m_nMark >= 0 ? Math.min (m_nMark, m_nPos) : m_nPos;
@@ -366,6 +372,8 @@ public abstract class AbstractScannerBase implements Locator2
       if (m_nMark >= 0)
         m_nMark -= nKeep;
     }
+    // Still full after the shift (a long token from the mark on): grow; the frame must see the new
+    // array too
     if (m_nEnd == m_aBuf.length)
     {
       m_aBuf = Arrays.copyOf (m_aBuf, m_aBuf.length * 2);
@@ -386,6 +394,7 @@ public abstract class AbstractScannerBase implements Locator2
           m_nEnd += nRead;
           return true;
         }
+        // A reader may return 0 without being at the end: read again
       }
     }
     catch (final CharacterCodingException ex)
@@ -500,6 +509,8 @@ public abstract class AbstractScannerBase implements Locator2
     else
       if (c == '\r' && m_aFrame.m_aReader != null)
       {
+        // Line ends are normalised only where they are read from input (XML 1.0 section 2.11): a CR
+        // in replacement text came from a character reference and is kept
         if (m_nPos < m_nEnd || fill ())
           if (m_aBuf[m_nPos] == '\n')
             m_nPos++;
@@ -662,6 +673,8 @@ public abstract class AbstractScannerBase implements Locator2
   @Nullable
   protected final XmlName scanNameSlow (final boolean bNmtoken) throws IOException, SAXException
   {
+    // The mark keeps the start of the name in the buffer across fills; the caller's mark is
+    // restored afterwards
     final int nOldMark = m_nMark;
     m_nMark = m_nPos;
     try
@@ -694,6 +707,7 @@ public abstract class AbstractScannerBase implements Locator2
                            charDesc (c2) +
                            ")");
             final int nCP = Character.toCodePoint (c, c2);
+            // NameStartChar and NameChar end at #xEFFFF (productions [4] and [4a])
             if (nCP > 0xEFFFF)
               break;
             h = SymbolTable.hashStep (SymbolTable.hashStep (h, c), c2);
@@ -741,6 +755,7 @@ public abstract class AbstractScannerBase implements Locator2
       char c = aBuf[nPos];
       if (c < 0x80 && NAME_START_ASCII[c])
       {
+        // Same hash as SymbolTable.hashStep, inlined
         int h = c;
         nPos++;
         while (nPos < nEnd)
@@ -756,6 +771,7 @@ public abstract class AbstractScannerBase implements Locator2
             }
             final int nLen = nPos - nStart;
             final int nMaxLen = m_aSettings.getMaxNameLength ();
+            // Too long: the slow path reports the error
             if (nMaxLen > 0 && nLen > nMaxLen)
               break;
             m_nPos = nPos;
@@ -765,6 +781,7 @@ public abstract class AbstractScannerBase implements Locator2
         }
       }
     }
+    // A non-ASCII character or the end of the buffer: the slow path scans again from the start
     return scanNameSlow (false);
   }
 
@@ -828,10 +845,12 @@ public abstract class AbstractScannerBase implements Locator2
       {
         c = read ();
         final int nDigit = Character.digit (c, 16);
+        // Character.digit also accepts non-ASCII digits, which the grammar does not
         if (c >= 0x80 || nDigit < 0)
           break;
         bAny = true;
         nValue = nValue * 16 + nDigit;
+        // Clamp to a value that is invalid anyway, so that long digit runs cannot overflow
         if (nValue > 0x10FFFF)
           nValue = 0x110000;
       }
@@ -936,6 +955,8 @@ public abstract class AbstractScannerBase implements Locator2
     final int cQuote = read ();
     if (cQuote != '"' && cQuote != '\'')
       throw fatal ("A quoted public ID literal is expected but found " + charDesc (cQuote));
+    // White space runs become one space, leading and trailing white space is dropped (XML 1.0
+    // section 4.2.2); a tab is no PubidChar and is rejected below
     final StringBuilder aSB = new StringBuilder ();
     boolean bPendingSpace = false;
     while (true)
@@ -980,7 +1001,8 @@ public abstract class AbstractScannerBase implements Locator2
     final boolean bNormEOL = m_aFrame.m_aReader != null;
     while (true)
     {
-      // fast run
+      // fast run: stops at control characters and line ends, surrogates and #xFFFE/#xFFFF (all
+      // need a check or normalisation) and at '-'
       final char [] aBuf = m_aBuf;
       final int nEnd = m_nEnd;
       int nPos = m_nPos;
@@ -1004,6 +1026,7 @@ public abstract class AbstractScannerBase implements Locator2
           throw fatal ("Unterminated comment");
         if (m_aBuf[m_nPos + 1] == '-')
         {
+          // Production [15]: '--' may only appear as part of the end '-->'
           if (!ensure (3) || m_aBuf[m_nPos + 2] != '>')
             throw fatal ("The string '--' is not allowed in comments");
           m_nPos += 3;
@@ -1041,6 +1064,8 @@ public abstract class AbstractScannerBase implements Locator2
   {
     final XmlName aTarget = requireName ("as processing instruction target");
     final String sTarget = aTarget.getQName ();
+    // Production [17]: every case variant of "xml" is reserved; the exact "xml" is a misplaced
+    // XML declaration
     if (sTarget.length () == 3 && sTarget.equalsIgnoreCase ("xml"))
     {
       if (sTarget.equals ("xml"))
@@ -1141,6 +1166,8 @@ public abstract class AbstractScannerBase implements Locator2
   protected final void scanXmlDeclIfPresent (final boolean bTextDecl,
                                              @NonNull final InputFrame aFrame) throws IOException, SAXException
   {
+    // The white space after "<?xml" distinguishes the declaration from a PI such as
+    // "<?xml-stylesheet"
     if (!ensure (6) ||
         m_aBuf[m_nPos] != '<' ||
         m_aBuf[m_nPos + 1] != '?' ||
@@ -1212,6 +1239,7 @@ public abstract class AbstractScannerBase implements Locator2
 
   private static boolean _isValidVersion (@NonNull final String s)
   {
+    // Production [26] VersionNum: '1.' [0-9]+
     if (s.length () < 3 || !s.startsWith ("1."))
       return false;
     for (int i = 2; i < s.length (); i++)
@@ -1232,6 +1260,7 @@ public abstract class AbstractScannerBase implements Locator2
   protected final void pushFrame (@NonNull final InputFrame aFrame)
   {
     final InputFrame aOld = m_aFrame;
+    // The current frame's state is held in the scanner fields while it is active: write it back
     if (aOld != null)
     {
       aOld.m_aBuf = m_aBuf;
@@ -1248,6 +1277,7 @@ public abstract class AbstractScannerBase implements Locator2
     m_nEnd = aFrame.m_nEnd;
     m_nLine = aFrame.m_nLine;
     m_nLineStart = aFrame.m_nLineStart;
+    // Marks the entity for the recursion check (WFC: No Recursion)
     if (aFrame.m_aEntity != null)
       aFrame.m_aEntity.setInUse (true);
   }
@@ -1287,6 +1317,7 @@ public abstract class AbstractScannerBase implements Locator2
     if (aDoc != null)
     {
       final char [] aBuf = aDoc == m_aFrame ? m_aBuf : aDoc.m_aBuf;
+      // A buffer grown by a very long token is not kept, so a reused parser does not hold on to it
       if (aBuf != null && aBuf.length <= MAX_RETAINED_CHAR_BUFFER)
         m_aSpareChars = aBuf;
       m_aDocFrame = null;
@@ -1341,6 +1372,8 @@ public abstract class AbstractScannerBase implements Locator2
     final InputFrame aFrame = new InputFrame ();
     aFrame.m_aEntity = aEntity;
     aFrame.m_sReportName = sReportName;
+    // Scanned in place from the entity's own array (no copy): without a reader fill () never
+    // shifts it and read () never normalises in it, so it stays unmodified for the next expansion
     aFrame.m_aBuf = aEntity.getValue ();
     aFrame.m_nPos = 0;
     aFrame.m_nEnd = aFrame.m_aBuf.length;
@@ -1375,11 +1408,15 @@ public abstract class AbstractScannerBase implements Locator2
     final String sAbsolute = UriHelper.resolve (sSystemID, sBaseURI);
     InputSource aSrc = null;
     final EntityResolver aResolver = m_aSettings.getEntityResolver ();
+    // EntityResolver2 gets the system ID as written plus the base URI, the SAX1 resolver the
+    // absolute one
     if (aResolver instanceof final EntityResolver2 aResolver2)
       aSrc = aResolver2.resolveEntity (sName, sPublicID, sBaseURI, sSystemID);
     else
       if (aResolver != null)
         aSrc = aResolver.resolveEntity (sPublicID, sAbsolute);
+    // The access restriction applies to what the parser opens itself, not to what the resolver
+    // supplies
     if (aSrc == null)
     {
       if (!UriHelper.isAccessAllowed (sAbsolute, m_aSettings.getAccessExternalDtd ()))

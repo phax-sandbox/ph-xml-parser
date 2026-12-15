@@ -146,6 +146,7 @@ public final class UriHelper
   {
     String sIn = sPath;
     final StringBuilder aOut = new StringBuilder (sPath.length ());
+    // the branches are the steps 2A to 2E of the RFC's algorithm, in that order
     while (!sIn.isEmpty ())
     {
       if (sIn.startsWith ("../"))
@@ -244,7 +245,8 @@ public final class UriHelper
     final String sEscaped = escape (sSystemID);
     try
     {
-      // syntax check only
+      // syntax check only: java.net.URI resolves by RFC 2396, which differs from RFC 3986 (empty
+      // and query-only references, ".." above the root)
       final URI aRef = new URI (sEscaped);
       if (aRef.isAbsolute ())
         return sEscaped;
@@ -291,6 +293,7 @@ public final class UriHelper
   public static String getScheme (@NonNull final String sURI)
   {
     final int nColon = sURI.indexOf (':');
+    // no scheme, or a single letter before the colon: a Windows drive ("C:/..."), not a scheme
     if (nColon <= 1)
       return "file";
     return sURI.substring (0, nColon).toLowerCase (Locale.ROOT);

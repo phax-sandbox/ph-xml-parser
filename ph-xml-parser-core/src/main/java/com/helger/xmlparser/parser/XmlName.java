@@ -49,10 +49,12 @@ public final class XmlName
     {
       m_sPrefix = "";
       m_sLocalName = sQName;
+      // a Name without a colon is an NCName (the scanner checks Name while reading)
       m_bValidQName = true;
     }
     else
     {
+      // interned, so that prefixes and local names compare by identity (e.g. with "xmlns")
       m_sPrefix = sQName.substring (0, nColon).intern ();
       m_sLocalName = sQName.substring (nColon + 1).intern ();
       m_bValidQName = XmlChars.isQName (sQName);

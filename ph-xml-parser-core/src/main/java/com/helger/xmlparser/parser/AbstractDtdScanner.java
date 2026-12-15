@@ -134,6 +134,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   @Override
   protected void onBeforeBufferShift (final int nKeep)
   {
+    // The recorded internal subset is taken from the buffer: save the part that fill () is about to
+    // drop, the rest is appended at the closing ']'
     if (m_aIntSubset != null && m_aFrame == m_aIntSubsetFrame)
     {
       if (nKeep > m_nIntSubsetFrom)
@@ -174,11 +176,15 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
                                         final boolean bBetweenDecls,
                                         final boolean bInLiteral) throws IOException, SAXException
   {
+    // After any parameter entity reference, an undeclared general entity is only a validity error
+    // (WFC: Entity Declared)
     m_aDtd.setHasExternalParts (true);
     final String sName = aName.getQName ();
     final DtdEntityDecl aEntity = m_aDtd.getParameterEntity (sName);
     if (aEntity == null)
     {
+      // A declaration may have been in an entity that was not read, so this is fatal only with
+      // standalone="yes"; the declarations after it must not be processed (section 5.1)
       if (m_nStandalone == 1)
         throw fatal ("The parameter entity '%" + sName + ";' was referenced, but not declared");
       vc ("The parameter entity '%" + sName + ";' was referenced, but not declared");
@@ -205,6 +211,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       aFrame.m_aEntity = aEntity;
       aFrame.m_sReportName = "%" + sName;
     }
+    // The restrictions of the internal subset (WFC: PEs in Internal Subset) do not apply inside
+    // external parameter entities
     aFrame.m_bInExternalSubset = m_aFrame.m_bInExternalSubset || aEntity.isExternal ();
     aFrame.m_bBetweenDecls = bBetweenDecls;
     pushFrame (aFrame);
@@ -242,6 +250,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       final int c = peek ();
       if (c < 0)
       {
+        // The end of a parameter entity counts as white space: the replacement text is included
+        // with a leading and trailing space (XML 1.0 section 4.4.8)
         if (m_aFrame.m_aEntity != null && m_aFrame.m_aEntity.isParameter ())
         {
           _popParameterEntity ();
@@ -255,6 +265,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         if (!ensure (2))
           return bSkipped;
         final char c2 = m_aBuf[m_nPos + 1];
+        // Only '%' followed by a name is a reference; '%' and white space starts a parameter entity
+        // declaration
         if (!(c2 < 0x80 ? NAME_START_ASCII[c2] : XmlChars.isNCNameStartChar (c2) || Character.isHighSurrogate (c2)))
           return bSkipped;
         if (!_isInExternalSubset ())
@@ -288,6 +300,9 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       throw fatal ("The " + sWhat + " must end with '>'");
     if (m_aFrame != aStartFrame)
     {
+      // Crossing an entity boundary is a well-formedness error in the internal subset and for a
+      // parameter entity referenced between declarations (production [28a] DeclSep), elsewhere
+      // only a validity error
       if (!aStartFrame.m_bInExternalSubset && !m_aFrame.m_bInExternalSubset)
         throw fatal ("The " + sWhat + " is not completely contained in the same parameter entity");
       if (aStartFrame.m_bBetweenDecls || m_aFrame.m_bBetweenDecls)
@@ -390,6 +405,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     if (read () != '>')
       throw fatal ("The document type declaration must end with '>'");
 
+    // The external subset is read after the internal one, so that the internal declarations take
+    // precedence (first declaration wins)
     if (sSystemID != null && (m_bValidating || m_aSettings.isLoadExternalDtd ()))
       _scanExternalSubset (openExternal ("[dtd]", sPublicID, sSystemID, getCurrentBaseURI ()));
     else
@@ -410,6 +427,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
 
   private void _checkDtdAtEnd () throws SAXException
   {
+    // Checked only now because notations and element types may be declared after their use
     for (final String [] aRef : m_aNotationRefs)
       if (m_aDtd.getNotation (aRef[0]) == null)
         error ("The notation '" + aRef[0] + "' used in " + aRef[1] + " is not declared");
@@ -615,7 +633,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       m_nCondSectDepth++;
       return;
     }
-    // skip the ignored content, nested sections included
+    // skip the ignored content, nested sections included; parameter entity references are not
+    // recognised in it (XML 1.0 section 3.4)
     int nDepth = 1;
     while (nDepth > 0)
     {
@@ -637,6 +656,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     _requireDeclWS ("after the element type name");
     final DtdElementDecl aDecl = m_aDtd.getOrCreateElement (aName);
     final boolean bDuplicate = aDecl.isDeclared ();
+    // A duplicate is still scanned for syntax, but the first declaration stays in effect
     if (bDuplicate)
       vc ("The element type '" + aName + "' is declared more than once (Unique Element Type Declaration)");
     final boolean bExternal = _isExternalDecl ();
@@ -777,6 +797,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   {
     _requireDeclWS ("after '<!ATTLIST'");
     final XmlName aElementName = requireName ("in the attribute-list declaration");
+    // After an unread parameter entity the declaration is only checked for syntax (section 5.1)
     final DtdElementDecl aElement = m_bSkipDecls ? null : m_aDtd.getOrCreateElement (aElementName);
     final boolean bExternal = _isExternalDecl ();
     while (true)
@@ -903,6 +924,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
                                           sDefault);
         }
         else
+          // The first declaration is binding; a warning is allowed at user option (section 3.3)
           warning ("Attribute '" + aAttrName + "' of element type '" + aElementName + "' is declared more than once");
       }
     }
@@ -923,6 +945,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         break;
       case IDREFS:
       case ENTITIES:
+        // The value of a tokenized type is already normalised to single spaces
         for (final String s : sValue.split (" "))
           if (!XmlChars.isName (s))
             error (sWhat + " is not a list of names (Attribute Default Value Syntactically Correct)");
@@ -990,6 +1013,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
    */
   private int @NonNull [] _parseCharRefInArray (final char @NonNull [] aValue, final int nStart) throws SAXException
   {
+    // Character references were expanded when the entity value was scanned: one left in the
+    // replacement text was written escaped in the literal, e.g. "&#38;#60;"
     int i = nStart + 2;
     int nValue = 0;
     boolean bAny = false;
@@ -1027,6 +1052,9 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   protected final DtdEntityDecl resolveEntityInAttrValue (@NonNull final XmlName aName) throws SAXException
   {
     final DtdEntityDecl aEntity = m_aDtd == null ? null : m_aDtd.getGeneralEntity (aName.getQName ());
+    // With standalone="yes" only declarations outside the external subset and parameter entities
+    // count (WFC: Entity Declared); without external parts every declaration was read, so an
+    // undeclared entity is fatal too
     if (aEntity == null || (m_nStandalone == 1 && aEntity.isExternalDecl ()))
     {
       final String sMsg = "The entity '" + aName + "' was referenced, but not declared";
@@ -1098,6 +1126,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
           i = nSemi + 1;
           continue;
         }
+        // Section 3.3.3: white space in replacement text becomes a space, even a #xD or #xA that came
+        // from a character reference in the entity value
         if (c == '\t' || c == '\n' || c == '\r')
           aTarget.append (' ');
         else
@@ -1184,6 +1214,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         if (peek () == '#')
         {
           m_nPos++;
+          // Appended as is: a referenced white space character is not normalised (section 3.3.3)
           aTB.appendCodePoint (scanCharRefAfterHash ());
           continue;
         }
@@ -1239,6 +1270,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         throw fatal ("Unterminated entity value");
       }
       final char c = m_aBuf[m_nPos];
+      // A quote in the replacement text of a parameter entity is data (section 4.4.5)
       if (c == cQuote && m_aFrame == aLiteralFrame)
       {
         m_nPos++;
@@ -1264,6 +1296,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
           aTB.appendCodePoint (scanCharRefAfterHash ());
           continue;
         }
+        // General entity references are bypassed (section 4.4.7): kept as text and expanded on use
         final XmlName aName = scanName ();
         if (aName == null)
           throw fatal ("A name is expected after '&' in the entity value");
@@ -1331,6 +1364,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       aDecl = new DtdEntityDecl (aName.getQName (), bParameter, null, aIDs[0], aIDs[1], sBaseURI, sNotation, bExternal);
     }
     _endDecl (aStartFrame, "entity declaration");
+    // After an unread parameter entity the declaration is only checked for syntax (section 5.1)
     if (m_bSkipDecls)
       return;
     if (!bParameter && getPredefinedEntityChar (aName) >= 0)
