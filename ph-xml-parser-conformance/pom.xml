@@ -43,6 +43,10 @@
       <groupId>com.helger.xmlparser</groupId>
       <artifactId>ph-xml-parser-dom</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.helger.xmlparser</groupId>
+      <artifactId>ph-xml-parser-stax</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>junit</groupId>

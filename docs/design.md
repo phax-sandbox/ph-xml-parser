@@ -9,7 +9,7 @@ the price paid. Measured figures are from the [benchmark reports](benchmarks/).
 |---|---|
 | XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition) only | XML 1.1 is hardly used. A document labelled 1.1 (or any 1.x) is processed as 1.0, as XML 1.0 5th edition section 2.8 requires. |
 | Pure Java 21, no runtime dependencies | The parser must be usable as a drop-in JAXP implementation anywhere. jspecify and ph-annotations are `optional` (annotations only); ph-commons is used in tests only. |
-| JAXP (`SAXParserFactory`, `DocumentBuilderFactory`) as the public API | Applications switch parsers without code changes. |
+| JAXP (`SAXParserFactory`, `DocumentBuilderFactory`, `XMLInputFactory`) as the public API | Applications switch parsers without code changes. |
 | Replacing the JDK default is opt-in (`ph-xml-parser-jaxp-services`) | Adding `ph-xml-parser-core`/`ph-xml-parser-dom` to a class path must not silently change the parser that other libraries get from `SAXParserFactory.newInstance ()`. |
 | The W3C XML Conformance Test Suite is a 100 % gate | All 2,001 applicable tests pass in all four modes (fast/compact, non-validating/validating), including the canonical output comparisons. There is no accepted-failure list. |
 | Not supported: XInclude, XML 1.1 rules | `setXIncludeAware (true)` makes `newSAXParser`/`newDocumentBuilder` fail rather than silently ignoring XInclude. |
@@ -164,6 +164,23 @@ Read-only DOM for documents that are kept in memory and read selectively.
     promise identity of node objects. The compact DOM is therefore the right choice for documents that are kept and
     only partly navigated (e.g. XPath-like access to some values); for full walks the fast DOM is faster.
 
+## StAX
+
+`PhXmlXMLStreamReader` is a third loop over the pull scanner (module `ph-xml-parser-stax`); `PhXmlXMLEventReader`
+creates event objects from it through an `XMLEventAllocator`. Only reading is supported, there is no `XMLStreamWriter`.
+
+| Decision | Reason |
+|---|---|
+| The scanner tokens map directly to StAX events; text is a range of the scanner's buffer | StAX is a pull API like the scanner: no buffering of events, zero copy text as with SAX. Coalescing copies into an own buffer and keeps the token after the text as pending. |
+| Where the StAX javadoc leaves the behaviour open, the JDK's behaviour is used (determined by probing the JDK 21 implementation) | Code written against the JDK's StAX keeps working: CDATA as CHARACTERS unless `report-cdata-event` is set, element content white space as SPACE also without validation, an internal entity as one ENTITY_REFERENCE with the replacement text as text, external entities expanded also when references are not replaced, coalescing replaces entity references whatever `IS_REPLACING_ENTITY_REFERENCES` says, an empty CDATA section is an empty text event (joined to the text around it when coalescing), no version without an XML declaration (also in the `StartDocument` event), a null URI for `xmlns=""`, the DTD event text as written, the `javax.xml.stream.entities`/`notations` properties, exception messages with "ParseError at [row,col]". `StaxPropertyTest` compares random documents with the JDK's StAX reader. |
+| `IS_VALIDATING` is supported | The scanner validates anyway; validity errors go to the `XMLReporter` (type "ERROR"), without reporter the first one is thrown. The JDK rejects the property. |
+| Factory properties for limits, flavour and `accessExternalDTD` go through an internal `PhXmlXMLReader` | The same names and values as for SAX, mapped in one place. |
+| `SUPPORT_DTD=false` reads the internal subset for well-formedness only (`XmlParserSettings.setProcessDtd (false)`) | As with the JDK: the DTD event is still reported, no declaration takes effect, no external part is read. |
+| Streams and readers of the caller are never closed | The `XMLStreamReader.close ()` javadoc: "does not free the underlying input source". What the reader opens itself (system IDs, entities) is closed at the end, on an error and on `close ()`. |
+| The `XMLResolver` result may be an `InputStream`, a `Reader`, a `URL` or a `StreamSource` | The StAX javadoc allows these; other results (and `null`) fall back to the default resolution. |
+| A reader gives its scanner back at END_DOCUMENT; the next reader of the same thread and factory configuration reuses it (buffers, symbol tables, element and attribute arrays) | StAX has no way to reuse a reader, so every document gets a new one; building a scanner (64K chars plus 64 KB of bytes in the fast flavour) cost more than parsing a 5 KB document (18 µs instead of 8 µs, 215 KB allocated per parse). The pool is one softly referenced idle scanner per thread in the configuration object, which the factory drops on every property change, so a scanner always has the settings of its reader. Only at END_DOCUMENT: then no getter reads the scanner any more; after `close ()` before the end or after an error the getters of the last event still do. Woodstox and Aalto recycle their buffers and symbol tables the same way. |
+| `Location.getCharacterOffset ()` is always -1 | The scanner counts lines and columns only; counting characters would cost in the hot loop. |
+
 ## Security defaults
 
 * The JDK's limits and defaults apply (entity expansion count, entity sizes, attributes per element, element depth,
@@ -182,8 +199,8 @@ the JDK deviates from the specifications, ph-xml-parser follows the specificatio
 ## Testing strategy
 
 * **Conformance:** the W3C suite in four modes, 100 % gate (module `ph-xml-parser-conformance`, `mvn verify -Pconformance`).
-* **Differential property tests** (ph-unittest-property): random documents must give the same SAX events / DOM trees as
-  the JDK parser; damaged documents must be rejected as the JDK rejects them (minus the documented JDK deviations).
+* **Differential property tests** (ph-unittest-property): random documents must give the same SAX events / DOM trees /
+  StAX events as the JDK parser; damaged documents must be rejected as the JDK rejects them (minus the documented JDK deviations).
 * **Invariance properties:** the same events for buffer sizes down to one character, input arriving one byte at a time,
   17 encodings and both flavours. These target the buffer invariant and the entity frames, the most error-prone parts.
 * **Reference model properties:** expectations computed by the test from the specification text, independent of the

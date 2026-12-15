@@ -78,6 +78,8 @@ public final class XmlParserSettingsTest
     assertFalse (a.isReportPredefinedEntities ());
     assertFalse (a.isReportCDataBoundaries ());
     assertFalse (a.isKeepInternalSubset ());
+    assertFalse (a.isKeepDoctypeText ());
+    assertTrue (a.isProcessDtd ());
     assertTrue (a.isResolveDtdURIs ());
     assertEquals ("all", a.getAccessExternalDtd ());
     assertNull (a.getEntityResolver ());
@@ -118,6 +120,8 @@ public final class XmlParserSettingsTest
                  .setReportPredefinedEntities (true)
                  .setReportCDataBoundaries (true)
                  .setKeepInternalSubset (true)
+                 .setKeepDoctypeText (true)
+                 .setProcessDtd (false)
                  .setResolveDtdURIs (false)
                  .setAccessExternalDtd ("file,jar")
                  .setEntityResolver (aResolver)
@@ -142,6 +146,8 @@ public final class XmlParserSettingsTest
     assertTrue (a.isReportPredefinedEntities ());
     assertTrue (a.isReportCDataBoundaries ());
     assertTrue (a.isKeepInternalSubset ());
+    assertTrue (a.isKeepDoctypeText ());
+    assertFalse (a.isProcessDtd ());
     assertFalse (a.isResolveDtdURIs ());
     assertEquals ("file,jar", a.getAccessExternalDtd ());
     assertSame (aResolver, a.getEntityResolver ());

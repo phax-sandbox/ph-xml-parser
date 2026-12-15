@@ -458,6 +458,40 @@ public final class XmlScanner extends AbstractDtdScanner
   }
 
   /**
+   * @return The number of namespace bindings in scope (of all open elements, including those of the
+   *         current START_ELEMENT or END_ELEMENT token), see {@link #getNamespaceBindingPrefix(int)}.
+   *         The predeclared prefixes xml and xmlns are not included.
+   */
+  public int getNamespaceBindingCount ()
+  {
+    return m_nNsCount;
+  }
+
+  /**
+   * @param i
+   *        Index of the binding, 0-based, less than {@link #getNamespaceBindingCount()}. Bindings
+   *        of inner elements have higher indices, so a prefix is bound to the URI of its binding
+   *        with the highest index.
+   * @return The prefix of the binding, "" for the default namespace
+   */
+  @NonNull
+  public String getNamespaceBindingPrefix (final int i)
+  {
+    return m_aNsPrefixes[i];
+  }
+
+  /**
+   * @param i
+   *        Index of the binding, 0-based, less than {@link #getNamespaceBindingCount()}
+   * @return The URI of the binding, "" if the default namespace is undeclared
+   */
+  @NonNull
+  public String getNamespaceBindingURI (final int i)
+  {
+    return m_aNsURIs[i];
+  }
+
+  /**
    * Resolves a prefix with the bindings in scope.
    *
    * @param sPrefix

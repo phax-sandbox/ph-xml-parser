@@ -66,6 +66,11 @@
       </dependency>
       <dependency>
         <groupId>com.helger.xmlparser</groupId>
+        <artifactId>ph-xml-parser-stax</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.helger.xmlparser</groupId>
         <artifactId>ph-xml-parser-jaxp-services</artifactId>
         <version>${project.version}</version>
       </dependency>

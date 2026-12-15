@@ -27,12 +27,16 @@
   <artifactId>ph-xml-parser-jaxp-services</artifactId>
   <packaging>jar</packaging>
   <name>ph-xml-parser-jaxp-services</name>
-  <description>Registers the ph-xml-parser parsers as the JAXP default SAXParserFactory and DocumentBuilderFactory via ServiceLoader (opt-in)</description>
+  <description>Registers the ph-xml-parser parsers as the JAXP default SAXParserFactory, DocumentBuilderFactory and XMLInputFactory via ServiceLoader (opt-in)</description>
   
   <dependencies>
     <dependency>
       <groupId>com.helger.xmlparser</groupId>
       <artifactId>ph-xml-parser-dom</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.helger.xmlparser</groupId>
+      <artifactId>ph-xml-parser-stax</artifactId>
     </dependency>
     
     <dependency>

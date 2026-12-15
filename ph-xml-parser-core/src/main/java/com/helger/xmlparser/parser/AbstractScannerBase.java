@@ -257,6 +257,15 @@ public abstract class AbstractScannerBase implements Locator2
   }
 
   /**
+   * @return <code>true</code> if the XML declaration of the document has a standalone declaration
+   *         (StAX standaloneSet)
+   */
+  public boolean hasStandaloneDeclaration ()
+  {
+    return m_nStandalone != 0;
+  }
+
+  /**
    * Creates an exception with the current location (public ID, system ID, line and column).
    *
    * @param sMsg

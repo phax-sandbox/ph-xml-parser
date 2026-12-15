@@ -186,13 +186,13 @@ public final class Utf8Reader extends AbstractByteDecodingReader
           // the loop condition below guarantees 3 bytes for every further sequence
           final int c1 = aBBuf[nBPos + 1] & 0xff;
           final int c2 = aBBuf[nBPos + 2] & 0xff;
-          if ((c1 & 0xC0) != 0x80)
-            throw _invalid (2, 3);
-          if ((c2 & 0xC0) != 0x80)
-            throw _invalid (3, 3);
+          // both continuation bytes 80..BF in one branch; which one is wrong only matters for the message
+          if ((((c1 ^ 0x80) | (c2 ^ 0x80)) & 0xC0) != 0)
+            throw (c1 & 0xC0) != 0x80 ? _invalid (2, 3) : _invalid (3, 3);
           // E0 needs a second byte A0..BF (below that it is an overlong form of a code point below
-          // U+0800), ED needs 80..9F (above that it encodes a surrogate D800..DFFF) - RFC 3629 section 4
-          if ((c1 < 0xA0 ? d0 == 0xE0 : d0 == 0xED))
+          // U+0800), ED needs 80..9F (above that it encodes a surrogate D800..DFFF) - RFC 3629 section 4.
+          // The lead byte is tested first: it is rarely E0 or ED, while the second byte is unpredictable
+          if ((d0 == 0xE0 || d0 == 0xED) && (c1 < 0xA0 ? d0 == 0xE0 : d0 == 0xED))
             throw _invalid (2, 3);
           aCBuf[nOut++] = (char) (((d0 & 0x0F) << 12) | ((c1 & 0x3F) << 6) | (c2 & 0x3F));
           nBPos += 3;

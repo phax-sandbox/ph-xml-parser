@@ -41,6 +41,7 @@ public final class Dtd
   private String m_sPublicID;
   private String m_sSystemID;
   private String m_sInternalSubset;
+  private String m_sDoctypeText;
   private final Map <XmlName, DtdElementDecl> m_aElements = new LinkedHashMap <> ();
   private final Map <String, DtdEntityDecl> m_aGeneralEntities = new LinkedHashMap <> ();
   // No declaration order needed: parameter entities are never listed
@@ -124,6 +125,25 @@ public final class Dtd
   public void setInternalSubset (@Nullable final String s)
   {
     m_sInternalSubset = s;
+  }
+
+  /**
+   * @return The complete text of the document type declaration, from <code>&lt;!DOCTYPE</code> to
+   *         the closing <code>&gt;</code>, or <code>null</code> if it was not kept.
+   */
+  @Nullable
+  public String getDoctypeText ()
+  {
+    return m_sDoctypeText;
+  }
+
+  /**
+   * @param s
+   *        The complete text of the document type declaration. May be <code>null</code>.
+   */
+  public void setDoctypeText (@Nullable final String s)
+  {
+    m_sDoctypeText = s;
   }
 
   /**

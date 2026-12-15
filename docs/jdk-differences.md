@@ -31,6 +31,25 @@ documents; the tests exclude exactly these cases.
 | DOM `textContent` of an element with element content white space | included (DOM Level 3) | left out |
 | `Document.getInputEncoding ()` for a character stream | `null` | "UTF-16" |
 
+## StAX
+
+The StAX javadoc leaves much open; there ph-xml-parser does what the JDK's `XMLInputFactory.newDefaultFactory ()` does.
+It differs in these points:
+
+| Case | ph-xml-parser | JDK |
+|---|---|---|
+| `IS_VALIDATING` | DTD validation; validity errors go to the `XMLReporter` | `IllegalArgumentException` when set to `true` |
+| External DTD subset that cannot be read (not validating) | `XMLStreamException` (as with SAX) | goes on without it; the DTD event text gets a placeholder |
+| Reference to an undeclared entity when references are not replaced | fatal error (WFC Entity Declared) | ENTITY_REFERENCE event with text `null` |
+| `close ()` and the end of the document | the caller's `InputStream`/`Reader` stays open (`close ()` javadoc) | closed |
+| `XMLResolver` returning a `Reader`, `URL` or `StreamSource` | used | ignored (only an `InputStream` is used) |
+| Attribute names when not namespace aware | the qualified name (`p:x`) as local name, prefix "" | split at the colon |
+| `isWhiteSpace ()` on a SPACE event | `true` | `false` |
+| Attributes defaulted from the DTD (XML 1.0 section 3.3.2) | reported for every element (`isAttributeSpecified ()` is `false`) | only reported for elements in the replacement text of an entity |
+| Namespace errors of a defaulted attribute (unbound prefix, no qualified name) | fatal error (as the JDK's SAX parser) | not detected outside entity replacement text, as the attribute is not added |
+| DTD event text with `SUPPORT_DTD=false` or parameter entity references | the document type declaration as written | partly replaced |
+| `Location.getCharacterOffset ()` | always -1 | the character offset |
+
 ## Kept for compatibility (the specifications leave the choice open)
 
 - References to the predefined entities (`&lt;` etc.) are reported with `startEntity`/`endEntity` to a lexical handler,

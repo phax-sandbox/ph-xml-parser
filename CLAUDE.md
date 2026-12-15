@@ -1,6 +1,6 @@
 # ph-xml-parser - notes for Claude
 
-A JAXP compliant XML 1.0 (Fifth Edition) parser in pure Java 21 with SAX and DOM, in two flavours: FAST
+A JAXP compliant XML 1.0 (Fifth Edition) parser in pure Java 21 with SAX, DOM and StAX, in two flavours: FAST
 (throughput) and COMPACT (memory). XML 1.1 is out of scope: documents labelled 1.1 are parsed as 1.0 (as XML 1.0 5th
 edition section 2.8 requires). Zero runtime dependencies: jspecify and ph-annotations are `optional` (annotations
 only), ph-commons is used in tests only.
@@ -10,7 +10,7 @@ only), ph-commons is used in tests only.
 - `mvn install` (JDK 21; switch with `j21`). Parent POM `com.helger:parent-pom`, ph-commons BOM for test libraries.
 - W3C conformance: `mvn verify -Pconformance` (module `ph-xml-parser-conformance`, `XmlConformanceIT`, failsafe). The suite
   (xmlts20130923) lives outside the repo in `../../git-thirdparty/xmlconf` (system property `xmlparser.xmlconf.dir`); never
-  copy it in. It runs all 2001 applicable tests in four modes (fast/compact x non-validating/validating); XML 1.1 tests
+  copy it in. It runs all 2001 applicable tests in eight modes (SAX/StAX x fast/compact x non-validating/validating); XML 1.1 tests
   and tests only for editions 1-4 (584 together) are not applicable. Reports: `ph-xml-parser-conformance/target/conformance-*.txt`.
   The gate is 100 %: there is no accepted-failure list in use (`src/test/resources/accepted-failures-*.txt` would be
   read if it existed - do not add one without the user's consent).
@@ -30,6 +30,7 @@ only), ph-commons is used in tests only.
 | `ph-xml-parser-dom` | `com.helger.xmlparser.dom` | JAXP `DocumentBuilderFactory`, shared DOM algorithms |
 | | `com.helger.xmlparser.dom.fast` | fast flavour: complete, mutable W3C DOM Level 3 Core |
 | | `com.helger.xmlparser.dom.compact` | compact flavour: read-only DOM over parallel arrays (TinyTree-like), node objects created on demand and cached for identity |
+| `ph-xml-parser-stax` | `com.helger.xmlparser.stax` | StAX: `PhXmlXMLStreamReader` (loop over `XmlScanner`), `PhXmlXMLEventReader`, `PhXmlXMLEventAllocator`, `PhXmlXMLInputFactory` (+ Fast/Compact) |
 | `ph-xml-parser-jaxp-services` | - | only `META-INF/services` registrations: opt-in replacement of the JDK default parsers |
 | `ph-xml-parser-conformance` | `com.helger.xmlparser.conformance` | W3C XML test suite harness (not deployed) |
 
@@ -70,20 +71,36 @@ only), ph-commons is used in tests only.
   element objects have no attribute map field (a new view per `getAttributes ()`), so every node object stays at 24
   bytes; everything modifying throws NO_MODIFICATION_ALLOWED_ERR,
   creating nodes NOT_SUPPORTED_ERR. `newDocument ()` and `getImplementation ()` give the mutable fast DOM.
+- StAX (`PhXmlXMLStreamReader`): a loop over `XmlScanner` like SAX; the factory turns the StAX properties into
+  `XmlParserSettings` (limits, flavour and `accessExternalDTD` go through an internal `PhXmlXMLReader` so that the
+  property names are mapped exactly as for SAX) and each reader gets a copy. Non-replacing mode uses entity
+  boundaries: an internal entity becomes one ENTITY_REFERENCE and its tokens are skipped up to the matching
+  END_ENTITY; external entities are still expanded (JDK). The DTD event text is `Dtd.getDoctypeText ()`
+  (`keepDoctypeText`); `SUPPORT_DTD=false` is `processDtd=false`. Text is zero copy except when coalescing (own
+  buffer, the token after the text is kept as pending). Caller streams are wrapped so that `close`/`reset` never
+  closes them. The factory caches its `StaxReaderConfig` (dropped on every property change); the config keeps one
+  idle `XmlScanner` per thread (soft reference), which a reader takes on creation and gives back only at
+  END_DOCUMENT - after that the reader must not touch the scanner (getters check the event type or `m_bReleased`). Where StAX leaves behaviour open, match the JDK (probe it) and list deviations in
+  `docs/jdk-differences.md`.
 - Tests: unit tests per package of `ph-xml-parser-core` (`io`, `parser`, `dtd`, `sax`); a test that shows an open bug
   stays as its own method with `@Ignore ("<bug>")` until the fix. Reference model property tests (`*PropertyTest`
   in `io`, `parser`, `sax`, `dtd` other than `SaxPropertyTest`) compare with a model computed by the test from the
   specifications, never with the code under test. `SaxPropertyTest` compares with the JDK parser; its documented JDK deviations (leniencies, 4th edition name
   rules, version 1.x, DTD PIs, entity end events) are listed in `docs/jdk-differences.md` - keep both in sync.
+  `StaxPropertyTest` (module `ph-xml-parser-stax`) does the same against the JDK's StAX reader (stream and event
+  reader, both flavours, namespaces, coalescing and replacing on and off); the StAX deviations it filters (attribute
+  names without namespaces, DTD default attributes) are in the StAX table of `docs/jdk-differences.md`.
   Shared test helpers (`RandomXmlGenerator`, `SaxEventRecorder`) are in the parser's test-jar.
 - Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"
-  org.openjdk.jmh.Main SaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained
+  org.openjdk.jmh.Main SaxParseBenchmark|StaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained
   heap. Tree models (`TreeModels`): JDK, Xerces, ph-xml-parser DOMs, Saxon-HE TinyTree and phoxtrot XDM (both fed by the JDK
   SAX parser). Documents (`BenchData`, fixed seeds): 5 KB invoice, five 2 MB documents, `invoice-20mb` (UBL invoice
   with ~10,000 lines) and `nested-50mb` (deeply nested catalogue, ~1M elements, depth 15); the memory tool needs
   `-Xmx8g` for the large ones;
   `ProfileMain <doc> <parser> <seconds>` is a loop for JFR. Reports in `docs/benchmarks/`. SAX parsers compared: JDK,
   Xerces, Woodstox, Aalto, CelerXML, BFO SAX (threaded and single), MXParser (XmlPull loop) and both flavours;
+  StAX parsers compared (`StaxParseBenchmark`, a cursor loop over `XMLStreamReader` doing the work of the SAX
+  handler): JDK, Woodstox, Aalto and both flavours;
   `W3cWellFormednessMain` checks all of them against the W3C suite (accept well-formed, reject malformed). BFO SAX is
   not on Maven Central: build it from https://github.com/faceless2/sax (`javac` of `src/main`, without its
   `META-INF/services`) and `mvn install:install-file` it as `com.bfo:bfo-sax:1.0-main-20250625`.
@@ -92,6 +109,7 @@ only), ph-commons is used in tests only.
 
 - `docs/design.md`: design decisions and their reasons - update it when a decision changes or a new one is made.
 - `docs/jdk-differences.md`: JDK deviations found by the tests; `docs/benchmarks/`: dated benchmark reports.
+- `docs/conformance.md`: how to get and run the W3C suite - keep it in sync with `XmlConformanceIT`.
 
 ## Conventions
 

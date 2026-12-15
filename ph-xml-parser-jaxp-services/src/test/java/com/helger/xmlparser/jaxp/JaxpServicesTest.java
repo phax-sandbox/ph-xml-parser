@@ -23,6 +23,8 @@ import java.io.StringReader;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.SAXParserFactory;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamReader;
 
 import org.junit.Test;
 import org.w3c.dom.Document;
@@ -30,6 +32,7 @@ import org.xml.sax.InputSource;
 
 import com.helger.xmlparser.dom.PhXmlDocumentBuilderFactory;
 import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
+import com.helger.xmlparser.stax.PhXmlXMLInputFactory;
 
 /**
  * Checks that the ServiceLoader registration makes ph-xml-parser the JAXP default.
@@ -48,5 +51,12 @@ public final class JaxpServicesTest
     aDBF.setNamespaceAware (true);
     final Document aDoc = aDBF.newDocumentBuilder ().parse (new InputSource (new StringReader ("<a xmlns='urn:x'/>")));
     assertEquals ("urn:x", aDoc.getDocumentElement ().getNamespaceURI ());
+
+    final XMLInputFactory aXIF = XMLInputFactory.newInstance ();
+    assertTrue (aXIF.getClass ().getName (), aXIF instanceof PhXmlXMLInputFactory);
+    final XMLStreamReader aReader = aXIF.createXMLStreamReader (new StringReader ("<a xmlns='urn:x'/>"));
+    assertEquals (XMLStreamReader.START_ELEMENT, aReader.nextTag ());
+    assertEquals ("urn:x", aReader.getNamespaceURI ());
+    aReader.close ();
   }
 }

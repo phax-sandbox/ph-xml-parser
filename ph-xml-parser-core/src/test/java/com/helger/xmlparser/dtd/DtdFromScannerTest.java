@@ -22,6 +22,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.StringReader;
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ import java.util.List;
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXParseException;
 
 import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlName;
@@ -195,5 +197,74 @@ public final class DtdFromScannerTest
     assertEquals ("ext", aDtd.getGeneralEntity ("f").getValueAsString ());
     assertTrue (aDtd.getGeneralEntity ("f").isExternalDecl ());
     assertEquals ("http://example.org/ext.dtd", aDtd.getGeneralEntity ("f").getBaseURI ());
+  }
+
+  @Test
+  public void testDoctypeText () throws Exception
+  {
+    // the text from "<!DOCTYPE" to ">" as written, also across buffer shifts (small buffer); the
+    // internal subset is taken from it
+    final String sDoctype = "<!DOCTYPE r PUBLIC '-//X//EN'\n  \"r.dtd\" [" + INTERNAL_SUBSET + "]  >";
+    for (final int nBufSize : new int [] { 0, 16 })
+    {
+      final XmlParserSettings aSettings = new XmlParserSettings ().setLoadExternalDtd (false)
+                                                                  .setKeepDoctypeText (true)
+                                                                  .setKeepInternalSubset (true)
+                                                                  .setCharBufferSize (nBufSize);
+      final Dtd aDtd = _parse (new SymbolTable (64, 1024), aSettings, sDoctype + "<r><a/></r>");
+      assertEquals (sDoctype, aDtd.getDoctypeText ());
+      assertEquals (INTERNAL_SUBSET, aDtd.getInternalSubset ());
+    }
+    // only the text, no internal subset
+    final XmlParserSettings aSettings = new XmlParserSettings ().setKeepDoctypeText (true);
+    final Dtd aDtd = _parse (new SymbolTable (64, 1024), aSettings, "<!DOCTYPE r><r/>");
+    assertEquals ("<!DOCTYPE r>", aDtd.getDoctypeText ());
+    assertNull (aDtd.getInternalSubset ());
+    // neither kept by default
+    final Dtd aDtd2 = _parse (new SymbolTable (64, 1024), new XmlParserSettings (), "<!DOCTYPE r [<!ENTITY e 'v'>]><r/>");
+    assertNull (aDtd2.getDoctypeText ());
+    assertNull (aDtd2.getInternalSubset ());
+  }
+
+  @Test
+  public void testProcessDtdOff () throws Exception
+  {
+    // the internal subset is read, but no declaration takes effect and no external part is read
+    final XmlParserSettings aSettings = new XmlParserSettings ().setProcessDtd (false).setKeepDoctypeText (true);
+    final SymbolTable aSymbols = new SymbolTable (64, 1024);
+    final Dtd aDtd = _parse (aSymbols,
+                             aSettings,
+                             "<!DOCTYPE r SYSTEM 'does-not-exist.dtd' [<!ELEMENT r EMPTY><!ATTLIST r a CDATA 'd'>" +
+                                        "<!ENTITY e 'v'><!NOTATION n SYSTEM 'n'><!ENTITY % p SYSTEM 'missing.ent'>%p;]><r/>");
+    assertSame (aSymbols.lookup ("r"), aDtd.getName ());
+    assertEquals ("does-not-exist.dtd", aDtd.getSystemID ());
+    assertTrue (aDtd.getDoctypeText ().startsWith ("<!DOCTYPE r SYSTEM"));
+    assertTrue (aDtd.getElements ().isEmpty ());
+    assertTrue (aDtd.getGeneralEntities ().isEmpty ());
+    assertTrue (aDtd.getNotations ().isEmpty ());
+    assertFalse (aDtd.hasExternalParts ());
+
+    // no attribute default from the ignored declaration
+    final XmlScanner aScanner = new XmlScanner (aSettings, aSymbols);
+    aScanner.setInput (new InputSource (new StringReader ("<!DOCTYPE r [<!ATTLIST r a CDATA 'd'>]><r/>")));
+    assertEquals (XmlScanner.DOCTYPE, aScanner.next ());
+    assertEquals (XmlScanner.START_ELEMENT, aScanner.next ());
+    assertEquals (0, aScanner.getAttributeCount ());
+
+    // a reference to an entity declared in the ignored DTD is undeclared: a fatal error
+    final XmlScanner aScanner2 = new XmlScanner (aSettings, aSymbols);
+    aScanner2.setInput (new InputSource (new StringReader ("<!DOCTYPE r [<!ENTITY e 'v'>]><r>&e;</r>")));
+    try
+    {
+      while (aScanner2.next () != XmlScanner.END_DOCUMENT)
+      {
+        // just scan
+      }
+      fail ();
+    }
+    catch (final SAXParseException ex)
+    {
+      assertTrue (ex.getMessage (), ex.getMessage ().contains ("'e'"));
+    }
   }
 }

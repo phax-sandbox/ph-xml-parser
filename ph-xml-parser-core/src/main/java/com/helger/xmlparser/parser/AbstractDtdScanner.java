@@ -62,10 +62,11 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   // depth of open INCLUDE sections
   private int m_nCondSectDepth;
 
-  // recording of the internal subset text
-  private StringBuilder m_aIntSubset;
-  private InputFrame m_aIntSubsetFrame;
-  private int m_nIntSubsetFrom;
+  // recording of the text of the document type declaration (for the DOCTYPE text and the internal
+  // subset): taken from the buffer of the document entity, from index m_nDoctypeRecFrom on
+  private StringBuilder m_aDoctypeRec;
+  private InputFrame m_aDoctypeRecFrame;
+  private int m_nDoctypeRecFrom;
 
   // the notation names used in NOTATION attribute types, checked at the end of the DTD
   private final List <String []> m_aNotationRefs = new ArrayList <> ();
@@ -112,8 +113,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     m_aDtd = null;
     m_bSkipDecls = false;
     m_nCondSectDepth = 0;
-    m_aIntSubset = null;
-    m_aIntSubsetFrame = null;
+    m_aDoctypeRec = null;
+    m_aDoctypeRecFrame = null;
     m_aNotationRefs.clear ();
   }
 
@@ -134,13 +135,13 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   @Override
   protected void onBeforeBufferShift (final int nKeep)
   {
-    // The recorded internal subset is taken from the buffer: save the part that fill () is about to
-    // drop, the rest is appended at the closing ']'
-    if (m_aIntSubset != null && m_aFrame == m_aIntSubsetFrame)
+    // The recorded declaration is taken from the buffer: save the part that fill () is about to
+    // drop, the rest is appended at the closing '>'
+    if (m_aDoctypeRec != null && m_aFrame == m_aDoctypeRecFrame)
     {
-      if (nKeep > m_nIntSubsetFrom)
-        m_aIntSubset.append (m_aBuf, m_nIntSubsetFrom, nKeep - m_nIntSubsetFrom);
-      m_nIntSubsetFrom = 0;
+      if (nKeep > m_nDoctypeRecFrom)
+        m_aDoctypeRec.append (m_aBuf, m_nDoctypeRecFrom, nKeep - m_nDoctypeRecFrom);
+      m_nDoctypeRecFrom = 0;
     }
   }
 
@@ -198,7 +199,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     }
     else
     {
-      if (!m_bValidating && !m_aSettings.isExternalParameterEntities ())
+      if (!m_aSettings.isProcessDtd () || (!m_bValidating && !m_aSettings.isExternalParameterEntities ()))
       {
         m_bSkipDecls = true;
         return false;
@@ -353,6 +354,14 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   {
     if (m_aSettings.isDisallowDoctype ())
       throw fatal ("DOCTYPE is disallowed when the feature \"http://apache.org/xml/features/disallow-doctype-decl\" set to true");
+    final boolean bKeepSubset = m_aSettings.isKeepInternalSubset ();
+    if (bKeepSubset || m_aSettings.isKeepDoctypeText ())
+    {
+      // the caller has already consumed "<!DOCTYPE" from the buffer of the document entity
+      m_aDoctypeRec = new StringBuilder ("<!DOCTYPE");
+      m_aDoctypeRecFrame = m_aFrame;
+      m_nDoctypeRecFrom = m_nPos;
+    }
     if (!skipWS ())
       throw fatal ("White space is required after '<!DOCTYPE'");
     final XmlName aName = requireName ("as root element type in the document type declaration");
@@ -375,44 +384,63 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     if (m_aDtdListener != null)
       m_aDtdListener.startDTD (aName.getQName (), sPublicID, sSystemID);
 
+    // the internal subset within the recorded text; the indices are relative to the recording
+    int nSubsetStart = -1;
+    int nSubsetEnd = -1;
     if (peek () == '[')
     {
       m_nPos++;
-      if (m_aSettings.isKeepInternalSubset ())
-      {
-        m_aIntSubset = new StringBuilder ();
-        m_aIntSubsetFrame = m_aFrame;
-        m_nIntSubsetFrom = m_nPos;
-      }
+      if (m_aDoctypeRec != null)
+        nSubsetStart = m_aDoctypeRec.length () + m_nPos - m_nDoctypeRecFrom;
       _scanDeclarations (false);
       // at ']'
-      if (m_aIntSubset != null)
-      {
-        m_aIntSubset.append (m_aBuf, m_nIntSubsetFrom, m_nPos - m_nIntSubsetFrom);
-        m_aDtd.setInternalSubset (m_aIntSubset.toString ());
-        m_aIntSubset = null;
-        m_aIntSubsetFrame = null;
-      }
+      if (m_aDoctypeRec != null)
+        nSubsetEnd = m_aDoctypeRec.length () + m_nPos - m_nDoctypeRecFrom;
       m_nPos++;
       skipWS ();
     }
     if (read () != '>')
       throw fatal ("The document type declaration must end with '>'");
+    if (m_aDoctypeRec != null)
+    {
+      m_aDoctypeRec.append (m_aBuf, m_nDoctypeRecFrom, m_nPos - m_nDoctypeRecFrom);
+      final String sText = m_aDoctypeRec.toString ();
+      if (m_aSettings.isKeepDoctypeText ())
+        m_aDtd.setDoctypeText (sText);
+      if (bKeepSubset && nSubsetStart >= 0)
+        m_aDtd.setInternalSubset (sText.substring (nSubsetStart, nSubsetEnd));
+      m_aDoctypeRec = null;
+      m_aDoctypeRecFrame = null;
+    }
 
-    // The external subset is read after the internal one, so that the internal declarations take
-    // precedence (first declaration wins)
-    if (sSystemID != null && (m_bValidating || m_aSettings.isLoadExternalDtd ()))
-      _scanExternalSubset (openExternal ("[dtd]", sPublicID, sSystemID, getCurrentBaseURI ()));
+    if (!m_aSettings.isProcessDtd ())
+    {
+      // only checked for well-formedness: the document goes on without any declaration, and as the
+      // DTD then has no external parts, a reference to an undeclared entity is a fatal error
+      final Dtd aEmpty = new Dtd (aName);
+      aEmpty.setPublicID (sPublicID);
+      aEmpty.setSystemID (sSystemID);
+      aEmpty.setInternalSubset (m_aDtd.getInternalSubset ());
+      aEmpty.setDoctypeText (m_aDtd.getDoctypeText ());
+      m_aDtd = aEmpty;
+    }
     else
-      if (sSystemID == null)
-      {
-        final InputSource aSrc = _getExternalSubsetFromResolver (aName);
-        if (aSrc != null)
+    {
+      // The external subset is read after the internal one, so that the internal declarations take
+      // precedence (first declaration wins)
+      if (sSystemID != null && (m_bValidating || m_aSettings.isLoadExternalDtd ()))
+        _scanExternalSubset (openExternal ("[dtd]", sPublicID, sSystemID, getCurrentBaseURI ()));
+      else
+        if (sSystemID == null)
         {
-          m_aDtd.setHasExternalParts (true);
-          _scanExternalSubset (openInputSource (aSrc, getCurrentBaseURI (), false));
+          final InputSource aSrc = _getExternalSubsetFromResolver (aName);
+          if (aSrc != null)
+          {
+            m_aDtd.setHasExternalParts (true);
+            _scanExternalSubset (openInputSource (aSrc, getCurrentBaseURI (), false));
+          }
         }
-      }
+    }
     if (m_bValidating)
       _checkDtdAtEnd ();
     if (m_aDtdListener != null)

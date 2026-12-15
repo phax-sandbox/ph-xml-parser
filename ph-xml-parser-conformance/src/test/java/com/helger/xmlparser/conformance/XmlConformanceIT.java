@@ -42,6 +42,12 @@ import java.util.concurrent.TimeoutException;
 
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
+import javax.xml.stream.Location;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLReporter;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
+import javax.xml.transform.stream.StreamSource;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -59,11 +65,12 @@ import org.xml.sax.helpers.AttributesImpl;
 
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
+import com.helger.xmlparser.stax.PhXmlXMLInputFactory;
 
 /**
- * Runs the W3C XML Conformance Test Suite (xmlts20130923) against the ph-xml-parser SAX parser in both
- * flavours, non-validating and validating. XML 1.1 tests and tests for other editions than the
- * fifth are not applicable.
+ * Runs the W3C XML Conformance Test Suite (xmlts20130923) against the ph-xml-parser SAX parser and
+ * StAX stream reader in both flavours, non-validating and validating. XML 1.1 tests and tests for
+ * other editions than the fifth are not applicable.
  *
  * @author Philip Helger
  */
@@ -212,6 +219,28 @@ public final class XmlConformanceIT
     return true;
   }
 
+  /** The API the suite is run through */
+  enum EApi
+  {
+    SAX,
+    STAX
+  }
+
+  /** Counts the validity errors reported to a StAX reader (fatal errors are thrown by the reader) */
+  static final class CountingReporter implements XMLReporter
+  {
+    int m_nErrors;
+
+    public void report (final String sMessage,
+                        final String sErrorType,
+                        final Object aRelatedInformation,
+                        final Location aLocation)
+    {
+      if ("ERROR".equals (sErrorType))
+        m_nErrors++;
+    }
+  }
+
   /** Counts the validity errors and throws fatal errors */
   static final class CountingErrorHandler implements ErrorHandler
   {
@@ -275,12 +304,64 @@ public final class XmlConformanceIT
   }
 
   @NonNull
-  private static Outcome _runWithTimeout (@NonNull final TestCase aTC,
+  static Outcome runOneStax (@NonNull final TestCase aTC,
+                             @NonNull final EParserFlavour eFlavour,
+                             final boolean bValidating,
+                             final boolean bCanonical)
+  {
+    final CountingReporter aReporter = new CountingReporter ();
+    XMLStreamReader aReader = null;
+    try
+    {
+      final PhXmlXMLInputFactory aFactory = new PhXmlXMLInputFactory (eFlavour);
+      aFactory.setProperty (XMLInputFactory.IS_NAMESPACE_AWARE, Boolean.valueOf (aTC.namespace ()));
+      aFactory.setProperty (XMLInputFactory.IS_VALIDATING, Boolean.valueOf (bValidating));
+      aFactory.setProperty (XMLInputFactory.REPORTER, aReporter);
+      aReader = aFactory.createXMLStreamReader (new StreamSource (aTC.uri ().toString ()));
+      final StaxCanonicalWriter aCW = bCanonical ? new StaxCanonicalWriter (bValidating) : null;
+      // the whole document is read; a fatal error ends it with an XMLStreamException
+      while (aReader.hasNext ())
+      {
+        aReader.next ();
+        if (aCW != null)
+          aCW.write (aReader);
+      }
+      return new Outcome (aReporter.m_nErrors, null, aCW == null ? null : aCW.getResult (), null, false);
+    }
+    catch (final XMLStreamException ex)
+    {
+      final Location aLoc = ex.getLocation ();
+      final String sWhere = aLoc == null ? "" : " [" + aLoc.getLineNumber () + ":" + aLoc.getColumnNumber () + "]";
+      return new Outcome (aReporter.m_nErrors, ex.getMessage () + sWhere, null, null, false);
+    }
+    catch (final Throwable t)
+    {
+      return new Outcome (aReporter.m_nErrors, null, null, t, false);
+    }
+    finally
+    {
+      if (aReader != null)
+        try
+        {
+          aReader.close ();
+        }
+        catch (final XMLStreamException ex)
+        {
+          // already reported by the parse
+        }
+    }
+  }
+
+  @NonNull
+  private static Outcome _runWithTimeout (@NonNull final EApi eApi,
+                                          @NonNull final TestCase aTC,
                                           @NonNull final EParserFlavour eFlavour,
                                           final boolean bValidating,
                                           final boolean bCanonical) throws Exception
   {
-    final Future <Outcome> aFuture = s_aExecutor.submit ( () -> runOne (aTC, eFlavour, bValidating, bCanonical));
+    final Future <Outcome> aFuture = s_aExecutor.submit ( () -> eApi == EApi.SAX
+                                                                ? runOne (aTC, eFlavour, bValidating, bCanonical)
+                                                                : runOneStax (aTC, eFlavour, bValidating, bCanonical));
     try
     {
       return aFuture.get (20, TimeUnit.SECONDS);
@@ -317,9 +398,14 @@ public final class XmlConformanceIT
     return ret;
   }
 
-  private static void _runSuite (@NonNull final EParserFlavour eFlavour, final boolean bValidating) throws Exception
+  private static void _runSuite (@NonNull final EApi eApi,
+                                 @NonNull final EParserFlavour eFlavour,
+                                 final boolean bValidating) throws Exception
   {
-    final String sMode = eFlavour.getDisplayName () + (bValidating ? "-validating" : "-nonvalidating");
+    // the SAX modes keep their original names
+    final String sMode = (eApi == EApi.STAX ? "stax-" : "") +
+                         eFlavour.getDisplayName () +
+                         (bValidating ? "-validating" : "-nonvalidating");
     final Set <String> aAccepted = _readAccepted (bValidating ? "validating" : "nonvalidating");
     final List <String> aFailures = new ArrayList <> ();
     int nRun = 0;
@@ -335,7 +421,7 @@ public final class XmlConformanceIT
       nRun++;
       final URI aOutputURI = bValidating ? aTC.output3 () : aTC.output ();
       final boolean bCanonical = aOutputURI != null && aTC.type ().equals ("valid");
-      final Outcome aOut = _runWithTimeout (aTC, eFlavour, bValidating, bCanonical);
+      final Outcome aOut = _runWithTimeout (eApi, aTC, eFlavour, bValidating, bCanonical);
       String sProblem = null;
       if (aOut.bTimeout ())
         sProblem = "timeout";
@@ -404,24 +490,48 @@ public final class XmlConformanceIT
   @Test
   public void testFastNonValidating () throws Exception
   {
-    _runSuite (EParserFlavour.FAST, false);
+    _runSuite (EApi.SAX, EParserFlavour.FAST, false);
   }
 
   @Test
   public void testFastValidating () throws Exception
   {
-    _runSuite (EParserFlavour.FAST, true);
+    _runSuite (EApi.SAX, EParserFlavour.FAST, true);
   }
 
   @Test
   public void testCompactNonValidating () throws Exception
   {
-    _runSuite (EParserFlavour.COMPACT, false);
+    _runSuite (EApi.SAX, EParserFlavour.COMPACT, false);
   }
 
   @Test
   public void testCompactValidating () throws Exception
   {
-    _runSuite (EParserFlavour.COMPACT, true);
+    _runSuite (EApi.SAX, EParserFlavour.COMPACT, true);
+  }
+
+  @Test
+  public void testStaxFastNonValidating () throws Exception
+  {
+    _runSuite (EApi.STAX, EParserFlavour.FAST, false);
+  }
+
+  @Test
+  public void testStaxFastValidating () throws Exception
+  {
+    _runSuite (EApi.STAX, EParserFlavour.FAST, true);
+  }
+
+  @Test
+  public void testStaxCompactNonValidating () throws Exception
+  {
+    _runSuite (EApi.STAX, EParserFlavour.COMPACT, false);
+  }
+
+  @Test
+  public void testStaxCompactValidating () throws Exception
+  {
+    _runSuite (EApi.STAX, EParserFlavour.COMPACT, true);
   }
 }

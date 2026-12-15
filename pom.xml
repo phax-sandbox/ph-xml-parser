@@ -70,6 +70,7 @@
     <module>ph-xml-parser-bom</module>
     <module>ph-xml-parser-core</module>
     <module>ph-xml-parser-dom</module>
+    <module>ph-xml-parser-stax</module>
     <module>ph-xml-parser-jaxp-services</module>
     <module>ph-xml-parser-conformance</module>
   </modules>
@@ -113,6 +114,11 @@
       <dependency>
         <groupId>com.helger.xmlparser</groupId>
         <artifactId>ph-xml-parser-dom</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.helger.xmlparser</groupId>
+        <artifactId>ph-xml-parser-stax</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

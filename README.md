@@ -1,14 +1,14 @@
 # ph-xml-parser
 
-A JAXP compliant XML 1.0 parser in pure Java 21 - SAX and DOM, in a **fast** and a **compact** (memory saving)
+A JAXP compliant XML 1.0 parser in pure Java 21 - SAX, DOM and StAX, in a **fast** and a **compact** (memory saving)
 flavour, with no runtime dependencies.
 
 > **Experimental.** This project is at an early stage. APIs and module layout may change without notice.
 
 Status:
-* Passes **all 2,001 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923) in all four modes: fast
-  and compact flavour, each non-validating and validating (with DTD validity constraints), including the canonical
-  output comparisons. Not applicable: 584 tests for XML 1.1 or only for editions 1 to 4.
+* Passes **all 2,001 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923) in all eight modes: SAX
+  and StAX, each in the fast and compact flavour, non-validating and validating (with DTD validity constraints),
+  including the canonical output comparisons. Not applicable: 584 tests for XML 1.1 or only for editions 1 to 4.
 * Faster than the JDK's built-in parser, Apache Xerces, Woodstox, BFO SAX and MXParser on all benchmark documents
   (SAX: 1.35 to 2.3 times the JDK's speed; DOM with traversal: up to 2.9 times), see
   [the benchmark report](docs/benchmarks/2026-12-09-initial.md). Aalto and CelerXML are 10 to 20 % faster on data
@@ -16,6 +16,9 @@ Status:
   XML 1.0 correctly, ph-xml-parser is the fastest (see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md)).
 * Also on large documents: a deeply nested 50 MB document (1 million elements) and a 20 MB UBL invoice: SAX 2.2 to
   2.3 times the JDK's speed, DOM build in less than half the time of the JDK DOM, Saxon's TinyTree and phoxtrot, see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md).
+* StAX: 1.3 to 3 times as fast as the JDK's StAX parser and faster than Woodstox on all benchmark documents (on
+  `attributes` and CJK text only within the noise), the fastest of all on UTF-16; Aalto is 7 to 25 % faster on the
+  other large documents, about equal on a 5 KB document and on CJK text. See [the StAX report](docs/benchmarks/2026-12-15-stax.md).
 * The compact DOM needs 1.7 to 4.4 times less heap than the JDK DOM (13 bytes per node, indentation not stored as
   text) and is the smallest tree model on all benchmark documents as long as it is not fully traversed (on the 20 MB
   invoice 18 MB against 27 MB for Saxon's TinyTree and 69 MB for the JDK DOM).
@@ -28,7 +31,8 @@ Status:
 |---|---|
 | `ph-xml-parser-core` | Encoding detection and decoders, the pull scanner, DTD processing and validation, SAX2 `XMLReader`, JAXP `SAXParserFactory` |
 | `ph-xml-parser-dom` | Fast (mutable) and compact (read-only) W3C DOM Level 3 Core, JAXP `DocumentBuilderFactory` |
-| `ph-xml-parser-jaxp-services` | Only `META-INF/services` registrations: add it to make ph-xml-parser the JAXP default (`SAXParserFactory.newInstance ()`, `DocumentBuilderFactory.newInstance ()`) |
+| `ph-xml-parser-stax` | StAX `XMLStreamReader` and `XMLEventReader`, `XMLInputFactory` (reading only, no writer) |
+| `ph-xml-parser-jaxp-services` | Only `META-INF/services` registrations: add it to make ph-xml-parser the JAXP default (`SAXParserFactory.newInstance ()`, `DocumentBuilderFactory.newInstance ()`, `XMLInputFactory.newInstance ()`) |
 | `ph-xml-parser-conformance` | W3C XML test suite harness (not deployed) |
 | `ph-xml-parser-benchmark` | JMH benchmarks against the JDK parser, Xerces, Woodstox, Aalto, CelerXML, BFO SAX, MXParser, Saxon and phoxtrot, and a W3C well-formedness check of all of them (standalone, not deployed) |
 
@@ -48,11 +52,16 @@ aSPF.newSAXParser ().parse (aInputStream, aHandler);
 DocumentBuilderFactory aDBF = new PhXmlDocumentBuilderFactory (); // or new PhXmlCompactDocumentBuilderFactory ()
 aDBF.setNamespaceAware (true);
 Document aDoc = aDBF.newDocumentBuilder ().parse (aInputStream);
+
+// StAX
+XMLInputFactory aXIF = new PhXmlXMLInputFactory ();               // or new PhXmlCompactXMLInputFactory ()
+XMLStreamReader aReader = aXIF.createXMLStreamReader (aInputStream);
 ```
 
 By class name: `SAXParserFactory.newInstance ("com.helger.xmlparser.sax.PhXmlFastSAXParserFactory", null)` (also
 `PhXmlCompactSAXParserFactory`, `com.helger.xmlparser.dom.PhXmlFastDocumentBuilderFactory`,
-`PhXmlCompactDocumentBuilderFactory`). As JAXP default: add `ph-xml-parser-jaxp-services`.
+`PhXmlCompactDocumentBuilderFactory`, `com.helger.xmlparser.stax.PhXmlFastXMLInputFactory`,
+`PhXmlCompactXMLInputFactory`). As JAXP default: add `ph-xml-parser-jaxp-services`.
 
 ```xml
 <dependency>
@@ -82,6 +91,8 @@ Both read exactly the same language and report the same events.
 * Full DTD processing: internal and external subset, parameter entities, conditional sections, attribute defaults and
   normalisation, entities (internal, external, unparsed), notations. Validating mode checks all validity constraints.
 * SAX2: all standard features, `Attributes2`, `Locator2`, `EntityResolver2`, `LexicalHandler`, `DeclHandler`.
+* StAX: `XMLStreamReader` (zero copy text), `XMLEventReader`, filtered readers, all standard properties including
+  `IS_VALIDATING` (DTD validation, validity errors go to the `XMLReporter`), `XMLResolver`, `XMLEventAllocator`.
 * JAXP: `FEATURE_SECURE_PROCESSING`, `ACCESS_EXTERNAL_DTD`, the JDK entity limits (`jdk.xml.*` and the Oracle
   property names), the Apache features `disallow-doctype-decl` and `nonvalidating/load-external-dtd`, `setSchema`
   (SAX: validation while parsing through the schema's `ValidatorHandler`; DOM: the built tree is validated, without
@@ -107,6 +118,7 @@ mvn verify -Pconformance          # plus the W3C XML test suite
 
 The conformance tests expect the unpacked W3C suite (https://www.w3.org/XML/Test/xmlts20130923.tar.gz) in
 `../../git-thirdparty/xmlconf`, or set `-Dxmlparser.xmlconf.dir=...`. Reports go to `ph-xml-parser-conformance/target/`.
+[docs/conformance.md](docs/conformance.md) describes how to get the suite, run it and read the results.
 
 Property tests: `-Dph.property.tries.factor=50` for a longer run, `-Dph.property.seed=<n>` to replay a failure.
 
@@ -142,3 +154,13 @@ v0.1.0 - work in progress
   hints: nothing is loaded) as with the JDK, instead of opening the declared system ID without the
   `accessExternalDTD` check; a stream that fails during the encoding detection is closed; an `IOException` or
   `SAXException` of the entity resolver for a schema location hint reaches the caller unchanged
+* StAX support (issue #1): new module `ph-xml-parser-stax` with `XMLStreamReader`, `XMLEventReader` and
+  `XMLInputFactory` in both flavours, registered in `ph-xml-parser-jaxp-services`; behaviour that the StAX
+  specification leaves open follows the JDK. New scanner settings `keepDoctypeText` (the document type declaration
+  as written) and `processDtd` (read the internal subset for well-formedness only). The W3C suite runs through StAX
+  too (eight modes); `StaxPropertyTest` compares with the JDK's StAX reader; StAX benchmark against the JDK, Woodstox
+  and Aalto; `docs/conformance.md` explains how to get and run the W3C suite. A StAX reader that reaches
+  END_DOCUMENT leaves its scanner (buffers, symbol tables) to the next reader of the same factory and thread: a
+  5 KB document now takes 8 instead of 18 µs
+* UTF-8 decoding of 3 byte sequences (most non-Latin scripts) about 27 % faster: the overlong and surrogate check
+  tests the lead byte first instead of the unpredictable second byte

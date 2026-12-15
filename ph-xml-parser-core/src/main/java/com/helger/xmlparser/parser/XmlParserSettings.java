@@ -64,6 +64,8 @@ public final class XmlParserSettings implements Cloneable
   private boolean m_bReportCDataBoundaries = false;
   private boolean m_bReportPredefinedEntities = false;
   private boolean m_bKeepInternalSubset = false;
+  private boolean m_bKeepDoctypeText = false;
+  private boolean m_bProcessDtd = true;
   private boolean m_bResolveDtdURIs = true;
   private String m_sAccessExternalDtd = "all";
   private EntityResolver m_aEntityResolver;
@@ -391,6 +393,58 @@ public final class XmlParserSettings implements Cloneable
   public XmlParserSettings setKeepInternalSubset (final boolean b)
   {
     m_bKeepInternalSubset = b;
+    return this;
+  }
+
+  /**
+   * @return <code>true</code> if the complete text of the document type declaration (from
+   *         <code>&lt;!DOCTYPE</code> to the closing <code>&gt;</code>) is kept (StAX DTD event).
+   */
+  public boolean isKeepDoctypeText ()
+  {
+    return m_bKeepDoctypeText;
+  }
+
+  /**
+   * Defines whether the complete text of the document type declaration is kept. Default is
+   * <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to keep the text of the document type declaration
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setKeepDoctypeText (final boolean b)
+  {
+    m_bKeepDoctypeText = b;
+    return this;
+  }
+
+  /**
+   * @return <code>true</code> if the declarations of the DTD take effect (the default),
+   *         <code>false</code> if the document type declaration is only checked for
+   *         well-formedness (StAX property supportDTD = false).
+   */
+  public boolean isProcessDtd ()
+  {
+    return m_bProcessDtd;
+  }
+
+  /**
+   * Defines whether the declarations of the DTD take effect. When <code>false</code>, the internal
+   * subset is still read and checked for well-formedness, but afterwards the document has no
+   * declarations: no entities, attribute defaults or attribute types, nothing to validate against,
+   * and every reference to a general entity other than the predefined ones is undeclared. No external
+   * part of the DTD is read then, whatever the other settings say. Default is <code>true</code>.
+   *
+   * @param b
+   *        <code>false</code> to ignore the declarations of the DTD
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setProcessDtd (final boolean b)
+  {
+    m_bProcessDtd = b;
     return this;
   }
 
