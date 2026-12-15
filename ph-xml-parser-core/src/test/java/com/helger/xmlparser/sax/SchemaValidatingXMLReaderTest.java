@@ -30,11 +30,13 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.xml.XMLConstants;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 
 import org.jspecify.annotations.NonNull;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -264,5 +266,28 @@ public final class SchemaValidatingXMLReaderTest
     assertEquals (aRec.m_aErrors.toString (), 0, aRec.m_aErrors.size ());
     assertEquals ("[gif]", aNotations.toString ());
     assertTrue (aRec.m_aEvents.toString (), aRec.m_aEvents.contains ("42"));
+  }
+
+  @Test
+  @Ignore ("the reader's EntityResolver is not passed to the ValidatorHandler (setResourceResolver (null)), schema location hints are not resolved through it")
+  public void testEntityResolverResolvesSchemaLocationHints () throws Exception
+  {
+    // with a schema that takes its components from the xsi:schemaLocation hints, the hints are resolved
+    // through the reader's EntityResolver, as the JDK parser does
+    final String sXsd = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:t' xmlns='urn:t'>" +
+                        "<xs:element name='root' type='xs:int'/></xs:schema>";
+    final Schema aSchema = SchemaFactory.newInstance (XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema ();
+    final SchemaValidatingXMLReader aReader = new SchemaValidatingXMLReader (new PhXmlXMLReader (), aSchema);
+    final List <String> aResolved = new ArrayList <> ();
+    aReader.setEntityResolver ( (sPublicID, sSystemID) -> {
+      aResolved.add (sSystemID);
+      return "http://example.invalid/schema.xsd".equals (sSystemID) ? new InputSource (new StringReader (sXsd)) : null;
+    });
+    final Recorder aRec = _parse (aReader,
+                                  "<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
+                                           " xsi:schemaLocation='urn:t http://example.invalid/schema.xsd'>abc</root>");
+    assertEquals ("[http://example.invalid/schema.xsd]", aResolved.toString ());
+    // 'abc' is no xs:int
+    assertFalse (aRec.m_aErrors.toString (), aRec.m_aErrors.isEmpty ());
   }
 }

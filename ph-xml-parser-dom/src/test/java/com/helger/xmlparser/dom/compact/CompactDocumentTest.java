@@ -26,6 +26,7 @@ import static org.junit.Assert.fail;
 import java.io.StringReader;
 
 import org.jspecify.annotations.NonNull;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
@@ -34,6 +35,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.w3c.dom.Text;
+import org.w3c.dom.UserDataHandler;
 import org.xml.sax.InputSource;
 
 import com.helger.xmlparser.dom.PhXmlCompactDocumentBuilderFactory;
@@ -133,6 +135,51 @@ public final class CompactDocumentTest
     assertTrue (aCopy.isEqualNode (aCompact.getDocumentElement ()));
     ((Element) aCopy).setAttribute ("y", "2");
     assertEquals ("2", aMutable.getDocumentElement ().getAttribute ("y"));
+  }
+
+  @Test
+  @Ignore ("CompactAttr.getChildNodes has one child for an empty value, getFirstChild and hasChildNodes none")
+  public void testEmptyAttributeChildren () throws Exception
+  {
+    // like the fast DOM: an empty attribute has no text child, and all child accessors agree
+    final Attr aAttr = _parse ("<a x=''/>").getDocumentElement ().getAttributeNode ("x");
+    assertNull (aAttr.getFirstChild ());
+    assertNull (aAttr.getLastChild ());
+    assertFalse (aAttr.hasChildNodes ());
+    assertEquals (0, aAttr.getChildNodes ().getLength ());
+  }
+
+  @Test
+  @Ignore ("Compact nodes drop the UserDataHandler, so importNode never reports NODE_IMPORTED")
+  public void testImportCallsUserDataHandler () throws Exception
+  {
+    // DOM Level 3 Core, Document.importNode: the handlers of the source node are called with
+    // NODE_IMPORTED
+    final Document aCompact = _parse ("<a/>");
+    final Element aSrc = aCompact.getDocumentElement ();
+    final StringBuilder aLog = new StringBuilder ();
+    aSrc.setUserData ("k",
+                      "v",
+                      (nOperation, sKey, aData, aSrcNode, aDstNode) -> aLog.append (nOperation)
+                                                                           .append (' ')
+                                                                           .append (sKey)
+                                                                           .append (' ')
+                                                                           .append (aSrcNode == aSrc)
+                                                                           .append (' ')
+                                                                           .append (aDstNode != null));
+    final Document aMutable = aCompact.getImplementation ().createDocument (null, null, null);
+    aMutable.importNode (aSrc, true);
+    assertEquals (UserDataHandler.NODE_IMPORTED + " k true true", aLog.toString ());
+  }
+
+  @Test
+  public void testCoalescingEmptyCData () throws Exception
+  {
+    // like the JDK: with coalescing, an empty CDATA section alone gives no text node
+    final PhXmlDocumentBuilderFactory aDBF = new PhXmlCompactDocumentBuilderFactory ();
+    aDBF.setCoalescing (true);
+    final Document aDoc = aDBF.newDocumentBuilder ().parse (new InputSource (new StringReader ("<a><![CDATA[]]></a>")));
+    assertNull (aDoc.getDocumentElement ().getFirstChild ());
   }
 
   @Test

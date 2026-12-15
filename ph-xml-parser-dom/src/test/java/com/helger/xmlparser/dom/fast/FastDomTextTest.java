@@ -126,6 +126,15 @@ public final class FastDomTextTest
   }
 
   @Test
+  public void testCoalescingEmptyCData () throws Exception
+  {
+    // like the JDK: with coalescing, an empty CDATA section alone gives no text node
+    final Document aDoc = FastDomTestHelper.parse ("<a><![CDATA[]]></a>",
+                                                   new DomBuildOptions ().setNamespaceAware (true).setCoalescing (true));
+    assertNull (aDoc.getDocumentElement ().getFirstChild ());
+  }
+
+  @Test
   public void testNormalize ()
   {
     final Document aDoc = new FastDocument ();

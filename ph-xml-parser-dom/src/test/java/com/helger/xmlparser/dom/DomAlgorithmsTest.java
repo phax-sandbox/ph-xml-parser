@@ -20,11 +20,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeNotNull;
 
 import java.io.StringReader;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
@@ -135,6 +139,36 @@ public final class DomAlgorithmsTest
     final int nOrder = DomAlgorithms.compareDocumentPosition (aE1, aN);
     assertEquals (IMPL | FOLLOWING, nOrder);
     assertEquals (IMPL | PRECEDING, DomAlgorithms.compareDocumentPosition (aN, aE1));
+  }
+
+  @Test
+  @Ignore ("Disconnected roots with the same identity hash code are PRECEDING in both directions")
+  public void testCompareDocumentPositionDisconnectedSameIdentityHash ()
+  {
+    // Find two disconnected elements whose identity hash codes collide (birthday bound: a few
+    // hundred thousand objects suffice in practice)
+    final Document aDoc = new FastDocument ();
+    final Map <Integer, Element> aByHash = new HashMap <> ();
+    Element aFirst = null;
+    Element aSecond = null;
+    for (int i = 0; i < 5_000_000 && aSecond == null; i++)
+    {
+      final Element aElement = aDoc.createElement ("e");
+      final Element aOld = aByHash.putIfAbsent (Integer.valueOf (System.identityHashCode (aElement)), aElement);
+      if (aOld != null)
+      {
+        aFirst = aOld;
+        aSecond = aElement;
+      }
+    }
+    assumeNotNull (aSecond);
+    // DOM Level 3 Core: the order of disconnected nodes is implementation specific but consistent,
+    // so exactly one direction is PRECEDING
+    final int nForward = aFirst.compareDocumentPosition (aSecond);
+    final int nBackward = aSecond.compareDocumentPosition (aFirst);
+    assertEquals (DISCONNECTED | IMPL, nForward & (DISCONNECTED | IMPL));
+    assertEquals (DISCONNECTED | IMPL, nBackward & (DISCONNECTED | IMPL));
+    assertEquals (PRECEDING | FOLLOWING, (nForward | nBackward) & (PRECEDING | FOLLOWING));
   }
 
   @Test

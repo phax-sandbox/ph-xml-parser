@@ -24,6 +24,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMConfiguration;
@@ -275,6 +276,19 @@ public final class FastDomDocumentTest
     assertEquals ("http://example.org/dir/sub/", aRoot.getLastChild ().getBaseURI ());
     assertNull (aA.getLastChild ().getBaseURI ());
     assertNull (aRoot.getAttributeNode ("xml:base").getBaseURI ());
+  }
+
+  @Test
+  @Ignore ("FastUriHelper resolves xml:base by RFC 2396 (java.net.URI), not RFC 3986")
+  public void testBaseURIResolvedByRfc3986 () throws Exception
+  {
+    // RFC 3986 section 5.4.1: normal examples that RFC 2396 (java.net.URI) resolves differently
+    final FastDocument aDoc = FastDomTestHelper.parse ("<r><e xml:base=''/><e xml:base='?y'/><e xml:base='../../../g'/></r>");
+    aDoc.setDocumentURI ("http://a/b/c/d;p?q");
+    final NodeList aList = aDoc.getElementsByTagName ("e");
+    assertEquals ("http://a/b/c/d;p?q", aList.item (0).getBaseURI ());
+    assertEquals ("http://a/b/c/d;p?y", aList.item (1).getBaseURI ());
+    assertEquals ("http://a/g", aList.item (2).getBaseURI ());
   }
 
   @Test

@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.jspecify.annotations.NonNull;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -231,6 +232,45 @@ public final class XmlScannerWellFormednessTest
                                              "<?p:t x?><a/>",
                                              "<a xmlns:p='u' xmlns:q='u' p:x='1' q:x='2'/>" })
       ScannerTestHelper.tokens (aSettings, sXml);
+  }
+
+  private static void _assertAllRejected (@NonNull final String... aDocs) throws Exception
+  {
+    final List <String> aAccepted = new ArrayList <> ();
+    for (final XmlParserSettings aSettings : SETTINGS)
+      for (final String sXml : aDocs)
+        try
+        {
+          ScannerTestHelper.tokens (aSettings, sXml);
+          aAccepted.add (sXml + " (buffer size " + aSettings.getCharBufferSize () + ")");
+        }
+        catch (final SAXParseException ex)
+        {
+          // expected
+        }
+    assertTrue ("Accepted malformed documents: " + aAccepted, aAccepted.isEmpty ());
+  }
+
+  @Test
+  public void testMalformedReferenceInEntityReplacementTextInAttributeValue () throws Exception
+  {
+    // '&#38;' in an entity value puts a '&' into the replacement text; when the entity is referenced
+    // in an attribute value, the replacement text must be well-formed (section 4.3.2), so a '&' not
+    // followed by a name is a fatal error
+    _assertAllRejected ("<!DOCTYPE a [<!ENTITY e '&#38; x;'>]><a b='&e;'/>",
+                        "<!DOCTYPE a [<!ENTITY e '&#38;;'>]><a b='&e;'/>",
+                        "<!DOCTYPE a [<!ENTITY e '&#38;1x;'>]><a b='&e;'/>");
+  }
+
+  @Test
+  @Ignore ("A malformed reference in the replacement text of an entity in an attribute value is looked up as a name; with parameter entity references in the DTD it is only reported as an undeclared entity (validity error)")
+  public void testMalformedReferenceInEntityReplacementTextInAttributeValueWithPEReference () throws Exception
+  {
+    // parameter entity references only make an undeclared entity a validity error (WFC: Entity
+    // Declared), a malformed reference stays a fatal error
+    _assertAllRejected ("<!DOCTYPE a [<!ENTITY % p ''>%p;<!ENTITY e '&#38; x;'>]><a b='&e;'/>",
+                        "<!DOCTYPE a [<!ENTITY % p ''>%p;<!ENTITY e '&#38;;'>]><a b='&e;'/>",
+                        "<!DOCTYPE a [<!ENTITY % p ''>%p;<!ENTITY e '&#38;1x;'>]><a b='&e;'/>");
   }
 
   @NonNull

@@ -24,14 +24,21 @@ import static com.helger.xmlparser.io.ReaderTestHelper.readAll;
 import static com.helger.xmlparser.io.ReaderTestHelper.restStream;
 import static com.helger.xmlparser.io.ReaderTestHelper.stream;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
 import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CharsetEncoder;
+import java.nio.charset.CoderResult;
 import java.nio.charset.StandardCharsets;
 
 import org.jspecify.annotations.NonNull;
+import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -45,6 +52,54 @@ public final class CharsetDecodingReaderTest
   private static final Charset SHIFT_JIS = Charset.forName ("Shift_JIS");
   private static final Charset IBM037 = Charset.forName ("IBM037");
   private static final Charset UTF_32BE = Charset.forName ("UTF-32BE");
+
+  /**
+   * A charset whose decoder consumes all bytes without output and writes one supplementary
+   * character (U+1F600, a surrogate pair) when it is flushed, as a stateful decoder may do
+   */
+  private static final class FlushPairCharset extends Charset
+  {
+    FlushPairCharset ()
+    {
+      super ("x-flush-pair", null);
+    }
+
+    @Override
+    public boolean contains (final Charset aCS)
+    {
+      return aCS instanceof FlushPairCharset;
+    }
+
+    @Override
+    public CharsetDecoder newDecoder ()
+    {
+      return new CharsetDecoder (this, 1f, 2f)
+      {
+        @Override
+        protected CoderResult decodeLoop (final ByteBuffer aIn, final CharBuffer aOut)
+        {
+          aIn.position (aIn.limit ());
+          return CoderResult.UNDERFLOW;
+        }
+
+        @Override
+        protected CoderResult implFlush (final CharBuffer aOut)
+        {
+          // the surrogate pair is written as a whole or not at all
+          if (aOut.remaining () < 2)
+            return CoderResult.OVERFLOW;
+          aOut.put ("\uD83D\uDE00");
+          return CoderResult.UNDERFLOW;
+        }
+      };
+    }
+
+    @Override
+    public CharsetEncoder newEncoder ()
+    {
+      throw new UnsupportedOperationException ();
+    }
+  }
 
   @NonNull
   private static CharsetDecodingReader _reader (final byte @NonNull [] aBytes,
@@ -181,5 +236,26 @@ public final class CharsetDecodingReaderTest
                                                                        StandardCharsets.UTF_8);
       assertEquals (sText, readAll (aReader, 1));
     }
+  }
+
+  @Test
+  @Ignore ("read returns 0 for a request of one character when the flush of the decoder overflows before it writes anything")
+  public void testFlushOverflowWithOneCharRead () throws IOException
+  {
+    // a Reader returns at least one character or -1, never 0 for a request of one character or more
+    final CharsetDecodingReader aReader = new CharsetDecodingReader (stream (bytes ('x'), 1000),
+                                                                     new byte [16],
+                                                                     0,
+                                                                     0,
+                                                                     new FlushPairCharset ());
+    final char [] aBuf = new char [1];
+    final StringBuilder aSB = new StringBuilder ();
+    int nRead;
+    while ((nRead = aReader.read (aBuf, 0, 1)) != -1)
+    {
+      assertNotEquals ("read returned 0 after " + hex (aSB.toString ()), 0, nRead);
+      aSB.append (aBuf, 0, nRead);
+    }
+    assertEquals (hex ("\uD83D\uDE00"), hex (aSB.toString ()));
   }
 }
