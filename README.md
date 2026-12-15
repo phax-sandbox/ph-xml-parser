@@ -137,3 +137,8 @@ v0.1.0 - work in progress
   resolved by RFC 3986, `compareDocumentPosition` is consistent for disconnected roots with the same identity hash
   code, an empty attribute of the compact DOM has no child in `getChildNodes`, user data handlers of compact nodes
   are called on import
+* Tests with entity resolvers that throw or return unusable input sources (SAX, DOM, schema location hints); fixes:
+  an input source without stream and system ID from the entity resolver is an `IOException` (for schema location
+  hints: nothing is loaded) as with the JDK, instead of opening the declared system ID without the
+  `accessExternalDTD` check; a stream that fails during the encoding detection is closed; an `IOException` or
+  `SAXException` of the entity resolver for a schema location hint reaches the caller unchanged

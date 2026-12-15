@@ -201,7 +201,9 @@ final class EntityResolverResourceResolver implements LSResourceResolver
       final InputSourceLSInput aInput = new InputSourceLSInput (aSrc, sBaseURI);
       if (aInput.getPublicId () == null)
         aInput.setPublicId (sPublicID);
-      if (aInput.getSystemId () == null)
+      // an input source the resolver left empty stays empty, so that the validator loads nothing,
+      // as with the JDK parser; the hint is never opened behind the resolver's back
+      if (aInput.getSystemId () == null && (aSrc.getByteStream () != null || aSrc.getCharacterStream () != null))
         aInput.setSystemId (UriHelper.resolve (sSystemID, sBaseURI));
       return aInput;
     }

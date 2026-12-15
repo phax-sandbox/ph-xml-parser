@@ -1392,6 +1392,15 @@ public abstract class AbstractScannerBase implements Locator2
                      "' is not allowed due to the restriction set by the accessExternalDTD property");
       aSrc = new InputSource (sAbsolute);
     }
+    else
+      if (aSrc.getCharacterStream () == null && aSrc.getByteStream () == null && aSrc.getSystemId () == null)
+      {
+        // like the JDK: an input source the resolver left empty is an error, never a reason to open
+        // the declared system ID, which would bypass the accessExternalDTD check above
+        throw new IOException ("The entity resolver returned an input source with neither a stream nor a system ID for '" +
+                               sAbsolute +
+                               "'");
+      }
     if (aSrc.getPublicId () == null)
       aSrc.setPublicId (sPublicID);
     if (aSrc.getSystemId () == null)
@@ -1449,7 +1458,24 @@ public abstract class AbstractScannerBase implements Locator2
         if (bDocument)
           m_aSpareBytes = aBytes;
       }
-      final XmlEncodingDetector.Result aRes = XmlEncodingDetector.detect (aIS, aSrc.getEncoding (), aBytes);
+      final XmlEncodingDetector.Result aRes;
+      try
+      {
+        aRes = XmlEncodingDetector.detect (aIS, aSrc.getEncoding (), aBytes);
+      }
+      catch (final IOException | RuntimeException ex)
+      {
+        // there is no frame yet that would close the stream
+        try
+        {
+          aIS.close ();
+        }
+        catch (final IOException ex2)
+        {
+          ex.addSuppressed (ex2);
+        }
+        throw ex;
+      }
       if (aRes.getError () != null)
       {
         aIS.close ();
