@@ -100,6 +100,7 @@ final class SchemaValidatingXMLReader implements XMLReader
 
   public void setContentHandler (final ContentHandler aHandler)
   {
+    // kept here: the reader's content handler is the ValidatorHandler during a parse
     m_aContentHandler = aHandler;
   }
 
@@ -120,13 +121,17 @@ final class SchemaValidatingXMLReader implements XMLReader
 
   public void parse (final InputSource aInput) throws IOException, SAXException
   {
+    // a new ValidatorHandler per parse: it keeps the validation state of one document
     final ValidatorHandler aVH = m_aSchema.newValidatorHandler ();
     aVH.setContentHandler (m_aContentHandler);
     aVH.setErrorHandler (m_aErrorHandler);
     if (m_aReader.getEntityResolver () != null)
       aVH.setResourceResolver (null);
     m_aReader.setContentHandler (aVH);
+    // validity errors of the schema and parse errors go to the same handler
     m_aReader.setErrorHandler (m_aErrorHandler);
+    // XML Schema validation needs namespace URIs and local names, so the events must be namespace
+    // aware; the previous value is restored afterwards
     final boolean bOldNamespaces = m_aReader.getFeature ("http://xml.org/sax/features/namespaces");
     if (!bOldNamespaces)
       m_aReader.setFeature ("http://xml.org/sax/features/namespaces", true);

@@ -135,6 +135,8 @@ final class ScannerAttributes implements Attributes2
     return getValue (getIndex (sQName));
   }
 
+  // Attributes2 requires ArrayIndexOutOfBoundsException for a bad index, while the Attributes
+  // getters return null
   private int _checkIndex (final int nIndex)
   {
     if (!_isValid (nIndex))
@@ -142,6 +144,7 @@ final class ScannerAttributes implements Attributes2
     return nIndex;
   }
 
+  // Attributes2 requires IllegalArgumentException for an unknown name
   private int _checkName (final int nIndex)
   {
     if (nIndex < 0)

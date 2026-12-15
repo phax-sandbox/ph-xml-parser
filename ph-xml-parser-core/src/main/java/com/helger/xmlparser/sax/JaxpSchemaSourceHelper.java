@@ -52,6 +52,7 @@ public final class JaxpSchemaSourceHelper
       return new StreamSource (aFile);
     if (aValue instanceof final InputSource aIS)
     {
+      // the system ID is kept as well: it is the base for relative includes and imports
       final StreamSource ret = new StreamSource (aIS.getSystemId ());
       if (aIS.getByteStream () != null)
         ret.setInputStream (aIS.getByteStream ());

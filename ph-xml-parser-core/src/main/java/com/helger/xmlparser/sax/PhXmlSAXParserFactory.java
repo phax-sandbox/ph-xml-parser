@@ -41,6 +41,7 @@ import com.helger.xmlparser.parser.EParserFlavour;
 public class PhXmlSAXParserFactory extends SAXParserFactory
 {
   private final EParserFlavour m_eFlavour;
+  // in the order of setting, so that they are applied to each new reader in the same order
   private final Map <String, Boolean> m_aFeatures = new LinkedHashMap <> ();
   private Schema m_aSchema;
   private boolean m_bXIncludeAware;
@@ -80,6 +81,7 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
     aReader.setFeature ("http://xml.org/sax/features/namespaces", isNamespaceAware ());
     aReader.setFeature ("http://xml.org/sax/features/namespace-prefixes", !isNamespaceAware ());
     aReader.setFeature ("http://xml.org/sax/features/validation", isValidating ());
+    // explicitly set features come last, so they override the defaults derived above
     for (final Map.Entry <String, Boolean> aEntry : m_aFeatures.entrySet ())
       aReader.setFeature (aEntry.getKey (), aEntry.getValue ().booleanValue ());
     return aReader;
@@ -88,6 +90,7 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
   @Override
   public SAXParser newSAXParser () throws ParserConfigurationException
   {
+    // fail instead of silently ignoring XInclude
     if (m_bXIncludeAware)
       throw new ParserConfigurationException ("XInclude processing is not supported by ph-xml-parser");
     try
@@ -109,6 +112,7 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
       throw new NullPointerException ("Feature name");
     // check that the reader accepts it
     new PhXmlXMLReader (m_eFlavour).setFeature (sName, bValue);
+    // these two are JAXP factory settings of their own and must stay in sync with them
     if ("http://xml.org/sax/features/namespaces".equals (sName))
       setNamespaceAware (bValue);
     else

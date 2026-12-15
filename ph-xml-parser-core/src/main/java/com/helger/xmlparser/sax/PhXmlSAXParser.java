@@ -65,6 +65,8 @@ public class PhXmlSAXParser extends SAXParser
     m_bValidating = bValidating;
     m_aSchema = aSchema;
     m_bXIncludeAware = bXIncludeAware;
+    // with a JAXP Schema the application gets the wrapper, whose parse sends the events through the
+    // schema's ValidatorHandler
     m_aEffectiveReader = aSchema == null ? aReader : new SchemaValidatingXMLReader (aReader, aSchema);
   }
 
@@ -115,6 +117,7 @@ public class PhXmlSAXParser extends SAXParser
       {
         final SchemaFactory aSF = SchemaFactory.newDefaultInstance ();
         final Schema aHintSchema;
+        // without a source the schema is taken from the xsi:schemaLocation hints of the document
         if (m_aSchemaSource == null)
           aHintSchema = aSF.newSchema ();
         else

@@ -79,8 +79,11 @@ public class PhXmlXMLReader implements XMLReader
   private final XmlParserSettings m_aSettings = new XmlParserSettings ();
   private SymbolTable m_aSymbols;
   private XmlScanner m_aScanner;
+  // The scanner works on a copy of the settings, so any change requires a new scanner
   private boolean m_bSettingsChanged = true;
   private boolean m_bUseEntityResolver2 = true;
+  // Features and properties that affect the scanner are rejected during a parse: the running
+  // scanner would not see them, and they would silently take effect only for the next document
   private boolean m_bParsing;
 
   private ContentHandler m_aContentHandler;
@@ -89,6 +92,7 @@ public class PhXmlXMLReader implements XMLReader
   private ErrorHandler m_aErrorHandler;
   private LexicalHandler m_aLexicalHandler;
   private DeclHandler m_aDeclHandler;
+  // Only stored so that JAXP code setting it does not fail: this reader never loads a schema
   private String m_sAccessExternalSchema = "all";
   // JDK limit properties that are accepted for compatibility but do not apply to this parser
   private final Map <String, Integer> m_aInapplicableLimits = new HashMap <> ();
@@ -118,6 +122,7 @@ public class PhXmlXMLReader implements XMLReader
   @NonNull
   public XmlParserSettings getSettings ()
   {
+    // the caller may change the returned object, so assume that it does
     m_bSettingsChanged = true;
     return m_aSettings;
   }
@@ -138,6 +143,7 @@ public class PhXmlXMLReader implements XMLReader
       case SAX_FEATURE + "namespaces":
         return m_aSettings.isNamespaceAware ();
       case SAX_FEATURE + "namespace-prefixes":
+        // without namespace processing the xmlns attributes are always reported as ordinary attributes
         return m_aSettings.isReportNamespaceAttributes () || !m_aSettings.isNamespaceAware ();
       case SAX_FEATURE + "validation":
         return m_aSettings.isValidating ();
@@ -149,6 +155,8 @@ public class PhXmlXMLReader implements XMLReader
       case SAX_FEATURE + "string-interning":
       case SAX_FEATURE + "use-attributes2":
       case SAX_FEATURE + "use-locator2":
+        // always on: names come interned from the symbol table, the scanner is the Locator2 and the
+        // attributes are always the Attributes2 view
         return true;
       case SAX_FEATURE + "resolve-dtd-uris":
         return m_aSettings.isResolveDtdURIs ();
@@ -158,12 +166,15 @@ public class PhXmlXMLReader implements XMLReader
         return m_aSettings.isXmlnsURIs ();
       case SAX_FEATURE + "unicode-normalization-checking":
       case SAX_FEATURE + "xml-1.1":
+        // XML 1.1 is out of scope and Unicode normalisation is not checked
         return false;
       case SAX_FEATURE + "is-standalone":
+        // the standalone declaration is only known once the XML declaration has been read
         if (!m_bParsing || m_aScanner == null)
           throw new SAXNotSupportedException ("The feature 'is-standalone' is only available during a parse");
         return m_aScanner.isStandalone ();
       case XMLConstants.FEATURE_SECURE_PROCESSING:
+        // setSecureProcessing switches all limits together; the entity expansion limit stands for them
         return m_aSettings.getEntityExpansionLimit () > 0;
       case FEATURE_DISALLOW_DOCTYPE:
         return m_aSettings.isDisallowDoctype ();
@@ -217,6 +228,7 @@ public class PhXmlXMLReader implements XMLReader
       case SAX_FEATURE + "string-interning":
       case SAX_FEATURE + "use-attributes2":
       case SAX_FEATURE + "use-locator2":
+        // fixed behaviour: setting the value it already has is fine, anything else is not supported
         if (!bValue)
           throw new SAXNotSupportedException ("Feature '" + sName + "' cannot be switched off");
         break;
@@ -329,12 +341,14 @@ public class PhXmlXMLReader implements XMLReader
       case SAX_PROPERTY + "lexical-handler":
         if (aValue != null && !(aValue instanceof LexicalHandler))
           throw new SAXNotSupportedException ("The lexical handler must implement LexicalHandler");
+        // the scanner reports entity and CDATA boundaries only when there is a lexical handler
         _changed ();
         m_aLexicalHandler = (LexicalHandler) aValue;
         break;
       case SAX_PROPERTY + "declaration-handler":
         if (aValue != null && !(aValue instanceof DeclHandler))
           throw new SAXNotSupportedException ("The declaration handler must implement DeclHandler");
+        // no scanner setting depends on it: DtdForwarder reads the field at each event
         m_aDeclHandler = (DeclHandler) aValue;
         break;
       case SAX_PROPERTY + "document-xml-version":
@@ -359,12 +373,14 @@ public class PhXmlXMLReader implements XMLReader
           {
             throw new SAXNotSupportedException ("Unknown flavour '" + aValue + "'");
           }
+        // the symbol table capacity and retained size depend on the flavour
         m_aSymbols = null;
         break;
       default:
         final String sLimit = _getLimitName (sName);
         if (sLimit != null)
         {
+          // the jdk.xml.* and Oracle names of the JDK limits, so that existing configurations work
           final int n = _toInt (aValue, sName);
           _changed ();
           switch (sLimit)
@@ -405,6 +421,7 @@ public class PhXmlXMLReader implements XMLReader
   public void setEntityResolver (final EntityResolver aResolver)
   {
     m_aEntityResolver = aResolver;
+    // the resolver is part of the scanner settings (unlike the handlers, which are read per parse)
     m_bSettingsChanged = true;
   }
 
@@ -456,13 +473,19 @@ public class PhXmlXMLReader implements XMLReader
       final EParserFlavour eFlavour = m_aSettings.getFlavour ();
       if (m_aSymbols == null)
         m_aSymbols = new SymbolTable (eFlavour.getSymbolTableCapacity (), eFlavour.getSymbolTableRetained ());
+      // the symbol table is kept between parses (trimmed by the scanner to the flavour's retained
+      // size) so that recurring names need no new XmlName
       final XmlParserSettings aSettings = m_aSettings.clone ();
       EntityResolver aResolver = m_aEntityResolver;
+      // use-entity-resolver2 off: hide the EntityResolver2 interface, so the scanner calls neither
+      // getExternalSubset nor the four-argument resolveEntity
       if (aResolver instanceof final EntityResolver2 aResolver2 && !m_bUseEntityResolver2)
         aResolver = (sPublicId, sSystemId) -> aResolver2.resolveEntity (sPublicId, sSystemId);
       aSettings.setEntityResolver (aResolver);
+      // entity and CDATA boundary tokens only when there is a lexical handler to receive them
       aSettings.setReportEntityBoundaries (m_aLexicalHandler != null);
       aSettings.setReportCDataBoundaries (m_aLexicalHandler != null);
+      // predefined entities (&lt; etc.) are reported as entity boundaries, as the JDK does
       aSettings.setReportPredefinedEntities (true);
       m_aScanner = new XmlScanner (aSettings, m_aSymbols);
       m_bSettingsChanged = false;
@@ -510,6 +533,7 @@ public class PhXmlXMLReader implements XMLReader
     @Override
     public void processingInstruction (final String sTarget, final String sData) throws SAXException
     {
+      // processing instructions in the DTD go to the ContentHandler like those in the document
       if (m_aContentHandler != null)
         m_aContentHandler.processingInstruction (sTarget, sData);
     }
@@ -574,17 +598,22 @@ public class PhXmlXMLReader implements XMLReader
     m_bParsing = true;
     try
     {
+      // a do-nothing handler instead of null checks for every event in the loop
       final ContentHandler aCH = m_aContentHandler != null ? m_aContentHandler : new DefaultHandler ();
       final LexicalHandler aLH = m_aLexicalHandler;
       final boolean bNamespaces = aScanner.getSettings ().isNamespaceAware ();
       aScanner.setErrorHandler (m_aErrorHandler);
+      // DTD events are delivered by the scanner while it reads the DOCTYPE, before the DOCTYPE token;
+      // without any handler the forwarder is not needed at all
       aScanner.setDtdListener (m_aLexicalHandler != null ||
                                m_aDeclHandler != null ||
                                m_aDTDHandler != null ||
                                m_aContentHandler != null ? new DtdForwarder () : null);
       aScanner.setInput (aInput);
+      // SAX requires the locator before startDocument; the scanner itself is the Locator2
       aCH.setDocumentLocator (aScanner);
       aCH.startDocument ();
+      // one attribute view for the whole parse: it reads the current start tag of the scanner
       final ScannerAttributes aAttrs = new ScannerAttributes (aScanner, bNamespaces);
       while (true)
       {
@@ -595,6 +624,9 @@ public class PhXmlXMLReader implements XMLReader
             final XmlName aName = aScanner.getElementName ();
             if (bNamespaces)
             {
+              // SAX: startPrefixMapping before the startElement of the declaring element. The
+              // scanner binds nothing for a declaration of the predeclared xml prefix, so it is
+              // never reported as a mapping
               final int nNs = aScanner.getNamespaceDeclCount ();
               for (int i = 0; i < nNs; i++)
                 aCH.startPrefixMapping (aScanner.getNamespaceDeclPrefix (i), aScanner.getNamespaceDeclURI (i));
@@ -610,6 +642,7 @@ public class PhXmlXMLReader implements XMLReader
             if (bNamespaces)
             {
               aCH.endElement (aScanner.getElementURI (), aName.getLocalName (), aName.getQName ());
+              // SAX: endPrefixMapping after the endElement of the declaring element
               final int nNs = aScanner.getNamespaceDeclCount ();
               for (int i = 0; i < nNs; i++)
                 aCH.endPrefixMapping (aScanner.getNamespaceDeclPrefix (i));
@@ -619,6 +652,7 @@ public class PhXmlXMLReader implements XMLReader
             break;
           }
           case XmlScanner.CHARACTERS:
+            // zero copy: the range is in the scanner's buffer and valid until the next next ()
             if (aScanner.isIgnorableWhitespace ())
               aCH.ignorableWhitespace (aScanner.getTextBuffer (), aScanner.getTextStart (), aScanner.getTextLength ());
             else
@@ -651,6 +685,7 @@ public class PhXmlXMLReader implements XMLReader
             aCH.skippedEntity (aScanner.getEntityName ());
             break;
           case XmlScanner.DOCTYPE:
+            // everything of the DTD was already reported through the DtdForwarder
             break;
           case XmlScanner.END_DOCUMENT:
             aCH.endDocument ();
@@ -663,6 +698,7 @@ public class PhXmlXMLReader implements XMLReader
     finally
     {
       m_bParsing = false;
+      // also after an error: closes the open inputs and frees per document state for the next parse
       aScanner.reset ();
     }
   }
