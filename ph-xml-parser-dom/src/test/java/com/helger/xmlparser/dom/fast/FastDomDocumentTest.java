@@ -24,7 +24,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMConfiguration;
@@ -279,7 +278,6 @@ public final class FastDomDocumentTest
   }
 
   @Test
-  @Ignore ("FastUriHelper resolves xml:base by RFC 2396 (java.net.URI), not RFC 3986")
   public void testBaseURIResolvedByRfc3986 () throws Exception
   {
     // RFC 3986 section 5.4.1: normal examples that RFC 2396 (java.net.URI) resolves differently

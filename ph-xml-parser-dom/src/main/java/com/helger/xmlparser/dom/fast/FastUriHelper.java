@@ -23,6 +23,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.xmlparser.parser.UriHelper;
 
 /**
  * URI helpers for the base URI computation (xml:base).
@@ -59,6 +60,14 @@ final class FastUriHelper
   {
     if (sBase == null)
       return sRelative;
+    if (isAbsolute (sBase))
+    {
+      // RFC 3986 like the system IDs of the parser; java.net.URI resolves by RFC 2396 (empty and
+      // query-only references, ".." above the root)
+      return UriHelper.resolve (sRelative, sBase);
+    }
+    // a relative base: UriHelper would resolve against the current directory, which a DOM must
+    // not depend on, so the result stays relative
     try
     {
       return new URI (sBase).resolve (new URI (sRelative)).toString ();

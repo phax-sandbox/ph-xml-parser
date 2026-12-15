@@ -29,6 +29,7 @@ import org.w3c.dom.Text;
 import org.w3c.dom.UserDataHandler;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.xmlparser.dom.IUserDataHandlerSource;
 
 /**
  * Copies nodes of any DOM implementation into a fast DOM document (cloneNode and importNode). The
@@ -61,8 +62,9 @@ final class FastNodeCopier
 
   private static void _notify (@NonNull final Node aSrc, @NonNull final FastNode aDst, final short nOperation)
   {
-    if (nOperation != 0 && aSrc instanceof final FastNode aFastSrc)
-      FastNode.callUserDataHandlers (aFastSrc, aDst, nOperation);
+    // the source may be of the other flavour (a compact node imported into a fast document)
+    if (nOperation != 0 && aSrc instanceof final IUserDataHandlerSource aHandlerSrc)
+      aHandlerSrc.callUserDataHandlers (aDst, nOperation);
   }
 
   @NonNull

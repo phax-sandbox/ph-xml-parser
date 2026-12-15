@@ -1096,7 +1096,10 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
             continue;
           }
           final int nSemi = _indexOf (aValue, ';', i + 1);
-          if (nSemi < 0)
+          // A '&' in the replacement text came from an escaped "&#38;" in the entity value and must
+          // start a well-formed reference (section 4.3.2); checked before the lookup, as an undeclared
+          // name may only be a validity error
+          if (nSemi < 0 || !XmlChars.isName (new String (aValue, i + 1, nSemi - i - 1)))
             throw fatal ("Invalid entity reference in the replacement text of entity '" + aEntity.getName () + "'");
           final XmlName aRefName = m_aSymbols.lookup (aValue,
                                                       i + 1,

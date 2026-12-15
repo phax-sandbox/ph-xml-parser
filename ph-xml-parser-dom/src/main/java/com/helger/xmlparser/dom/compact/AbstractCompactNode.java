@@ -27,6 +27,7 @@ import org.w3c.dom.UserDataHandler;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.DomAlgorithms;
+import com.helger.xmlparser.dom.IUserDataHandlerSource;
 
 /**
  * Base class of all nodes of the compact DOM: a view of one entry of the arrays of the
@@ -37,7 +38,7 @@ import com.helger.xmlparser.dom.DomAlgorithms;
  * @author Philip Helger
  */
 @NotThreadSafe
-abstract class AbstractCompactNode implements Node
+abstract class AbstractCompactNode implements Node, IUserDataHandlerSource
 {
   protected final CompactDocument m_aDoc;
   protected final int m_nIndex;
@@ -257,12 +258,17 @@ abstract class AbstractCompactNode implements Node
   public Object setUserData (final String sKey, final Object aData, final UserDataHandler aHandler)
   {
     // kept in one map of the document, so node objects have no field for it
-    return m_aDoc.setUserData (this, sKey, aData);
+    return m_aDoc.setUserData (this, sKey, aData, aHandler);
   }
 
   public Object getUserData (final String sKey)
   {
     return m_aDoc.getUserData (this, sKey);
+  }
+
+  public void callUserDataHandlers (@Nullable final Node aDst, final short nOperation)
+  {
+    m_aDoc.callUserDataHandlers (this, aDst, nOperation);
   }
 
   @Override

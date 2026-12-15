@@ -125,8 +125,14 @@ final class SchemaValidatingXMLReader implements XMLReader
     final ValidatorHandler aVH = m_aSchema.newValidatorHandler ();
     aVH.setContentHandler (m_aContentHandler);
     aVH.setErrorHandler (m_aErrorHandler);
-    if (m_aReader.getEntityResolver () != null)
-      aVH.setResourceResolver (null);
+    // the resources the validator loads itself (e.g. the documents of xsi:schemaLocation hints) are
+    // resolved through the reader's entity resolver, as the JDK parser does
+    final EntityResolver aResolver = m_aReader.getEntityResolver ();
+    if (aResolver != null)
+    {
+      final boolean bUseResolver2 = m_aReader.getFeature ("http://xml.org/sax/features/use-entity-resolver2");
+      aVH.setResourceResolver (new EntityResolverResourceResolver (aResolver, bUseResolver2));
+    }
     m_aReader.setContentHandler (aVH);
     // validity errors of the schema and parse errors go to the same handler
     m_aReader.setErrorHandler (m_aErrorHandler);

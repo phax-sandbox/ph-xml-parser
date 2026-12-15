@@ -17,6 +17,7 @@
 package com.helger.xmlparser.dom.compact;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -39,6 +40,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.w3c.dom.ProcessingInstruction;
 import org.w3c.dom.Text;
+import org.w3c.dom.UserDataHandler;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.fast.FastDOMImplementation;
@@ -70,6 +72,19 @@ import com.helger.xmlparser.dom.fast.FastDOMImplementation;
 @NotThreadSafe
 public final class CompactDocument extends AbstractCompactNode implements Document
 {
+  // one user data entry of a node
+  private static final class UserData
+  {
+    private final Object m_aData;
+    private final UserDataHandler m_aHandler;
+
+    UserData (@Nullable final Object aData, @Nullable final UserDataHandler aHandler)
+    {
+      m_aData = aData;
+      m_aHandler = aHandler;
+    }
+  }
+
   static final byte K_ELEMENT = ELEMENT_NODE;
   static final byte K_TEXT = TEXT_NODE;
   static final byte K_CDATA = CDATA_SECTION_NODE;
@@ -122,7 +137,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   // node objects, created on demand
   private Node [] m_aNodeCache;
   private Attr [] m_aAttrCache;
-  private Map <Node, Map <String, Object>> m_aUserData;
+  private Map <Node, Map <String, UserData>> m_aUserData;
   private Map <String, Integer> m_aIDs;
 
   // document properties
@@ -586,7 +601,10 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   }
 
   @Nullable
-  Object setUserData (@NonNull final Node aNode, @NonNull final String sKey, @Nullable final Object aData)
+  Object setUserData (@NonNull final Node aNode,
+                      @NonNull final String sKey,
+                      @Nullable final Object aData,
+                      @Nullable final UserDataHandler aHandler)
   {
     if (m_aUserData == null)
     {
@@ -594,7 +612,7 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
         return null;
       m_aUserData = new IdentityHashMap <> ();
     }
-    Map <String, Object> aMap = m_aUserData.get (aNode);
+    Map <String, UserData> aMap = m_aUserData.get (aNode);
     if (aMap == null)
     {
       if (aData == null)
@@ -602,7 +620,8 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
       aMap = new HashMap <> ();
       m_aUserData.put (aNode, aMap);
     }
-    return aData == null ? aMap.remove (sKey) : aMap.put (sKey, aData);
+    final UserData aOld = aData == null ? aMap.remove (sKey) : aMap.put (sKey, new UserData (aData, aHandler));
+    return aOld == null ? null : aOld.m_aData;
   }
 
   @Nullable
@@ -610,8 +629,27 @@ public final class CompactDocument extends AbstractCompactNode implements Docume
   {
     if (m_aUserData == null)
       return null;
-    final Map <String, Object> aMap = m_aUserData.get (aNode);
-    return aMap == null ? null : aMap.get (sKey);
+    final Map <String, UserData> aMap = m_aUserData.get (aNode);
+    if (aMap == null)
+      return null;
+    final UserData aUD = aMap.get (sKey);
+    return aUD == null ? null : aUD.m_aData;
+  }
+
+  void callUserDataHandlers (@NonNull final Node aNode, @Nullable final Node aDst, final short nOperation)
+  {
+    if (m_aUserData == null)
+      return;
+    final Map <String, UserData> aMap = m_aUserData.get (aNode);
+    if (aMap == null)
+      return;
+    // Iterate over a copy: a handler may set or remove user data of the source node
+    for (final Map.Entry <String, UserData> aEntry : new ArrayList <> (aMap.entrySet ()))
+    {
+      final UserData aUD = aEntry.getValue ();
+      if (aUD.m_aHandler != null)
+        aUD.m_aHandler.handle (nOperation, aEntry.getKey (), aUD.m_aData, aNode, aDst);
+    }
   }
 
   /**

@@ -26,7 +26,6 @@ import static org.junit.Assert.fail;
 import java.io.StringReader;
 
 import org.jspecify.annotations.NonNull;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
@@ -138,7 +137,6 @@ public final class CompactDocumentTest
   }
 
   @Test
-  @Ignore ("CompactAttr.getChildNodes has one child for an empty value, getFirstChild and hasChildNodes none")
   public void testEmptyAttributeChildren () throws Exception
   {
     // like the fast DOM: an empty attribute has no text child, and all child accessors agree
@@ -150,7 +148,6 @@ public final class CompactDocumentTest
   }
 
   @Test
-  @Ignore ("Compact nodes drop the UserDataHandler, so importNode never reports NODE_IMPORTED")
   public void testImportCallsUserDataHandler () throws Exception
   {
     // DOM Level 3 Core, Document.importNode: the handlers of the source node are called with

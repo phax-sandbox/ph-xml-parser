@@ -18,7 +18,9 @@ package com.helger.xmlparser.dom;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.WeakHashMap;
 
 import javax.xml.XMLConstants;
 
@@ -46,6 +48,11 @@ import com.helger.annotation.concurrent.Immutable;
 public final class DomAlgorithms
 {
   private static final String XMLNS_NS_URI = XMLConstants.XMLNS_ATTRIBUTE_NS_URI;
+
+  // Tie-break numbers for disconnected roots with the same identity hash code; weak keys, so the
+  // roots can still be collected. Only filled on such a collision, which is rare.
+  private static final Map <Node, Long> TIE_BREAK = new WeakHashMap <> ();
+  private static long s_nNextTieBreak = 0;
 
   private DomAlgorithms ()
   {}
@@ -537,6 +544,20 @@ public final class DomAlgorithms
     return Node.DOCUMENT_POSITION_PRECEDING;
   }
 
+  private static long _getTieBreak (@NonNull final Node aRoot)
+  {
+    synchronized (TIE_BREAK)
+    {
+      Long aValue = TIE_BREAK.get (aRoot);
+      if (aValue == null)
+      {
+        aValue = Long.valueOf (s_nNextTieBreak++);
+        TIE_BREAK.put (aRoot, aValue);
+      }
+      return aValue.longValue ();
+    }
+  }
+
   /**
    * Compares the document position of two nodes as defined by DOM Level 3
    * <code>Node.compareDocumentPosition</code>. Attributes are contained in their owner element and
@@ -566,9 +587,17 @@ public final class DomAlgorithms
       // Disconnected: the order only has to be consistent, so it is derived from the roots' identity
       final int nHashThis = System.identityHashCode (aRootThis);
       final int nHashOther = System.identityHashCode (aRootOther);
+      final boolean bFollowing;
+      if (nHashThis != nHashOther)
+        bFollowing = nHashThis < nHashOther;
+      else
+      {
+        // same identity hash code: a number given out once per root keeps the order consistent
+        bFollowing = _getTieBreak (aRootThis) < _getTieBreak (aRootOther);
+      }
       return (short) (Node.DOCUMENT_POSITION_DISCONNECTED |
                       Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC |
-                      (nHashThis < nHashOther ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING));
+                      (bFollowing ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING));
     }
     // Drop the common containers from the root end; afterwards index i + 1 (= j + 1) is the deepest
     // common container, and i and j are the different children of it on the way to both nodes

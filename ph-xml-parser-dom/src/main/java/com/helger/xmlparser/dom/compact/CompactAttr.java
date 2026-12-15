@@ -93,6 +93,9 @@ final class CompactAttr extends AbstractCompactNode implements Attr
   @Override
   public NodeList getChildNodes ()
   {
+    // an empty value has no text child, like getFirstChild and hasChildNodes
+    if (m_aDoc.m_aAttrLen[m_nAttr] == 0)
+      return new CompactIndexNodeList (m_aDoc, new int [0], 0);
     return new CompactIndexNodeList (_text ());
   }
 

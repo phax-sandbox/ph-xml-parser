@@ -130,3 +130,10 @@ v0.1.0 - work in progress
   `Attributes2` view, ID/IDREF validation, declaration events, attribute defaults) and robustness against damaged
   input; fixes: system identifiers are resolved by RFC 3986 (was RFC 2396 via `java.net.URI`), no prefix mapping
   events for a declaration of the predeclared `xml` prefix
+* Inline comments in all packages; fixes for the bugs found while writing them: `CharsetDecodingReader.read` could
+  return 0 when the decoder's flush needed room for a surrogate pair, a malformed reference in the replacement text
+  of an entity used in an attribute value was only a validity error in a DTD with parameter entity references,
+  schema location hints are now resolved through the reader's `EntityResolver`, `xml:base` in the fast DOM is
+  resolved by RFC 3986, `compareDocumentPosition` is consistent for disconnected roots with the same identity hash
+  code, an empty attribute of the compact DOM has no child in `getChildNodes`, user data handlers of compact nodes
+  are called on import

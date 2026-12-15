@@ -25,7 +25,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.jspecify.annotations.NonNull;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -263,7 +262,6 @@ public final class XmlScannerWellFormednessTest
   }
 
   @Test
-  @Ignore ("A malformed reference in the replacement text of an entity in an attribute value is looked up as a name; with parameter entity references in the DTD it is only reported as an undeclared entity (validity error)")
   public void testMalformedReferenceInEntityReplacementTextInAttributeValueWithPEReference () throws Exception
   {
     // parameter entity references only make an undeclared entity a validity error (WFC: Entity

@@ -38,7 +38,6 @@ import java.nio.charset.CoderResult;
 import java.nio.charset.StandardCharsets;
 
 import org.jspecify.annotations.NonNull;
-import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -239,7 +238,6 @@ public final class CharsetDecodingReaderTest
   }
 
   @Test
-  @Ignore ("read returns 0 for a request of one character when the flush of the decoder overflows before it writes anything")
   public void testFlushOverflowWithOneCharRead () throws IOException
   {
     // a Reader returns at least one character or -1, never 0 for a request of one character or more

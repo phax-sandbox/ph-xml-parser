@@ -104,6 +104,33 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
     return 1;
   }
 
+  /**
+   * Called when the flush of the decoder overflowed without output, i.e. the output has room for one
+   * character only and the next flushed character is a surrogate pair: flushes into a separate
+   * buffer, writes the first character and keeps the low surrogate.
+   */
+  private int _flushSurrogatePair (final char @NonNull [] aCBuf, final int nOfs) throws IOException
+  {
+    final CharBuffer aPair = CharBuffer.wrap (m_aPair);
+    final CoderResult aFlush = m_aDecoder.flush (aPair);
+    if (aPair.position () == 0)
+      throw new IllegalStateException ("The decoder of " +
+                                       m_aCharset.name () +
+                                       " flushed no character with room for two");
+
+    // on overflow the rest of the flush output comes with the next call
+    if (aFlush.isUnderflow ())
+    {
+      m_bFlushed = true;
+      if (m_nBPos < m_nBEnd)
+        throw new XmlEncodingException ("Truncated byte sequence at the end of the input for encoding " +
+                                        m_aCharset.name ());
+    }
+    aCBuf[nOfs] = m_aPair[0];
+    m_bHasPendingLow = aPair.position () == 2;
+    return 1;
+  }
+
   @Override
   public int read (final char @NonNull [] aCBuf, final int nOfs, final int nLen) throws IOException
   {
@@ -136,11 +163,14 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
       if (m_bEOF)
       {
         final CoderResult aFlush = m_aDecoder.flush (aOut);
-        // the rest of the flush output comes with the next call (not flushed yet)
-        if (aFlush.isOverflow ())
-          return aOut.position () - nOfs;
-        m_bFlushed = true;
         final int nTotal = aOut.position () - nOfs;
+        if (aFlush.isOverflow ())
+        {
+          // the rest of the flush output comes with the next call (not flushed yet); overflow
+          // without output: the next flushed character is a surrogate pair and nLen is 1
+          return nTotal > 0 ? nTotal : _flushSurrogatePair (aCBuf, nOfs);
+        }
+        m_bFlushed = true;
         // bytes the decoder did not consume at the end of the input are an incomplete sequence
         if (m_nBPos < m_nBEnd)
           throw new XmlEncodingException ("Truncated byte sequence at the end of the input for encoding " +

@@ -28,7 +28,6 @@ import java.util.Map;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
@@ -142,7 +141,6 @@ public final class DomAlgorithmsTest
   }
 
   @Test
-  @Ignore ("Disconnected roots with the same identity hash code are PRECEDING in both directions")
   public void testCompareDocumentPositionDisconnectedSameIdentityHash ()
   {
     // Find two disconnected elements whose identity hash codes collide (birthday bound: a few

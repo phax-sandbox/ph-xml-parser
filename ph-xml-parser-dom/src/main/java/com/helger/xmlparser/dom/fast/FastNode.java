@@ -29,6 +29,7 @@ import org.w3c.dom.UserDataHandler;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.DomAlgorithms;
+import com.helger.xmlparser.dom.IUserDataHandlerSource;
 
 /**
  * Base class of all nodes of the fast DOM. A node has three references: its owner (the parent, the
@@ -39,7 +40,7 @@ import com.helger.xmlparser.dom.DomAlgorithms;
  * @author Philip Helger
  */
 @NotThreadSafe
-public abstract class FastNode implements Node
+public abstract class FastNode implements Node, IUserDataHandlerSource
 {
   /** m_aOwner is the parent (or the owner element of an attribute) */
   static final int F_OWNED = 0x0001;
@@ -218,6 +219,11 @@ public abstract class FastNode implements Node
       if (aUD.m_aHandler != null)
         aUD.m_aHandler.handle (nOperation, aEntry.getKey (), aUD.m_aData, aSrc, aDst);
     }
+  }
+
+  public final void callUserDataHandlers (@Nullable final Node aDst, final short nOperation)
+  {
+    callUserDataHandlers (this, aDst, nOperation);
   }
 
   public String getNodeValue ()

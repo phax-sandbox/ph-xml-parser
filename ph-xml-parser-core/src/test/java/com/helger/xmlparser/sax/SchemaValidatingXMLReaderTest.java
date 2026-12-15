@@ -36,7 +36,6 @@ import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 
 import org.jspecify.annotations.NonNull;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -269,7 +268,6 @@ public final class SchemaValidatingXMLReaderTest
   }
 
   @Test
-  @Ignore ("the reader's EntityResolver is not passed to the ValidatorHandler (setResourceResolver (null)), schema location hints are not resolved through it")
   public void testEntityResolverResolvesSchemaLocationHints () throws Exception
   {
     // with a schema that takes its components from the xsi:schemaLocation hints, the hints are resolved
