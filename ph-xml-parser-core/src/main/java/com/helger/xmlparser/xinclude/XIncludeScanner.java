@@ -170,7 +170,8 @@ public final class XIncludeScanner extends XmlScanner
   // the current include refers to the including document itself
   private boolean m_bSameDocument;
 
-  // false while the includer evaluates its xpointer on this document as an intra-document reference:
+  // false while the includer evaluates its xpointer on this document as an intra-document
+  // reference:
   // then the xpointer sees the source infoset (XInclude 4.2), and only the selected element is
   // processed. For any other document the xpointer sees the acquired infoset, which is the document
   // with its own inclusions done.
@@ -319,7 +320,7 @@ public final class XIncludeScanner extends XmlScanner
     // an element read from another external entity has that entity's base URI
     final String sEntityBase = super.getCurrentBaseURI ();
     String sBase = sEntityBase != null && !sEntityBase.equals (m_aEntityBases[nDepth - 1]) ? sEntityBase
-                                                                                            : m_aBases[nDepth - 1];
+                                                                                           : m_aBases[nDepth - 1];
     String sLang = m_aLangs[nDepth - 1];
     final int nAttrs = super.getAttributeCount ();
     for (int i = 0; i < nAttrs; i++)
@@ -710,7 +711,7 @@ public final class XIncludeScanner extends XmlScanner
           if (sMediaType.equals ("text/xml") ||
               sMediaType.equals ("application/xml") ||
               (sMediaType.startsWith ("text/") || sMediaType.startsWith ("application/")) &&
-                                                      sMediaType.endsWith ("+xml"))
+                                                       sMediaType.endsWith ("+xml"))
             m_bXmlMediaType = true;
         }
     }
@@ -728,9 +729,10 @@ public final class XIncludeScanner extends XmlScanner
   /**
    * Opens the child for the current include and the current pointer part.
    */
-  private void _openChild () throws IOException, SAXException
+  private void _openChild () throws SAXException
   {
-    final XIncludeScanner aChild = new XIncludeScanner (this, m_sLocation + "#" + (m_sXPointer == null ? "" : m_sXPointer));
+    final XIncludeScanner aChild = new XIncludeScanner (this,
+                                                        m_sLocation + "#" + (m_sXPointer == null ? "" : m_sXPointer));
     aChild.setErrorHandler (getErrorHandler ());
     try
     {
@@ -751,7 +753,7 @@ public final class XIncludeScanner extends XmlScanner
       _startPart ();
   }
 
-  private void _includeXml () throws IOException, SAXException
+  private void _includeXml () throws SAXException
   {
     if (m_sXPointer != null)
     {
@@ -776,7 +778,11 @@ public final class XIncludeScanner extends XmlScanner
     final String sKey = m_sLocation + "#" + (m_sXPointer == null ? "" : m_sXPointer);
     for (XIncludeScanner aScanner = this; aScanner != null; aScanner = aScanner.m_aIncluder)
       if (sKey.equals (aScanner.m_sChainKey))
-        throw fatal ("Inclusion loop: '" + m_sLocation + "'" + (m_sXPointer == null ? "" : " with the xpointer '" + m_sXPointer + "'") + " is already being included");
+        throw fatal ("Inclusion loop: '" +
+                     m_sLocation +
+                     "'" +
+                     (m_sXPointer == null ? "" : " with the xpointer '" + m_sXPointer + "'") +
+                     " is already being included");
     _openChild ();
   }
 
@@ -806,10 +812,13 @@ public final class XIncludeScanner extends XmlScanner
   private static boolean _isFixedByteOrder (@NonNull final Charset aCharset)
   {
     final String sName = aCharset.name ();
-    return sName.equals ("UTF-16LE") || sName.equals ("UTF-16BE") || sName.equals ("UTF-32LE") || sName.equals ("UTF-32BE");
+    return sName.equals ("UTF-16LE") ||
+           sName.equals ("UTF-16BE") ||
+           sName.equals ("UTF-32LE") ||
+           sName.equals ("UTF-32BE");
   }
 
-  private void _includeText (@Nullable final String sEncoding) throws IOException, SAXException
+  private void _includeText (@Nullable final String sEncoding) throws SAXException
   {
     final StringBuilder aSB = new StringBuilder ();
     // XInclude 4.3: U+FEFF is a byte order mark in UTF-8, UTF-16 and UTF-32, but a character in the
@@ -863,7 +872,11 @@ public final class XIncludeScanner extends XmlScanner
     {
       final int nCP = aSB.codePointAt (i);
       if (!XmlChars.isXmlChar (nCP))
-        throw fatal ("The text included from '" + m_sLocation + "' contains the character U+" + Integer.toHexString (nCP).toUpperCase (Locale.ROOT) + ", which is not allowed in XML");
+        throw fatal ("The text included from '" +
+                     m_sLocation +
+                     "' contains the character U+" +
+                     Integer.toHexString (nCP).toUpperCase (Locale.ROOT) +
+                     ", which is not allowed in XML");
       if (nCP > 0xFFFF)
         i++;
     }
@@ -895,7 +908,7 @@ public final class XIncludeScanner extends XmlScanner
   /**
    * Processes the start tag of an <code>xi:include</code> element of the own document.
    */
-  private void _startInclude (final int nDepth) throws IOException, SAXException
+  private void _startInclude (final int nDepth) throws SAXException
   {
     String sHref = null;
     String sParse = null;
@@ -952,7 +965,8 @@ public final class XIncludeScanner extends XmlScanner
     final IncludeContext aContext = new IncludeContext (nDepth,
                                                         m_aBases[nDepth - 1],
                                                         m_aLangs[nDepth - 1],
-                                                        super.getNamespaceBindingCount () - super.getNamespaceDeclCount ());
+                                                        super.getNamespaceBindingCount () -
+                                                                              super.getNamespaceDeclCount ());
     if (m_nContexts == m_aContexts.length)
       m_aContexts = Arrays.copyOf (m_aContexts, m_nContexts * 2);
     m_aContexts[m_nContexts++] = aContext;
@@ -990,9 +1004,9 @@ public final class XIncludeScanner extends XmlScanner
   }
 
   /**
-   * Handles a token of the own document between the start and the end of an
-   * <code>xi:include</code> element, outside of a used fallback: only the end and the
-   * <code>xi:fallback</code> children matter.
+   * Handles a token of the own document between the start and the end of an <code>xi:include</code>
+   * element, outside of a used fallback: only the end and the <code>xi:fallback</code> children
+   * matter.
    */
   private void _skipIncludeChild (@NonNull final IncludeContext aContext, final int nToken) throws SAXException
   {
@@ -1044,7 +1058,7 @@ public final class XIncludeScanner extends XmlScanner
    * @return <code>true</code> if the current token is the start of the selected element,
    *         <code>false</code> if an inclusion was started instead
    */
-  private boolean _selectCurrent () throws IOException, SAXException
+  private boolean _selectCurrent () throws SAXException
   {
     final int nDepth = super.getDepth ();
     m_bProcessing = true;
@@ -1069,7 +1083,7 @@ public final class XIncludeScanner extends XmlScanner
    * Ends the child: tries the next pointer part or reports a resource error if nothing was
    * identified.
    */
-  private void _endChild () throws IOException, SAXException
+  private void _endChild () throws SAXException
   {
     _closeChild ();
     if (m_aPointer != null && !m_bMatched)

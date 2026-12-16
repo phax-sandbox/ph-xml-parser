@@ -24,6 +24,7 @@ import java.io.StringReader;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.SAXParserFactory;
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamReader;
 
 import org.junit.Test;
@@ -55,7 +56,7 @@ public final class JaxpServicesTest
     final XMLInputFactory aXIF = XMLInputFactory.newInstance ();
     assertTrue (aXIF.getClass ().getName (), aXIF instanceof PhXmlXMLInputFactory);
     final XMLStreamReader aReader = aXIF.createXMLStreamReader (new StringReader ("<a xmlns='urn:x'/>"));
-    assertEquals (XMLStreamReader.START_ELEMENT, aReader.nextTag ());
+    assertEquals (XMLStreamConstants.START_ELEMENT, aReader.nextTag ());
     assertEquals ("urn:x", aReader.getNamespaceURI ());
     aReader.close ();
   }
