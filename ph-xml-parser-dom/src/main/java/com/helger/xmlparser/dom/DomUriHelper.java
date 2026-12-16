@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xmlparser.dom.fast;
+package com.helger.xmlparser.dom;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -26,17 +26,17 @@ import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.parser.UriHelper;
 
 /**
- * URI helpers for the base URI computation (xml:base).
+ * URI helpers for the base URI computation (xml:base), shared by both DOM flavours. Internal API.
  *
  * @author Philip Helger
  */
 @Immutable
-final class FastUriHelper
+public final class DomUriHelper
 {
-  private FastUriHelper ()
+  private DomUriHelper ()
   {}
 
-  static boolean isAbsolute (@NonNull final String sURI)
+  public static boolean isAbsolute (@NonNull final String sURI)
   {
     try
     {
@@ -56,7 +56,7 @@ final class FastUriHelper
    * @return The resolved URI, or the relative one if it cannot be resolved.
    */
   @NonNull
-  static String resolve (@Nullable final String sBase, @NonNull final String sRelative)
+  public static String resolve (@Nullable final String sBase, @NonNull final String sRelative)
   {
     if (sBase == null)
       return sRelative;

@@ -45,11 +45,16 @@ import com.helger.xmlparser.dtd.EDtdDefaultType;
  * <p>
  * Usage: {@link #setInput(InputSource)}, then {@link #next()} until {@link #END_DOCUMENT}. A scanner
  * can be reused for further documents after {@link #reset()}.
+ * <p>
+ * The class is not final only for the XInclude processor
+ * (<code>com.helger.xmlparser.xinclude.XIncludeScanner</code>). As long as that subclass is not
+ * loaded, the JIT sees a single implementation and calls to the accessors stay monomorphic: never
+ * subclass it for anything else.
  *
  * @author Philip Helger
  */
 @NotThreadSafe
-public final class XmlScanner extends AbstractDtdScanner
+public class XmlScanner extends AbstractDtdScanner
 {
   /** A start tag (also of an empty element, followed by {@link #END_ELEMENT}) */
   public static final int START_ELEMENT = 1;
@@ -92,6 +97,8 @@ public final class XmlScanner extends AbstractDtdScanner
   private final boolean m_bReportCData;
   private final boolean m_bReportPredefined;
   private final SymbolTable m_aUriSymbols;
+  // false if the symbol tables belong to another scanner (XInclude): they are trimmed by their owner
+  private final boolean m_bOwnsSymbols;
 
   // S_PROLOG -> S_CONTENT at the root start tag (S_CDATA while in a CDATA section) -> S_EPILOG
   // when the root element is popped -> S_END after END_DOCUMENT
@@ -158,6 +165,23 @@ public final class XmlScanner extends AbstractDtdScanner
   private Map <String, int []> m_aIDRefs;
   private boolean m_bRootSeen;
 
+  private XmlScanner (@NonNull final XmlParserSettings aSettings,
+                      @NonNull final SymbolTable aSymbols,
+                      @NonNull final SymbolTable aUriSymbols,
+                      final boolean bOwnsSymbols)
+  {
+    super (aSettings, aSymbols);
+    m_bNamespaceAware = aSettings.isNamespaceAware ();
+    // without namespace processing, xmlns attributes are ordinary attributes
+    m_bReportNsAttrs = aSettings.isReportNamespaceAttributes () || !m_bNamespaceAware;
+    m_bXmlnsURIs = aSettings.isXmlnsURIs ();
+    m_bReportEntities = aSettings.isReportEntityBoundaries ();
+    m_bReportCData = aSettings.isReportCDataBoundaries ();
+    m_bReportPredefined = m_bReportEntities && aSettings.isReportPredefinedEntities ();
+    m_aUriSymbols = aUriSymbols;
+    m_bOwnsSymbols = bOwnsSymbols;
+  }
+
   /**
    * @param aSettings
    *        The settings. The constructor copies namespace processing, validation and the reporting
@@ -171,16 +195,23 @@ public final class XmlScanner extends AbstractDtdScanner
    */
   public XmlScanner (@NonNull final XmlParserSettings aSettings, @NonNull final SymbolTable aSymbols)
   {
-    super (aSettings, aSymbols);
-    m_bNamespaceAware = aSettings.isNamespaceAware ();
-    // without namespace processing, xmlns attributes are ordinary attributes
-    m_bReportNsAttrs = aSettings.isReportNamespaceAttributes () || !m_bNamespaceAware;
-    m_bXmlnsURIs = aSettings.isXmlnsURIs ();
-    m_bReportEntities = aSettings.isReportEntityBoundaries ();
-    m_bReportCData = aSettings.isReportCDataBoundaries ();
-    m_bReportPredefined = m_bReportEntities && aSettings.isReportPredefinedEntities ();
-    // canonicalises namespace URIs, so that they can be compared by identity
-    m_aUriSymbols = new SymbolTable (64, 1024);
+    // the URI table canonicalises namespace URIs, so that they can be compared by identity
+    this (aSettings, aSymbols, new SymbolTable (64, 1024), true);
+  }
+
+  /**
+   * Constructor for a scanner that reads a document included into the one of another scanner
+   * (XInclude): it shares the name and URI symbol tables of that scanner, so that names and URIs of
+   * both compare by identity, and leaves trimming them to it.
+   *
+   * @param aSettings
+   *        The settings. May not be <code>null</code>.
+   * @param aOwner
+   *        The scanner whose symbol tables are shared. May not be <code>null</code>.
+   */
+  protected XmlScanner (@NonNull final XmlParserSettings aSettings, @NonNull final XmlScanner aOwner)
+  {
+    this (aSettings, aOwner.m_aSymbols, aOwner.m_aUriSymbols, false);
   }
 
   /**
@@ -225,8 +256,11 @@ public final class XmlScanner extends AbstractDtdScanner
     m_aIDRefs = null;
     m_bRootSeen = false;
     resetDtdState ();
-    m_aSymbols.trimAfterParse ();
-    m_aUriSymbols.trimAfterParse ();
+    if (m_bOwnsSymbols)
+    {
+      m_aSymbols.trimAfterParse ();
+      m_aUriSymbols.trimAfterParse ();
+    }
   }
 
   /**

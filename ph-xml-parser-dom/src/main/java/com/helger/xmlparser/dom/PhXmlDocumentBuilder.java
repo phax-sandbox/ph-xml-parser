@@ -40,6 +40,7 @@ import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlParserSettings;
 import com.helger.xmlparser.parser.XmlScanner;
+import com.helger.xmlparser.xinclude.XIncludeScanner;
 
 /**
  * The JAXP {@link DocumentBuilder} of ph-xml-parser. The fast flavour builds a mutable
@@ -88,7 +89,11 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
     {
       final XmlParserSettings aSettings = m_aSettings.clone ();
       aSettings.setEntityResolver (m_aEntityResolver);
-      m_aScanner = new XmlScanner (aSettings, m_aSymbols);
+      // the XInclude scanner only when asked for: as long as its class is not loaded, the accessors of
+      // XmlScanner stay monomorphic. Without namespaces nothing is included, as in the JDK
+      m_aScanner = aSettings.isXIncludeAware () && aSettings.isNamespaceAware () ? XIncludeScanner.create (aSettings,
+                                                                                                          m_aSymbols)
+                                                                                  : new XmlScanner (aSettings, m_aSymbols);
     }
     return m_aScanner;
   }

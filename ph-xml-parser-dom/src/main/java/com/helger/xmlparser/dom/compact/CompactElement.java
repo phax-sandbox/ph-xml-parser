@@ -29,6 +29,7 @@ import org.w3c.dom.NodeList;
 import org.w3c.dom.TypeInfo;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.xmlparser.dom.DomAlgorithms;
 
 /**
  * An element of the compact DOM.
@@ -324,5 +325,11 @@ final class CompactElement extends AbstractCompactTreeNode implements Element
   public String toString ()
   {
     return "[" + getNodeName () + ": null]";
+  }
+
+  @Override
+  public String getBaseURI ()
+  {
+    return DomAlgorithms.getElementBaseURI (this);
   }
 }

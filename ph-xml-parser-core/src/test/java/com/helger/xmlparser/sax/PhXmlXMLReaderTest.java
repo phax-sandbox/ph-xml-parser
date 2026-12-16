@@ -31,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.xml.XMLConstants;
-import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import javax.xml.transform.stream.StreamSource;
@@ -486,16 +485,9 @@ public final class PhXmlXMLReaderTest
     });
     // not namespace aware: xmlns attributes are reported, no URIs
     assertEquals ("[||p:a|2]", aOut.toString ());
+    // XInclude needs namespaces: without them the parser is created, but nothing is included
     aSPF.setXIncludeAware (true);
-    try
-    {
-      aSPF.newSAXParser ();
-      fail ();
-    }
-    catch (final ParserConfigurationException ex)
-    {
-      // expected
-    }
+    assertTrue (aSPF.newSAXParser ().isXIncludeAware ());
   }
 
   @Test

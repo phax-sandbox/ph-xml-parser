@@ -1358,6 +1358,104 @@ public abstract class AbstractScannerBase implements Locator2
   }
 
   /**
+   * Asks the entity resolver for a resource.
+   *
+   * @param sName
+   *        The name for an {@link EntityResolver2} ("[dtd]", "%name" or "name"). May be
+   *        <code>null</code> (XInclude, as in the JDK).
+   * @param sPublicID
+   *        Public ID. May be <code>null</code>.
+   * @param sSystemID
+   *        System ID as written. May not be <code>null</code>.
+   * @param sBaseURI
+   *        Base URI to resolve against. May be <code>null</code>.
+   * @param sAbsolute
+   *        The system ID resolved against the base URI. May not be <code>null</code>.
+   * @return The input source of the resolver, with public and system ID set, or <code>null</code>
+   *         if there is no resolver or it supplied nothing.
+   * @throws IOException
+   *         from the resolver, or if the resolver returned an empty input source
+   * @throws SAXException
+   *         from the resolver
+   */
+  @Nullable
+  protected final InputSource resolveByEntityResolver (@Nullable final String sName,
+                                                       @Nullable final String sPublicID,
+                                                       @NonNull final String sSystemID,
+                                                       @Nullable final String sBaseURI,
+                                                       @NonNull final String sAbsolute) throws IOException,
+                                                                                        SAXException
+  {
+    InputSource aSrc = null;
+    final EntityResolver aResolver = m_aSettings.getEntityResolver ();
+    // EntityResolver2 gets the system ID as written plus the base URI, the SAX1 resolver the
+    // absolute one
+    if (aResolver instanceof final EntityResolver2 aResolver2)
+      aSrc = aResolver2.resolveEntity (sName, sPublicID, sBaseURI, sSystemID);
+    else
+      if (aResolver != null)
+        aSrc = aResolver.resolveEntity (sPublicID, sAbsolute);
+    if (aSrc == null)
+      return null;
+    if (aSrc.getCharacterStream () == null && aSrc.getByteStream () == null && aSrc.getSystemId () == null)
+    {
+      // like the JDK: an input source the resolver left empty is an error, never a reason to open
+      // the declared system ID, which would bypass the accessExternalDTD check
+      throw new IOException ("The entity resolver returned an input source with neither a stream nor a system ID for '" +
+                             sAbsolute +
+                             "'");
+    }
+    if (aSrc.getPublicId () == null)
+      aSrc.setPublicId (sPublicID);
+    if (aSrc.getSystemId () == null)
+      aSrc.setSystemId (sAbsolute);
+    return aSrc;
+  }
+
+  /**
+   * Resolves a resource to an input source: through the entity resolver if there is one, otherwise
+   * an input source with the absolute system ID.
+   *
+   * @param sName
+   *        The name for an {@link EntityResolver2} ("[dtd]", "%name" or "name").
+   * @param sPublicID
+   *        Public ID. May be <code>null</code>.
+   * @param sSystemID
+   *        System ID as written. May not be <code>null</code>.
+   * @param sBaseURI
+   *        Base URI to resolve against. May be <code>null</code>.
+   * @param sAllowedProtocols
+   *        The protocols that may be opened when the resolver supplies nothing, in the form of
+   *        {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_DTD}. <code>null</code> for no check.
+   * @return The input source, with public and system ID set. Never <code>null</code>.
+   * @throws IOException
+   *         from the resolver, or if the resolver returned an empty input source
+   * @throws SAXException
+   *         from the resolver, or if the access is not allowed
+   */
+  @NonNull
+  private InputSource _resolveExternal (@NonNull final String sName,
+                                        @Nullable final String sPublicID,
+                                        @NonNull final String sSystemID,
+                                        @Nullable final String sBaseURI,
+                                        @Nullable final String sAllowedProtocols) throws IOException, SAXException
+  {
+    final String sAbsolute = UriHelper.resolve (sSystemID, sBaseURI);
+    final InputSource aSrc = resolveByEntityResolver (sName, sPublicID, sSystemID, sBaseURI, sAbsolute);
+    if (aSrc != null)
+      return aSrc;
+    // The access restriction applies to what the parser opens itself, not to what the resolver
+    // supplies
+    if (sAllowedProtocols != null && !UriHelper.isAccessAllowed (sAbsolute, sAllowedProtocols))
+      throw fatal ("External access to '" +
+                   sAbsolute +
+                   "' is not allowed due to the restriction set by the accessExternalDTD property");
+    final InputSource ret = new InputSource (sAbsolute);
+    ret.setPublicId (sPublicID);
+    return ret;
+  }
+
+  /**
    * Opens a resource as input source: through the entity resolver if there is one, otherwise by
    * opening the URL.
    *
@@ -1381,39 +1479,11 @@ public abstract class AbstractScannerBase implements Locator2
                                            @NonNull final String sSystemID,
                                            @Nullable final String sBaseURI) throws IOException, SAXException
   {
-    final String sAbsolute = UriHelper.resolve (sSystemID, sBaseURI);
-    InputSource aSrc = null;
-    final EntityResolver aResolver = m_aSettings.getEntityResolver ();
-    // EntityResolver2 gets the system ID as written plus the base URI, the SAX1 resolver the
-    // absolute one
-    if (aResolver instanceof final EntityResolver2 aResolver2)
-      aSrc = aResolver2.resolveEntity (sName, sPublicID, sBaseURI, sSystemID);
-    else
-      if (aResolver != null)
-        aSrc = aResolver.resolveEntity (sPublicID, sAbsolute);
-    // The access restriction applies to what the parser opens itself, not to what the resolver
-    // supplies
-    if (aSrc == null)
-    {
-      if (!UriHelper.isAccessAllowed (sAbsolute, m_aSettings.getAccessExternalDtd ()))
-        throw fatal ("External access to '" +
-                     sAbsolute +
-                     "' is not allowed due to the restriction set by the accessExternalDTD property");
-      aSrc = new InputSource (sAbsolute);
-    }
-    else
-      if (aSrc.getCharacterStream () == null && aSrc.getByteStream () == null && aSrc.getSystemId () == null)
-      {
-        // like the JDK: an input source the resolver left empty is an error, never a reason to open
-        // the declared system ID, which would bypass the accessExternalDTD check above
-        throw new IOException ("The entity resolver returned an input source with neither a stream nor a system ID for '" +
-                               sAbsolute +
-                               "'");
-      }
-    if (aSrc.getPublicId () == null)
-      aSrc.setPublicId (sPublicID);
-    if (aSrc.getSystemId () == null)
-      aSrc.setSystemId (sAbsolute);
+    final InputSource aSrc = _resolveExternal (sName,
+                                              sPublicID,
+                                              sSystemID,
+                                              sBaseURI,
+                                              m_aSettings.getAccessExternalDtd ());
     return openInputSource (aSrc, null, false);
   }
 
@@ -1458,7 +1528,7 @@ public abstract class AbstractScannerBase implements Locator2
       {
         if (sSystemID == null)
           throw new IOException ("The input source has neither a stream nor a system ID");
-        aIS = _openURL (sSystemID);
+        aIS = openURL (sSystemID);
       }
       byte [] aBytes = bDocument ? m_aSpareBytes : null;
       if (aBytes == null)
@@ -1513,8 +1583,17 @@ public abstract class AbstractScannerBase implements Locator2
     return aFrame;
   }
 
+  /**
+   * Opens a URL for reading.
+   *
+   * @param sSystemID
+   *        The absolute URL. May not be <code>null</code>.
+   * @return The stream. Never <code>null</code>.
+   * @throws IOException
+   *         if the URL is invalid or cannot be opened
+   */
   @NonNull
-  private static InputStream _openURL (@NonNull final String sSystemID) throws IOException
+  protected static InputStream openURL (@NonNull final String sSystemID) throws IOException
   {
     try
     {

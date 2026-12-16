@@ -43,6 +43,7 @@ import org.w3c.dom.UserDataHandler;
 
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.xmlparser.dom.DomUriHelper;
 import com.helger.xmlparser.parser.XmlChars;
 
 /**
@@ -612,7 +613,7 @@ public class FastDocument extends FastParentNode implements Document
         final String sXmlBase = _getXmlBase (aCurElement);
         if (sXmlBase != null)
         {
-          if (FastUriHelper.isAbsolute (sXmlBase))
+          if (DomUriHelper.isAbsolute (sXmlBase))
           {
             sBase = sXmlBase;
             break;
@@ -630,7 +631,7 @@ public class FastDocument extends FastParentNode implements Document
     }
     // Resolve from the outermost relative xml:base inwards
     for (int i = aBases.size () - 1; i >= 0; i--)
-      sBase = FastUriHelper.resolve (sBase, aBases.get (i));
+      sBase = DomUriHelper.resolve (sBase, aBases.get (i));
     return sBase;
   }
 

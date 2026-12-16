@@ -99,8 +99,11 @@ Both read exactly the same language and report the same events.
   schema default values) and the JAXP 1.2 `schemaLanguage`/`schemaSource` properties.
 * Security: limits on entity expansions (billion laughs), entity sizes, attributes per element, element depth and
   name length, all with the JDK defaults.
-
-Not supported: XInclude (`setXIncludeAware (true)` makes `newSAXParser`/`newDocumentBuilder` fail).
+* XInclude 1.0 (Second Edition) for SAX and both DOMs (`setXIncludeAware (true)`, needs namespace processing):
+  XML and text includes, fallbacks, `xml:base` and `xml:lang` fix-ups (the Apache features
+  `xinclude/fixup-base-uris` and `xinclude/fixup-language`), XPointer shorthand pointers (DTD IDs and `xml:id`) and
+  the `element()` scheme. The `xpointer()` scheme is not supported (an include using it falls back as for a missing
+  resource), nor is XInclude through StAX.
 
 ## Design
 
@@ -164,3 +167,18 @@ v0.1.0 - work in progress
   5 KB document now takes 8 instead of 18 µs
 * UTF-8 decoding of 3 byte sequences (most non-Latin scripts) about 27 % faster: the overlong and surrogate check
   tests the lead byte first instead of the unpredictable second byte
+* XInclude support (issue #2) for SAX and both DOMs: XInclude 1.0 Second Edition with XPointer shorthand pointers and
+  the `element()` scheme, both fix-ups, the Apache features `xinclude`, `xinclude/fixup-base-uris` and
+  `xinclude/fixup-language`; `setXIncludeAware (true)` no longer fails. A subclass of the scanner, loaded only when
+  XInclude is switched on; `XmlScanner` is no longer `final`
+* XInclude passes the W3C XInclude test suite (151 of 151 applicable tests, SAX and DOM, both flavours); new
+  `XIncludeConformanceIT` in the conformance profile, `XIncludePropertyTest` compares with the JDK's XInclude
+* XInclude: `xpointer`s are evaluated on the acquired infoset (the included document with its own inclusions done),
+  intra-document references on the source infoset, as XInclude 4.2 requires; `ACCESS_EXTERNAL_DTD` also restricts
+  included resources the parser opens itself (unlike the JDK), a denied access is a resource error so `xi:fallback`
+  applies; `xml:lang=""` means no language in the fix-up; U+FEFF is kept in UTF-16LE/BE and UTF-32LE/BE text
+  includes; an `href` with an invalid percent encoding is a fatal error
+* Fixed: `UriHelper.relativize` with dot segments in the base URI
+* Compact DOM: `getBaseURI` applies `xml:base` on elements and gives the parent's base URI for processing
+  instructions and entity references, as the fast DOM (DOM Level 3 Core); it was the document URI for every node
+

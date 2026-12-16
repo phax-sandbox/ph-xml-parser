@@ -18,6 +18,7 @@ package com.helger.xmlparser.dom.compact;
 
 import org.jspecify.annotations.NonNull;
 import org.w3c.dom.EntityReference;
+import org.w3c.dom.Node;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 
@@ -42,5 +43,13 @@ final class CompactEntityReference extends AbstractCompactTreeNode implements En
   public short getNodeType ()
   {
     return ENTITY_REFERENCE_NODE;
+  }
+
+  @Override
+  public String getBaseURI ()
+  {
+    // the base URI of the parent (which applies its xml:base), or the document's if detached
+    final Node aParent = getParentNode ();
+    return aParent != null ? aParent.getBaseURI () : m_aDoc.getDocumentURI ();
   }
 }

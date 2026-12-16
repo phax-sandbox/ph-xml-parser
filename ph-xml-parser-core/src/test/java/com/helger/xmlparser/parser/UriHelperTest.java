@@ -167,4 +167,31 @@ public final class UriHelperTest
     assertEquals ("EOD",
                   ScannerTestHelper.tokens (aResolved, "<!DOCTYPE a SYSTEM 'http://example.invalid/x.dtd'><a/>").get (3));
   }
+
+  @Test
+  public void testRelativize ()
+  {
+    assertEquals ("inc.xml", UriHelper.relativize ("file:/d/inc.xml", "file:/d/main.xml"));
+    assertEquals ("sub/inc.xml", UriHelper.relativize ("file:/d/sub/inc.xml", "file:/d/main.xml"));
+    assertEquals ("../ents/x.xml", UriHelper.relativize ("file:/d/ents/x.xml", "file:/d/docs/main.xml"));
+    assertEquals ("../../x.xml", UriHelper.relativize ("file:/x.xml", "file:/a/b/main.xml"));
+    assertEquals ("main.xml", UriHelper.relativize ("file:/d/main.xml", "file:/d/main.xml"));
+    assertEquals ("sub/", UriHelper.relativize ("http://h/d/sub/", "http://h/d/x.xml"));
+    assertEquals ("./", UriHelper.relativize ("http://h/d/", "http://h/d/x.xml"));
+    assertEquals ("x.xml?q=1#f", UriHelper.relativize ("http://h/d/x.xml?q=1#f", "http://h/d/y.xml"));
+    // a colon in the first segment would be read as a scheme
+    assertEquals ("./a:b.xml", UriHelper.relativize ("file:/d/a:b.xml", "file:/d/main.xml"));
+    // dot segments in the base or in the URI are removed before comparing
+    assertEquals ("../ents/x.xml", UriHelper.relativize ("file:/d/ents/x.xml", "file:/d/sub/../docs/main.xml"));
+    assertEquals ("../ents/x.xml", UriHelper.relativize ("file:/d/docs/../ents/x.xml", "file:/d/docs/main.xml"));
+    assertEquals ("x.xml", UriHelper.relativize ("file:/d/x.xml", "file:/d/./main.xml"));
+    // different scheme or authority: unchanged
+    assertEquals ("http://h/x.xml", UriHelper.relativize ("http://h/x.xml", "file:/d/main.xml"));
+    assertEquals ("http://h2/x.xml", UriHelper.relativize ("http://h2/x.xml", "http://h/main.xml"));
+    assertEquals ("file:/d/x.xml", UriHelper.relativize ("file:/d/x.xml", null));
+    // the inverse of resolve
+    for (final String sBase : new String [] { "file:/a/b/c.xml", "http://h/a/", "http://h/x.xml", "file:/a/x/../b/c.xml" })
+      for (final String sURI : new String [] { "file:/a/b/d.xml", "file:/a/e/f.xml", "file:/g.xml", "http://h/a/b/c", "http://h/" })
+        assertEquals (sURI + " vs " + sBase, sURI, UriHelper.resolve (UriHelper.relativize (sURI, sBase), sBase));
+  }
 }

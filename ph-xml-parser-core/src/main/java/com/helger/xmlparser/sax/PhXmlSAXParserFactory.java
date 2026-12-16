@@ -81,6 +81,7 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
     aReader.setFeature ("http://xml.org/sax/features/namespaces", isNamespaceAware ());
     aReader.setFeature ("http://xml.org/sax/features/namespace-prefixes", !isNamespaceAware ());
     aReader.setFeature ("http://xml.org/sax/features/validation", isValidating ());
+    aReader.setFeature (PhXmlXMLReader.FEATURE_XINCLUDE, m_bXIncludeAware);
     // explicitly set features come last, so they override the defaults derived above
     for (final Map.Entry <String, Boolean> aEntry : m_aFeatures.entrySet ())
       aReader.setFeature (aEntry.getKey (), aEntry.getValue ().booleanValue ());
@@ -90,9 +91,6 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
   @Override
   public SAXParser newSAXParser () throws ParserConfigurationException
   {
-    // fail instead of silently ignoring XInclude
-    if (m_bXIncludeAware)
-      throw new ParserConfigurationException ("XInclude processing is not supported by ph-xml-parser");
     try
     {
       return new PhXmlSAXParser (_createReader (), isNamespaceAware (), isValidating (), m_aSchema, m_bXIncludeAware);

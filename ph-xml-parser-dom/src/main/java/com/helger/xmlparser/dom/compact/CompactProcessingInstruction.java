@@ -18,6 +18,7 @@ package com.helger.xmlparser.dom.compact;
 
 import org.jspecify.annotations.NonNull;
 import org.w3c.dom.DOMException;
+import org.w3c.dom.Node;
 import org.w3c.dom.ProcessingInstruction;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
@@ -78,5 +79,13 @@ final class CompactProcessingInstruction extends AbstractCompactTreeNode impleme
   public void setData (final String sData) throws DOMException
   {
     throw readOnly ();
+  }
+
+  @Override
+  public String getBaseURI ()
+  {
+    // the base URI of the parent (which applies its xml:base), or the document's if detached
+    final Node aParent = getParentNode ();
+    return aParent != null ? aParent.getBaseURI () : m_aDoc.getDocumentURI ();
   }
 }

@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentType;
+import org.w3c.dom.Element;
 import org.w3c.dom.Entity;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -727,5 +728,52 @@ public final class DomAlgorithms
       aNext = _getNextLogicalText (aNext);
     }
     return aSB.toString ();
+  }
+
+  /**
+   * Computes the base URI of an element as DOM Level 3 Core <code>Node.baseURI</code> describes:
+   * the <code>xml:base</code> attributes of the element and its ancestors, resolved from the
+   * outermost relative one inwards against the first absolute one or the document URI.
+   *
+   * @param aElement
+   *        The element. May not be <code>null</code>.
+   * @return The base URI or <code>null</code> if there is none
+   */
+  @Nullable
+  public static String getElementBaseURI (@NonNull final Element aElement)
+  {
+    // collect the xml:base values up to an absolute one or the document (iterative, like all walks
+    // here)
+    final List <String> aBases = new ArrayList <> ();
+    String sBase = null;
+    Node aCur = aElement;
+    while (aCur != null)
+    {
+      if (aCur instanceof final Element aCurElement)
+      {
+        // by qualified name: also without namespace processing, as in the fast DOM
+        final Attr aXmlBase = aCurElement.getAttributeNode ("xml:base");
+        if (aXmlBase != null)
+        {
+          final String sXmlBase = aXmlBase.getValue ();
+          if (DomUriHelper.isAbsolute (sXmlBase))
+          {
+            sBase = sXmlBase;
+            break;
+          }
+          aBases.add (sXmlBase);
+        }
+      }
+      else
+        if (aCur instanceof final Document aDoc)
+        {
+          sBase = aDoc.getDocumentURI ();
+          break;
+        }
+      aCur = aCur.getParentNode ();
+    }
+    for (int i = aBases.size () - 1; i >= 0; i--)
+      sBase = DomUriHelper.resolve (sBase, aBases.get (i));
+    return sBase;
   }
 }

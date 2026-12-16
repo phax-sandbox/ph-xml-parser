@@ -36,6 +36,10 @@
     <skipPublishing>true</skipPublishing>
     <!-- Location of the unpacked W3C XML conformance suite (xmlts20130923) -->
     <xmlparser.xmlconf.dir>${project.basedir}/../../../git-thirdparty/xmlconf</xmlparser.xmlconf.dir>
+    <!-- Location of the unpacked W3C XInclude test suite (XIncl20060927) -->
+    <xmlparser.xinclude.dir>${project.basedir}/../../../git-thirdparty/XIncl20060927</xmlparser.xinclude.dir>
+    <!-- Set to true to also run the XInclude tests that load resources from the internet -->
+    <xmlparser.xinclude.network>false</xmlparser.xinclude.network>
   </properties>
   
   <dependencies>
@@ -68,6 +72,8 @@
         <configuration>
           <systemPropertyVariables>
             <xmlparser.xmlconf.dir>${xmlparser.xmlconf.dir}</xmlparser.xmlconf.dir>
+            <xmlparser.xinclude.dir>${xmlparser.xinclude.dir}</xmlparser.xinclude.dir>
+            <xmlparser.xinclude.network>${xmlparser.xinclude.network}</xmlparser.xinclude.network>
           </systemPropertyVariables>
         </configuration>
       </plugin>

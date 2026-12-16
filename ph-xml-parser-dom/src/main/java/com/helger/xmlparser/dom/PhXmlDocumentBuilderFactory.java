@@ -101,8 +101,6 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   @Override
   public DocumentBuilder newDocumentBuilder () throws ParserConfigurationException
   {
-    if (m_bXIncludeAware)
-      throw new ParserConfigurationException ("XInclude processing is not supported by ph-xml-parser");
     try
     {
       final XmlParserSettings aSettings = _createConfiguredReader ().getSettings ().clone ();
@@ -117,6 +115,8 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
                .setReportEntityBoundaries (!isExpandEntityReferences ())
                .setReportPredefinedEntities (false)
                .setReportCDataBoundaries (!isCoalescing ());
+      if (m_bXIncludeAware)
+        aSettings.setXIncludeAware (true);
       final DomBuildOptions aOptions = new DomBuildOptions ().setNamespaceAware (isNamespaceAware ())
                                                              .setIgnoringElementContentWhitespace (isIgnoringElementContentWhitespace ())
                                                              .setExpandEntityReferences (isExpandEntityReferences ())

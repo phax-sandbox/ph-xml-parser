@@ -67,6 +67,9 @@ public final class XmlParserSettings implements Cloneable
   private boolean m_bKeepDoctypeText = false;
   private boolean m_bProcessDtd = true;
   private boolean m_bResolveDtdURIs = true;
+  private boolean m_bXIncludeAware = false;
+  private boolean m_bXIncludeFixupBaseURIs = true;
+  private boolean m_bXIncludeFixupLanguage = true;
   private String m_sAccessExternalDtd = "all";
   private EntityResolver m_aEntityResolver;
   private int m_nEntityExpansionLimit = DEFAULT_ENTITY_EXPANSION_LIMIT;
@@ -469,6 +472,82 @@ public final class XmlParserSettings implements Cloneable
   public XmlParserSettings setResolveDtdURIs (final boolean b)
   {
     m_bResolveDtdURIs = b;
+    return this;
+  }
+
+  /**
+   * @return <code>true</code> if XInclude 1.0 elements are processed. Needs namespace processing:
+   *         without it nothing is included.
+   */
+  public boolean isXIncludeAware ()
+  {
+    return m_bXIncludeAware;
+  }
+
+  /**
+   * Defines whether XInclude 1.0 elements are processed. Needs namespace processing: without it
+   * nothing is included (as in the JDK). Default is <code>false</code>.
+   *
+   * @param b
+   *        <code>true</code> to process XInclude
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setXIncludeAware (final boolean b)
+  {
+    m_bXIncludeAware = b;
+    return this;
+  }
+
+  /**
+   * @return <code>true</code> if included elements get an <code>xml:base</code> attribute when their
+   *         base URI differs from the one of the include parent (XInclude section 4.5.5).
+   */
+  public boolean isXIncludeFixupBaseURIs ()
+  {
+    return m_bXIncludeFixupBaseURIs;
+  }
+
+  /**
+   * Defines whether included elements get an <code>xml:base</code> attribute when their base URI
+   * differs from the one of the include parent (Xerces feature
+   * <code>http://apache.org/xml/features/xinclude/fixup-base-uris</code>). Default is
+   * <code>true</code>, as in the JDK.
+   *
+   * @param b
+   *        <code>true</code> to add the attribute
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setXIncludeFixupBaseURIs (final boolean b)
+  {
+    m_bXIncludeFixupBaseURIs = b;
+    return this;
+  }
+
+  /**
+   * @return <code>true</code> if included elements get an <code>xml:lang</code> attribute when their
+   *         language differs from the one of the include parent (XInclude section 4.5.6).
+   */
+  public boolean isXIncludeFixupLanguage ()
+  {
+    return m_bXIncludeFixupLanguage;
+  }
+
+  /**
+   * Defines whether included elements get an <code>xml:lang</code> attribute when their language
+   * differs from the one of the include parent (Xerces feature
+   * <code>http://apache.org/xml/features/xinclude/fixup-language</code>). Default is
+   * <code>true</code>, as in the JDK.
+   *
+   * @param b
+   *        <code>true</code> to add the attribute
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setXIncludeFixupLanguage (final boolean b)
+  {
+    m_bXIncludeFixupLanguage = b;
     return this;
   }
 

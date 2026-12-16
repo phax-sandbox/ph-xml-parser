@@ -21,6 +21,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -282,6 +283,69 @@ public final class UriHelper
     {
       return sSystemID;
     }
+  }
+
+  private static int _firstSlash (@NonNull final CharSequence s)
+  {
+    for (int i = 0; i < s.length (); i++)
+      if (s.charAt (i) == '/')
+        return i;
+    return s.length ();
+  }
+
+  /**
+   * Makes an absolute URI relative to a base URI, as far as both share scheme and authority and have
+   * hierarchical paths: the inverse of {@link #resolve(String, String)} (XInclude uses it for the
+   * xml:base fix-up).
+   *
+   * @param sURI
+   *        The absolute URI. May not be <code>null</code>.
+   * @param sBaseURI
+   *        The base URI. May be <code>null</code>.
+   * @return A relative reference that resolves against the base to the URI, or the URI unchanged
+   *         if there is none
+   */
+  @NonNull
+  public static String relativize (@NonNull final String sURI, @Nullable final String sBaseURI)
+  {
+    if (sBaseURI == null)
+      return sURI;
+    final Components aURI = Components.parse (sURI);
+    final Components aBase = Components.parse (sBaseURI);
+    if (aURI.m_sScheme == null ||
+        aBase.m_sScheme == null ||
+        !aURI.m_sScheme.equalsIgnoreCase (aBase.m_sScheme) ||
+        !Objects.equals (aURI.m_sAuthority, aBase.m_sAuthority) ||
+        !aURI.m_sPath.startsWith ("/") ||
+        !aBase.m_sPath.startsWith ("/"))
+      return sURI;
+    // compare the paths without dot segments, as resolve produces them: a base such as
+    // file:/a/b/../c/x.xml must give the same result as file:/a/c/x.xml
+    final String [] aSegs = _removeDotSegments (aURI.m_sPath).split ("/", -1);
+    // the last segment of the base is its file name; only the directories before it count
+    final String [] aBaseSegs = _removeDotSegments (aBase.m_sPath).split ("/", -1);
+    final int nDirs = aSegs.length - 1;
+    final int nBaseDirs = aBaseSegs.length - 1;
+    int nCommon = 0;
+    while (nCommon < nDirs && nCommon < nBaseDirs && aSegs[nCommon].equals (aBaseSegs[nCommon]))
+      nCommon++;
+    final StringBuilder aSB = new StringBuilder ();
+    for (int i = nCommon; i < nBaseDirs; i++)
+      aSB.append ("../");
+    for (int i = nCommon; i < aSegs.length; i++)
+    {
+      if (i > nCommon)
+        aSB.append ('/');
+      aSB.append (aSegs[i]);
+    }
+    // an empty reference would mean the base document itself, a colon in the first segment a scheme
+    if (aSB.isEmpty () || (aSB.charAt (0) != '.' && aSB.indexOf (":") >= 0 && aSB.indexOf (":") < _firstSlash (aSB)))
+      aSB.insert (0, "./");
+    if (aURI.m_sQuery != null)
+      aSB.append ('?').append (aURI.m_sQuery);
+    if (aURI.m_sFragment != null)
+      aSB.append ('#').append (aURI.m_sFragment);
+    return aSB.toString ();
   }
 
   /**

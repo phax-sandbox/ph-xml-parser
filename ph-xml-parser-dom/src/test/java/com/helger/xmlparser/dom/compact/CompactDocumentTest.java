@@ -39,6 +39,7 @@ import org.xml.sax.InputSource;
 
 import com.helger.xmlparser.dom.PhXmlCompactDocumentBuilderFactory;
 import com.helger.xmlparser.dom.PhXmlDocumentBuilderFactory;
+import com.helger.xmlparser.dom.PhXmlFastDocumentBuilderFactory;
 
 /**
  * Tests of the read-only compact DOM.
@@ -242,5 +243,60 @@ public final class CompactDocumentTest
     assertEquals ("äÿ", aRoot.getAttribute ("v"));
     assertEquals ("xé€😀y", aRoot.getTextContent ());
     assertEquals ("xé", aRoot.getFirstChild ().getNodeValue ());
+  }
+
+  @NonNull
+  private static Document _parseWithBase (@NonNull final PhXmlDocumentBuilderFactory aDBF, @NonNull final String s) throws Exception
+  {
+    aDBF.setNamespaceAware (true);
+    aDBF.setExpandEntityReferences (false);
+    final InputSource aSrc = new InputSource (new StringReader (s));
+    aSrc.setSystemId ("http://example.org/dir/doc.xml");
+    return aDBF.newDocumentBuilder ().parse (aSrc);
+  }
+
+  private static void _assertSameBaseURIsRecursive (@NonNull final Node aFast, @NonNull final Node aCompact)
+  {
+    final String sNode = aFast.getNodeName ();
+    assertEquals (sNode, aFast.getBaseURI (), aCompact.getBaseURI ());
+    if (aFast.getAttributes () != null)
+      for (int i = 0; i < aFast.getAttributes ().getLength (); i++)
+        assertEquals (sNode + "/@" + i,
+                      aFast.getAttributes ().item (i).getBaseURI (),
+                      aCompact.getAttributes ().item (i).getBaseURI ());
+    Node aF = aFast.getFirstChild ();
+    Node aC = aCompact.getFirstChild ();
+    while (aF != null)
+    {
+      _assertSameBaseURIsRecursive (aF, aC);
+      aF = aF.getNextSibling ();
+      aC = aC.getNextSibling ();
+    }
+    assertNull (sNode, aC);
+  }
+
+  @Test
+  public void testBaseURI () throws Exception
+  {
+    // xml:base on elements as in the fast DOM (DOM Level 3 Core Node.baseURI), not the document URI
+    // for every node
+    final String sXml = "<!DOCTYPE r [<!ENTITY e '<i>x</i>'>]>" +
+                        "<r xml:base='sub/'><a xml:base='x/y.xml'><?pi?>t&e;</a><b xml:base='http://other.org/'/><c/></r>";
+    final Document aDoc = _parseWithBase (new PhXmlCompactDocumentBuilderFactory (), sXml);
+    final Element aRoot = aDoc.getDocumentElement ();
+    final Element aA = (Element) aRoot.getFirstChild ();
+    assertEquals ("http://example.org/dir/doc.xml", aDoc.getBaseURI ());
+    assertEquals ("http://example.org/dir/sub/", aRoot.getBaseURI ());
+    assertEquals ("http://example.org/dir/sub/x/y.xml", aA.getBaseURI ());
+    // processing instruction and entity reference: the base URI of the parent
+    assertEquals ("http://example.org/dir/sub/x/y.xml", aA.getFirstChild ().getBaseURI ());
+    assertEquals ("http://example.org/dir/sub/x/y.xml", aA.getLastChild ().getBaseURI ());
+    assertEquals ("http://other.org/", aA.getNextSibling ().getBaseURI ());
+    assertEquals ("http://example.org/dir/sub/", aRoot.getLastChild ().getBaseURI ());
+    // text and attributes: none
+    assertNull (aA.getFirstChild ().getNextSibling ().getBaseURI ());
+    assertNull (aRoot.getAttributeNode ("xml:base").getBaseURI ());
+    // every node as in the fast DOM
+    _assertSameBaseURIsRecursive (_parseWithBase (new PhXmlFastDocumentBuilderFactory (), sXml), aDoc);
   }
 }

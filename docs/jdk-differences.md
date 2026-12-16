@@ -50,6 +50,26 @@ It differs in these points:
 | DTD event text with `SUPPORT_DTD=false` or parameter entity references | the document type declaration as written | partly replaced |
 | `Location.getCharacterOffset ()` | always -1 | the character offset |
 
+## XInclude
+
+Checked against the JDK 21 `SAXParserFactory`/`DocumentBuilderFactory` with `setXIncludeAware (true)`. Where the
+specification leaves a choice ph-xml-parser does what the JDK does: both fix-ups on by default, resource errors
+reported as warnings, an `EntityResolver2` called with name and public ID `null`, unparsed entities and notations of
+included documents not reported, text includes without line end normalisation, an invalid `href` (bad percent
+encoding) as fatal error. It differs in these points:
+
+| Case | ph-xml-parser | JDK |
+|---|---|---|
+| Shorthand pointer to an `xml:id` attribute | identifies the element | resource error |
+| Reference to the including document (no or empty `href`, with `xpointer`) | the document is read again from its system ID | resource error (a streaming processor cannot access it) |
+| Included element in no namespace below an include parent with a default namespace | prefix mapping `""` to `""` (`xmlns=""` in the DOM) | no undeclaration: the SAX events put the element into the default namespace when serialised |
+| Included top element with an own `xml:base` | the fix-up value combines both (`sub/deeper/`) | the own value is kept (`deeper/`): wrong base URI |
+| `parse="text"` with an `xpointer` attribute | fatal error (XInclude 3.1) | the `xpointer` is ignored |
+| Text include whose first character is U+FEFF in UTF-16LE, UTF-16BE, UTF-32LE or UTF-32BE | the character is kept (XInclude 4.3: a byte order mark only in UTF-8, UTF-16 and UTF-32) | dropped |
+| `xml:lang` or `xml:base` of an element that ended before the element an `xpointer` selects (a preceding sibling, also one an inclusion put there with its fix-up attributes) | not in scope: the fix-ups use the language and base URI the selected element really has (XInclude 4.5.5, 4.5.6) | taken over by the selected element: `xml:lang="en"` on an element without language, no `xml:lang=""` where one is needed, the `xml:base` of the other document |
+| `ACCESS_EXTERNAL_DTD` excludes the protocol of an included resource the parser opens itself | resource error naming the property (the fallback is used; without one a fatal error); a resource the entity resolver supplies is not restricted, as for entities | not restricted: the resource is included |
+| `Locator` while included content is reported | the location in the included document | for an include of a whole document a location in the including document |
+
 ## Kept for compatibility (the specifications leave the choice open)
 
 - References to the predefined entities (`&lt;` etc.) are reported with `startEntity`/`endEntity` to a lexical handler,

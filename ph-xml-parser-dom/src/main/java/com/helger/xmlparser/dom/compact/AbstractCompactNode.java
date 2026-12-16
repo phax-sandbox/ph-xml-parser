@@ -207,7 +207,9 @@ abstract class AbstractCompactNode implements Node, IUserDataHandlerSource
 
   public String getBaseURI ()
   {
-    return m_aDoc.getDocumentURI ();
+    // DOM Level 3 Core: null for attributes, character data and the declaration nodes, as in the
+    // fast DOM; elements, processing instructions, entity references and the document override it
+    return null;
   }
 
   public short compareDocumentPosition (final Node aOther) throws DOMException

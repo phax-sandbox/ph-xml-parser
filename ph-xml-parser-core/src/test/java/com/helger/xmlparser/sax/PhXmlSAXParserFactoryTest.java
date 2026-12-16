@@ -26,7 +26,6 @@ import static org.junit.Assert.fail;
 import java.io.StringReader;
 
 import javax.xml.XMLConstants;
-import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import javax.xml.transform.stream.StreamSource;
@@ -253,15 +252,9 @@ public final class PhXmlSAXParserFactoryTest
     final PhXmlSAXParserFactory aSPF = new PhXmlSAXParserFactory ();
     aSPF.setXIncludeAware (true);
     assertTrue (aSPF.isXIncludeAware ());
-    try
-    {
-      aSPF.newSAXParser ();
-      fail ();
-    }
-    catch (final ParserConfigurationException ex)
-    {
-      assertTrue (ex.getMessage (), ex.getMessage ().contains ("XInclude"));
-    }
+    final SAXParser aParser = aSPF.newSAXParser ();
+    assertTrue (aParser.isXIncludeAware ());
+    assertTrue (aParser.getXMLReader ().getFeature (PhXmlXMLReader.FEATURE_XINCLUDE));
     aSPF.setXIncludeAware (false);
     assertFalse (aSPF.isXIncludeAware ());
     assertFalse (aSPF.newSAXParser ().isXIncludeAware ());

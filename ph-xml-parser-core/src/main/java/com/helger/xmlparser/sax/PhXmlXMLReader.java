@@ -46,6 +46,7 @@ import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlName;
 import com.helger.xmlparser.parser.XmlParserSettings;
 import com.helger.xmlparser.parser.XmlScanner;
+import com.helger.xmlparser.xinclude.XIncludeScanner;
 
 /**
  * The SAX2 {@link XMLReader} of ph-xml-parser. It drives the pull {@link XmlScanner} and forwards its
@@ -70,6 +71,12 @@ public class PhXmlXMLReader implements XMLReader
   public static final String FEATURE_DISALLOW_DOCTYPE = "http://apache.org/xml/features/disallow-doctype-decl";
   /** Apache Xerces feature: read the external DTD subset when not validating */
   public static final String FEATURE_LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd";
+  /** Apache Xerces feature: XInclude processing (needs namespace processing) */
+  public static final String FEATURE_XINCLUDE = "http://apache.org/xml/features/xinclude";
+  /** Apache Xerces feature: xml:base attributes on included elements (default on) */
+  public static final String FEATURE_XINCLUDE_FIXUP_BASE_URIS = "http://apache.org/xml/features/xinclude/fixup-base-uris";
+  /** Apache Xerces feature: xml:lang attributes on included elements (default on) */
+  public static final String FEATURE_XINCLUDE_FIXUP_LANGUAGE = "http://apache.org/xml/features/xinclude/fixup-language";
   /** Property for the parser flavour (value: {@link EParserFlavour} or its name) */
   public static final String PROPERTY_FLAVOUR = "http://helger.com/ph-xml-parser/properties/flavour";
 
@@ -180,6 +187,12 @@ public class PhXmlXMLReader implements XMLReader
         return m_aSettings.isDisallowDoctype ();
       case FEATURE_LOAD_EXTERNAL_DTD:
         return m_aSettings.isLoadExternalDtd ();
+      case FEATURE_XINCLUDE:
+        return m_aSettings.isXIncludeAware ();
+      case FEATURE_XINCLUDE_FIXUP_BASE_URIS:
+        return m_aSettings.isXIncludeFixupBaseURIs ();
+      case FEATURE_XINCLUDE_FIXUP_LANGUAGE:
+        return m_aSettings.isXIncludeFixupLanguage ();
       default:
         throw new SAXNotRecognizedException ("Feature '" + sName + "' is not recognized");
     }
@@ -250,6 +263,18 @@ public class PhXmlXMLReader implements XMLReader
       case FEATURE_LOAD_EXTERNAL_DTD:
         _changed ();
         m_aSettings.setLoadExternalDtd (bValue);
+        break;
+      case FEATURE_XINCLUDE:
+        _changed ();
+        m_aSettings.setXIncludeAware (bValue);
+        break;
+      case FEATURE_XINCLUDE_FIXUP_BASE_URIS:
+        _changed ();
+        m_aSettings.setXIncludeFixupBaseURIs (bValue);
+        break;
+      case FEATURE_XINCLUDE_FIXUP_LANGUAGE:
+        _changed ();
+        m_aSettings.setXIncludeFixupLanguage (bValue);
         break;
       default:
         throw new SAXNotRecognizedException ("Feature '" + sName + "' is not recognized");
@@ -487,7 +512,11 @@ public class PhXmlXMLReader implements XMLReader
       aSettings.setReportCDataBoundaries (m_aLexicalHandler != null);
       // predefined entities (&lt; etc.) are reported as entity boundaries, as the JDK does
       aSettings.setReportPredefinedEntities (true);
-      m_aScanner = new XmlScanner (aSettings, m_aSymbols);
+      // the XInclude scanner only when asked for: as long as its class is not loaded, the accessors of
+      // XmlScanner stay monomorphic. Without namespaces nothing is included, as in the JDK
+      m_aScanner = aSettings.isXIncludeAware () && aSettings.isNamespaceAware () ? XIncludeScanner.create (aSettings,
+                                                                                                          m_aSymbols)
+                                                                                  : new XmlScanner (aSettings, m_aSymbols);
       m_bSettingsChanged = false;
     }
     return m_aScanner;

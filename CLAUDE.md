@@ -14,6 +14,12 @@ only), ph-commons is used in tests only.
   and tests only for editions 1-4 (584 together) are not applicable. Reports: `ph-xml-parser-conformance/target/conformance-*.txt`.
   The gate is 100 %: there is no accepted-failure list in use (`src/test/resources/accepted-failures-*.txt` would be
   read if it existed - do not add one without the user's consent).
+- XInclude conformance: the same profile runs `XIncludeConformanceIT` against the W3C XInclude suite (XIncl20060927) in
+  `../../git-thirdparty/XIncl20060927` (system property `xmlparser.xinclude.dir`; never copy it in either): SAX and DOM x
+  fast/compact, 151 applicable of 174 tests, gate 100 %. Not applicable: `xpointer()` scheme, unexpanded and unparsed
+  entities; the four network tests only with `-Dxmlparser.xinclude.network=true`. Reports:
+  `target/xinclude-conformance-*.txt`. `XIncludePropertyTest` (core) compares with the JDK's XInclude; its filtered
+  deviations are the XInclude rows of `docs/jdk-differences.md` - keep both in sync.
 - Benchmarks: `ph-xml-parser-benchmark` (JMH, standalone POM, not in the reactor, never installed).
 - Names: project `ph-xml-parser` (formerly "phexp"), groupId and base package `com.helger.xmlparser`, modules
   `ph-xml-parser-*` (directory = artifactId), public classes prefixed `PhXml`. Upstream:
@@ -27,6 +33,7 @@ only), ph-commons is used in tests only.
 | | `com.helger.xmlparser.parser` | `XmlScanner` (pull scanner, the core), `AbstractDtdScanner`, `AbstractScannerBase`, `SymbolTable`/`XmlName`, `XmlChars`, `XmlParserSettings`, `EParserFlavour` |
 | | `com.helger.xmlparser.dtd` | DTD model, content model automaton (Glushkov, lazily determinised) |
 | | `com.helger.xmlparser.sax` | `PhXmlXMLReader` (SAX2), JAXP `PhXmlSAXParserFactory` (+ `PhXmlFastSAXParserFactory`, `PhXmlCompactSAXParserFactory`), schema validation via `ValidatorHandler` |
+| | `com.helger.xmlparser.xinclude` | `XIncludeScanner` (subclass of `XmlScanner`, XInclude 1.0 for SAX and both DOMs), `XPointer` (shorthand and `element()`) |
 | `ph-xml-parser-dom` | `com.helger.xmlparser.dom` | JAXP `DocumentBuilderFactory`, shared DOM algorithms |
 | | `com.helger.xmlparser.dom.fast` | fast flavour: complete, mutable W3C DOM Level 3 Core |
 | | `com.helger.xmlparser.dom.compact` | compact flavour: read-only DOM over parallel arrays (TinyTree-like), node objects created on demand and cached for identity |
@@ -46,11 +53,16 @@ only), ph-commons is used in tests only.
 - Internal entity replacement text is scanned in place from its `char []` (frame without reader): never modify an
   entity's array (line end normalisation in place happens only in frames with a reader).
 - The DTD is a cold path (correctness first, plain collections); real world validation is XSD via JAXP `setSchema`.
+- `XmlScanner` is not `final` only for `XIncludeScanner`: never subclass it otherwise, and create the XInclude scanner
+  only through `XIncludeScanner.create` (return type `XmlScanner`) when XInclude is on, so that the class is never
+  loaded otherwise and the accessors stay monomorphic. A new public accessor of `XmlScanner` must be overridden in
+  `XIncludeScanner` (forward to the child scanner of the current token). Internal callers inside the scanner (e.g.
+  `getCurrentBaseURI` for the DTD) must not be overridden.
 - Errors: fatal errors go through `AbstractScannerBase.fatal` (reported to the ErrorHandler, then thrown); validity
   errors through `vc`/`error` (only when validating).
 - Security defaults follow the JDK (entity expansion and size limits on, external access "all"); the name length
   limit is 100,000 (the JDK's 1,000 rejects valid W3C tests).
-- `DomAlgorithms` (textContent, namespace lookups, isEqualNode, compareDocumentPosition, wholeText) only uses the
+- `DomAlgorithms` (textContent, namespace lookups, isEqualNode, compareDocumentPosition, wholeText, element base URI) only uses the
   plain `org.w3c.dom` interfaces and is shared by both DOM flavours: keep its signatures stable and its walks iterative.
 - Fast DOM (`FastNode`): three references per node (owner = parent / owner element / document, next, previous; the
   previous of the first child is the last child), one shared immutable `FastName` per name (cache in `FastDocument`),
