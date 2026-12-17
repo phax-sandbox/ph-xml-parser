@@ -29,6 +29,7 @@ import java.util.List;
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.events.Attribute;
@@ -56,9 +57,9 @@ import com.helger.xmlparser.sax.RandomXmlGenerator;
 /**
  * Property based tests of the StAX readers: the JDK's StAX implementation
  * (<code>XMLInputFactory.newDefaultFactory ()</code>) is the reference for random well-formed
- * documents, in both flavours, with and without namespaces, coalescing and entity replacement; damaged
- * documents must be accepted or rejected like the JDK does. The documented deviations from the JDK
- * (docs/jdk-differences.md, section StAX) are filtered here - keep both in sync.
+ * documents, in both flavours, with and without namespaces, coalescing and entity replacement;
+ * damaged documents must be accepted or rejected like the JDK does. The documented deviations from
+ * the JDK (docs/jdk-differences.md, section StAX) are filtered here - keep both in sync.
  *
  * @author Philip Helger
  */
@@ -108,11 +109,13 @@ public final class StaxPropertyTest
   }
 
   /**
-   * Without namespace processing the JDK splits attribute names at the colon, ph-xml-parser keeps the
-   * qualified name as local name (documented deviation): both are compared as qualified names.
+   * Without namespace processing the JDK splits attribute names at the colon, ph-xml-parser keeps
+   * the qualified name as local name (documented deviation): both are compared as qualified names.
    */
   @NonNull
-  private static String _name (@Nullable final String sPrefix, @Nullable final String sURI, @NonNull final String sLocal)
+  private static String _name (@Nullable final String sPrefix,
+                               @Nullable final String sURI,
+                               @NonNull final String sLocal)
   {
     final String sQName = sPrefix == null || sPrefix.isEmpty () ? sLocal : sPrefix + ":" + sLocal;
     return sURI == null || sURI.isEmpty () ? sQName : "{" + sURI + "}" + sQName;
@@ -126,9 +129,12 @@ public final class StaxPropertyTest
 
   /**
    * Adds an event; adjacent text events of the same kind are merged, as the chunking of text is
-   * implementation specific (unless coalescing, where the JDK and ph-xml-parser must agree exactly).
+   * implementation specific (unless coalescing, where the JDK and ph-xml-parser must agree
+   * exactly).
    */
-  private static void _add (@NonNull final List <String> aEvents, @NonNull final String sEvent, final boolean bMergeText)
+  private static void _add (@NonNull final List <String> aEvents,
+                            @NonNull final String sEvent,
+                            final boolean bMergeText)
   {
     if (bMergeText && !aEvents.isEmpty ())
     {
@@ -150,7 +156,7 @@ public final class StaxPropertyTest
     final StringBuilder aSB = new StringBuilder ();
     switch (aReader.getEventType ())
     {
-      case XMLStreamReader.START_DOCUMENT:
+      case XMLStreamConstants.START_DOCUMENT:
         aSB.append ("SD:")
            .append (aReader.getVersion ())
            .append ('|')
@@ -160,47 +166,57 @@ public final class StaxPropertyTest
            .append ('|')
            .append (aReader.isStandalone ());
         break;
-      case XMLStreamReader.END_DOCUMENT:
+      case XMLStreamConstants.END_DOCUMENT:
         aSB.append ("ED");
         break;
-      case XMLStreamReader.START_ELEMENT:
+      case XMLStreamConstants.START_ELEMENT:
         aSB.append ("SE:").append (_name (aReader.getPrefix (), aReader.getNamespaceURI (), aReader.getLocalName ()));
         for (int i = 0; i < aReader.getNamespaceCount (); i++)
-          aSB.append (" ns(").append (aReader.getNamespacePrefix (i)).append ('=').append (aReader.getNamespaceURI (i)).append (')');
+          aSB.append (" ns(")
+             .append (aReader.getNamespacePrefix (i))
+             .append ('=')
+             .append (aReader.getNamespaceURI (i))
+             .append (')');
         for (int i = 0; i < aReader.getAttributeCount (); i++)
           if (aReader.isAttributeSpecified (i))
             aSB.append (' ')
-               .append (_name (aReader.getAttributePrefix (i), aReader.getAttributeNamespace (i), aReader.getAttributeLocalName (i)))
+               .append (_name (aReader.getAttributePrefix (i),
+                               aReader.getAttributeNamespace (i),
+                               aReader.getAttributeLocalName (i)))
                .append ("='")
                .append (aReader.getAttributeValue (i))
                .append ("' ")
                .append (aReader.getAttributeType (i));
         break;
-      case XMLStreamReader.END_ELEMENT:
+      case XMLStreamConstants.END_ELEMENT:
         aSB.append ("EE:").append (_name (aReader.getPrefix (), aReader.getNamespaceURI (), aReader.getLocalName ()));
         for (int i = 0; i < aReader.getNamespaceCount (); i++)
-          aSB.append (" ns(").append (aReader.getNamespacePrefix (i)).append ('=').append (aReader.getNamespaceURI (i)).append (')');
+          aSB.append (" ns(")
+             .append (aReader.getNamespacePrefix (i))
+             .append ('=')
+             .append (aReader.getNamespaceURI (i))
+             .append (')');
         break;
-      case XMLStreamReader.CHARACTERS:
+      case XMLStreamConstants.CHARACTERS:
         // the text through the zero copy accessors
         aSB.append ("C:").append (aReader.getTextCharacters (), aReader.getTextStart (), aReader.getTextLength ());
         break;
-      case XMLStreamReader.SPACE:
+      case XMLStreamConstants.SPACE:
         aSB.append ("S:").append (aReader.getText ());
         break;
-      case XMLStreamReader.CDATA:
+      case XMLStreamConstants.CDATA:
         aSB.append ("CD:").append (aReader.getText ());
         break;
-      case XMLStreamReader.COMMENT:
+      case XMLStreamConstants.COMMENT:
         aSB.append ("CO:").append (aReader.getText ());
         break;
-      case XMLStreamReader.PROCESSING_INSTRUCTION:
+      case XMLStreamConstants.PROCESSING_INSTRUCTION:
         aSB.append ("PI:").append (aReader.getPITarget ()).append ('|').append (aReader.getPIData ());
         break;
-      case XMLStreamReader.ENTITY_REFERENCE:
+      case XMLStreamConstants.ENTITY_REFERENCE:
         aSB.append ("ER:").append (aReader.getLocalName ()).append ('=').append (aReader.getText ());
         break;
-      case XMLStreamReader.DTD:
+      case XMLStreamConstants.DTD:
         // only the presence: the text differs in documented cases
         aSB.append ("DTD");
         break;
@@ -323,7 +339,7 @@ public final class StaxPropertyTest
                        .append (aER.getDeclaration () == null ? null : aER.getDeclaration ().getReplacementText ());
                   }
                   else
-                    if (aEvent.getEventType () == XMLStreamReader.DTD)
+                    if (aEvent.getEventType () == XMLStreamConstants.DTD)
                       aSB.append ("DTD");
                     else
                       aSB.append ('?').append (aEvent.getEventType ());
@@ -389,10 +405,10 @@ public final class StaxPropertyTest
                                    Generators.booleans (),
                                    Generators.booleans (),
                                    (sXml, eFlavour, aCoalescing, aReplacing) -> _assertStreamSameAsJdk (sXml,
-                                                                                                         eFlavour,
-                                                                                                         true,
-                                                                                                         aCoalescing.booleanValue (),
-                                                                                                         aReplacing.booleanValue ()));
+                                                                                                        eFlavour,
+                                                                                                        true,
+                                                                                                        aCoalescing.booleanValue (),
+                                                                                                        aReplacing.booleanValue ()));
   }
 
   @Test
@@ -403,10 +419,10 @@ public final class StaxPropertyTest
                                    Generators.booleans (),
                                    Generators.booleans (),
                                    (sXml, eFlavour, aCoalescing, aReplacing) -> _assertStreamSameAsJdk (sXml,
-                                                                                                         eFlavour,
-                                                                                                         true,
-                                                                                                         aCoalescing.booleanValue (),
-                                                                                                         aReplacing.booleanValue ()));
+                                                                                                        eFlavour,
+                                                                                                        true,
+                                                                                                        aCoalescing.booleanValue (),
+                                                                                                        aReplacing.booleanValue ()));
   }
 
   @Test
@@ -417,10 +433,10 @@ public final class StaxPropertyTest
                                    Generators.booleans (),
                                    Generators.booleans (),
                                    (sXml, eFlavour, aCoalescing, aReplacing) -> _assertStreamSameAsJdk (sXml,
-                                                                                                         eFlavour,
-                                                                                                         false,
-                                                                                                         aCoalescing.booleanValue (),
-                                                                                                         aReplacing.booleanValue ()));
+                                                                                                        eFlavour,
+                                                                                                        false,
+                                                                                                        aCoalescing.booleanValue (),
+                                                                                                        aReplacing.booleanValue ()));
   }
 
   @Test
@@ -453,7 +469,8 @@ public final class StaxPropertyTest
                                                     // a name with a leading colon in namespace mode
                                                     "The attribute name ':",
                                                     "The element name ':",
-                                                    // colons in PI targets, entity and notation names
+                                                    // colons in PI targets, entity and notation
+                                                    // names
                                                     "The processing instruction target '",
                                                     "The entity name '",
                                                     "The notation name '" };
@@ -467,8 +484,8 @@ public final class StaxPropertyTest
   }
 
   /**
-   * The JDK's StAX reader does not add DTD default attributes outside entity replacement text, so it
-   * does not see namespace errors of a defaulted attribute (an unbound prefix, a name that is no
+   * The JDK's StAX reader does not add DTD default attributes outside entity replacement text, so
+   * it does not see namespace errors of a defaulted attribute (an unbound prefix, a name that is no
    * qualified name). Documented deviation; the JDK's SAX parser rejects them like ph-xml-parser.
    */
   private static boolean _isNamespaceErrorOfDefaultedAttribute (@NonNull final String sOwnError,
@@ -486,7 +503,8 @@ public final class StaxPropertyTest
         break;
       }
     }
-    if (sAttrName == null || !(sOwnError.contains ("is not bound") || sOwnError.contains ("is not a valid qualified name")))
+    if (sAttrName == null ||
+        !(sOwnError.contains ("is not bound") || sOwnError.contains ("is not a valid qualified name")))
       return false;
     final int nAttList = sDoc.indexOf ("<!ATTLIST");
     return nAttList >= 0 && sDoc.indexOf (" " + sAttrName + " ", nAttList) >= 0;
@@ -497,65 +515,80 @@ public final class StaxPropertyTest
   {
     final IGenerator <byte []> aValid = new RandomXmlGenerator (true, true, 3).setParameterEntities (false)
                                                                               .map (s -> s.getBytes (StandardCharsets.UTF_8));
-    new PropertyChecker ().setTries (1000).forAll (Generators.mutatedByteArrays (aValid), FLAVOURS, (aBytes, eFlavour) -> {
-      final List <String> aOwnEvents = new ArrayList <> ();
-      String sOwnError = null;
-      try
-      {
-        final XMLStreamReader aReader = _own (eFlavour, true, true, true).createXMLStreamReader (new ByteArrayInputStream (aBytes));
-        _add (aOwnEvents, _describeStreamEvent (aReader), false);
-        while (aReader.hasNext ())
-        {
-          aReader.next ();
-          _add (aOwnEvents, _describeStreamEvent (aReader), false);
-        }
-        aReader.close ();
-      }
-      catch (final XMLStreamException ex)
-      {
-        sOwnError = ex.getMessage ();
-      }
-      catch (final RuntimeException ex)
-      {
-        throw new AssertionError ("Unexpected exception for " + new String (aBytes, StandardCharsets.ISO_8859_1), ex);
-      }
-      final List <String> aJdkEvents = new ArrayList <> ();
-      String sJdkError = null;
-      try
-      {
-        final XMLStreamReader aReader = _jdk (true, true, true).createXMLStreamReader (new ByteArrayInputStream (aBytes));
-        _add (aJdkEvents, _describeStreamEvent (aReader), false);
-        while (aReader.hasNext ())
-        {
-          aReader.next ();
-          _add (aJdkEvents, _describeStreamEvent (aReader), false);
-        }
-        aReader.close ();
-      }
-      catch (final XMLStreamException ex)
-      {
-        sJdkError = ex.getMessage ();
-      }
-      catch (final RuntimeException ex)
-      {
-        // the JDK parser has its own problems - not the subject of this test
-        PropertyAssume.that (false);
-        return;
-      }
-      final String sDoc = new String (aBytes, StandardCharsets.UTF_8);
-      PropertyAssume.that (!(sJdkError == null && sOwnError != null && _isKnownJdkLeniency (sOwnError)));
-      PropertyAssume.that (!(sJdkError == null && sOwnError != null && _isNamespaceErrorOfDefaultedAttribute (sOwnError, sDoc)));
-      PropertyAssume.that (sDoc.codePoints ().allMatch (RandomXmlGenerator::isKnownCodePoint));
-      // XML 1.0 5th edition: a version 1.x other than 1.0 is processed as 1.0; the JDK rejects it
-      PropertyAssume.that (!(sOwnError == null &&
-                             sJdkError != null &&
-                             sDoc.startsWith ("<?xml version=") &&
-                             !sDoc.startsWith ("<?xml version=\"1.0\"") &&
-                             !sDoc.startsWith ("<?xml version='1.0'")));
-      assertTrue ("Acceptance differs (JDK: " + sJdkError + ", ph-xml-parser: " + sOwnError + ") for\n" + sDoc,
-                  (sJdkError == null) == (sOwnError == null));
-      if (sJdkError == null)
-        assertEquals (sDoc, String.join ("\n", aJdkEvents), String.join ("\n", aOwnEvents));
-    });
+    new PropertyChecker ().setTries (1000)
+                          .forAll (Generators.mutatedByteArrays (aValid), FLAVOURS, (aBytes, eFlavour) -> {
+                            final List <String> aOwnEvents = new ArrayList <> ();
+                            String sOwnError = null;
+                            try
+                            {
+                              final XMLStreamReader aReader = _own (eFlavour, true, true, true).createXMLStreamReader (
+                                                                                                                       new ByteArrayInputStream (aBytes));
+                              _add (aOwnEvents, _describeStreamEvent (aReader), false);
+                              while (aReader.hasNext ())
+                              {
+                                aReader.next ();
+                                _add (aOwnEvents, _describeStreamEvent (aReader), false);
+                              }
+                              aReader.close ();
+                            }
+                            catch (final XMLStreamException ex)
+                            {
+                              sOwnError = ex.getMessage ();
+                            }
+                            catch (final RuntimeException ex)
+                            {
+                              throw new AssertionError ("Unexpected exception for " +
+                                                        new String (aBytes, StandardCharsets.ISO_8859_1),
+                                                        ex);
+                            }
+                            final List <String> aJdkEvents = new ArrayList <> ();
+                            String sJdkError = null;
+                            try
+                            {
+                              final XMLStreamReader aReader = _jdk (true, true, true).createXMLStreamReader (
+                                                                                                             new ByteArrayInputStream (aBytes));
+                              _add (aJdkEvents, _describeStreamEvent (aReader), false);
+                              while (aReader.hasNext ())
+                              {
+                                aReader.next ();
+                                _add (aJdkEvents, _describeStreamEvent (aReader), false);
+                              }
+                              aReader.close ();
+                            }
+                            catch (final XMLStreamException ex)
+                            {
+                              sJdkError = ex.getMessage ();
+                            }
+                            catch (final RuntimeException ex)
+                            {
+                              // the JDK parser has its own problems - not the subject of this test
+                              PropertyAssume.that (false);
+                              return;
+                            }
+                            final String sDoc = new String (aBytes, StandardCharsets.UTF_8);
+                            PropertyAssume.that (!(sJdkError == null &&
+                                                   sOwnError != null &&
+                                                   _isKnownJdkLeniency (sOwnError)));
+                            PropertyAssume.that (!(sJdkError == null &&
+                                                   sOwnError != null &&
+                                                   _isNamespaceErrorOfDefaultedAttribute (sOwnError, sDoc)));
+                            PropertyAssume.that (sDoc.codePoints ().allMatch (RandomXmlGenerator::isKnownCodePoint));
+                            // XML 1.0 5th edition: a version 1.x other than 1.0 is processed as
+                            // 1.0; the JDK rejects it
+                            PropertyAssume.that (!(sOwnError == null &&
+                                                   sJdkError != null &&
+                                                   sDoc.startsWith ("<?xml version=") &&
+                                                   !sDoc.startsWith ("<?xml version=\"1.0\"") &&
+                                                   !sDoc.startsWith ("<?xml version='1.0'")));
+                            assertTrue ("Acceptance differs (JDK: " +
+                                        sJdkError +
+                                        ", ph-xml-parser: " +
+                                        sOwnError +
+                                        ") for\n" +
+                                        sDoc,
+                                        (sJdkError == null) == (sOwnError == null));
+                            if (sJdkError == null)
+                              assertEquals (sDoc, String.join ("\n", aJdkEvents), String.join ("\n", aOwnEvents));
+                          });
   }
 }

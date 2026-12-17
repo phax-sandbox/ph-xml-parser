@@ -77,17 +77,10 @@ abstract class AbstractStaxEvent implements XMLEvent
       final char c = sValue.charAt (i);
       switch (c)
       {
-        case '<':
-          aWriter.write ("&lt;");
-          break;
-        case '&':
-          aWriter.write ("&amp;");
-          break;
-        case '"':
-          aWriter.write ("&quot;");
-          break;
-        default:
-          aWriter.write (c);
+        case '<' -> aWriter.write ("&lt;");
+        case '&' -> aWriter.write ("&amp;");
+        case '"' -> aWriter.write ("&quot;");
+        default -> aWriter.write (c);
       }
     }
   }

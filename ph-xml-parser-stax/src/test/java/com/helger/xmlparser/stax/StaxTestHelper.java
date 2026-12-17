@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
@@ -62,17 +63,17 @@ final class StaxTestHelper
   {
     return switch (aReader.getEventType ())
     {
-      case XMLStreamReader.START_DOCUMENT -> "SD";
-      case XMLStreamReader.END_DOCUMENT -> "ED";
-      case XMLStreamReader.START_ELEMENT -> "SE:" + aReader.getName ();
-      case XMLStreamReader.END_ELEMENT -> "EE:" + aReader.getName ();
-      case XMLStreamReader.CHARACTERS -> "C:" + aReader.getText ();
-      case XMLStreamReader.SPACE -> "S:" + aReader.getText ();
-      case XMLStreamReader.CDATA -> "CD:" + aReader.getText ();
-      case XMLStreamReader.COMMENT -> "CO:" + aReader.getText ();
-      case XMLStreamReader.PROCESSING_INSTRUCTION -> "PI:" + aReader.getPITarget () + "|" + aReader.getPIData ();
-      case XMLStreamReader.ENTITY_REFERENCE -> "ER:" + aReader.getLocalName () + "=" + aReader.getText ();
-      case XMLStreamReader.DTD -> "DTD:" + aReader.getText ();
+      case XMLStreamConstants.START_DOCUMENT -> "SD";
+      case XMLStreamConstants.END_DOCUMENT -> "ED";
+      case XMLStreamConstants.START_ELEMENT -> "SE:" + aReader.getName ();
+      case XMLStreamConstants.END_ELEMENT -> "EE:" + aReader.getName ();
+      case XMLStreamConstants.CHARACTERS -> "C:" + aReader.getText ();
+      case XMLStreamConstants.SPACE -> "S:" + aReader.getText ();
+      case XMLStreamConstants.CDATA -> "CD:" + aReader.getText ();
+      case XMLStreamConstants.COMMENT -> "CO:" + aReader.getText ();
+      case XMLStreamConstants.PROCESSING_INSTRUCTION -> "PI:" + aReader.getPITarget () + "|" + aReader.getPIData ();
+      case XMLStreamConstants.ENTITY_REFERENCE -> "ER:" + aReader.getLocalName () + "=" + aReader.getText ();
+      case XMLStreamConstants.DTD -> "DTD:" + aReader.getText ();
       default -> "?" + aReader.getEventType ();
     };
   }
@@ -89,7 +90,8 @@ final class StaxTestHelper
    *         on error
    */
   @NonNull
-  static List <String> events (@NonNull final XMLInputFactory aFactory, @NonNull final String sXml) throws XMLStreamException
+  static List <String> events (@NonNull final XMLInputFactory aFactory,
+                               @NonNull final String sXml) throws XMLStreamException
   {
     final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (sXml));
     final List <String> ret = new ArrayList <> ();

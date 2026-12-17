@@ -50,11 +50,10 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * flavour; {@link PhXmlCompactXMLInputFactory} creates the compact one.
  * <p>
  * Supported properties: all standard ones ({@link #IS_VALIDATING} is DTD validation, with validity
- * errors going to the {@link XMLReporter}), the JDK property
- * {@value #PROPERTY_REPORT_CDATA_EVENT}, {@link XMLConstants#ACCESS_EXTERNAL_DTD}, the JDK limit
- * properties (<code>jdk.xml.*</code> and their Oracle names, as for the SAX reader) and
- * {@value PhXmlXMLReader#PROPERTY_FLAVOUR}. Boolean properties also accept the strings "true" and
- * "false".
+ * errors going to the {@link XMLReporter}), the JDK property {@value #PROPERTY_REPORT_CDATA_EVENT},
+ * {@link XMLConstants#ACCESS_EXTERNAL_DTD}, the JDK limit properties (<code>jdk.xml.*</code> and
+ * their Oracle names, as for the SAX reader) and {@value PhXmlXMLReader#PROPERTY_FLAVOUR}. Boolean
+ * properties also accept the strings "true" and "false".
  * <p>
  * Each reader gets a copy of the configuration when it is created. Streams and readers given by the
  * caller are never closed by the reader (as the StAX javadoc of {@link XMLStreamReader#close()}
@@ -168,8 +167,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   /**
    * @param sName
    *        A property name. May not be <code>null</code>.
-   * @return <code>true</code> if the property is one of those the SAX reader maps (flavour, external
-   *         DTD access, JDK limits)
+   * @return <code>true</code> if the property is one of those the SAX reader maps (flavour,
+   *         external DTD access, JDK limits)
    */
   private static boolean _isSinkProperty (@NonNull final String sName)
   {
@@ -185,6 +184,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
     return new IllegalArgumentException ("Property '" + sName + "' is not supported");
   }
 
+  @Override
   public boolean isPropertySupported (final String sName)
   {
     if (sName == null)
@@ -411,7 +411,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   }
 
   @NonNull
-  private static InputSource _toInputSource (@Nullable final String sSystemID, @Nullable final InputStream aIS) throws XMLStreamException
+  private static InputSource _toInputSource (@Nullable final String sSystemID,
+                                             @Nullable final InputStream aIS) throws XMLStreamException
   {
     if (aIS == null)
       throw new XMLStreamException ("The input stream must not be null");
@@ -421,7 +422,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   }
 
   @NonNull
-  private static InputSource _toInputSource (@Nullable final String sSystemID, @Nullable final Reader aReader) throws XMLStreamException
+  private static InputSource _toInputSource (@Nullable final String sSystemID,
+                                             @Nullable final Reader aReader) throws XMLStreamException
   {
     if (aReader == null)
       throw new XMLStreamException ("The reader must not be null");
@@ -495,7 +497,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   @NonNull
   private XMLEventReader _createEventReader (@NonNull final XMLStreamReader aReader)
   {
-    final XMLEventAllocator aAllocator = m_aAllocator == null ? new PhXmlXMLEventAllocator () : m_aAllocator.newInstance ();
+    final XMLEventAllocator aAllocator = m_aAllocator == null ? new PhXmlXMLEventAllocator ()
+                                                              : m_aAllocator.newInstance ();
     return new PhXmlXMLEventReader (aReader, aAllocator);
   }
 
@@ -552,7 +555,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
 
   @Override
   @NonNull
-  public XMLStreamReader createFilteredReader (final XMLStreamReader aReader, final StreamFilter aFilter) throws XMLStreamException
+  public XMLStreamReader createFilteredReader (final XMLStreamReader aReader,
+                                               final StreamFilter aFilter) throws XMLStreamException
   {
     if (aReader == null || aFilter == null)
       throw new XMLStreamException ("The reader and the filter must not be null");
@@ -561,7 +565,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
 
   @Override
   @NonNull
-  public XMLEventReader createFilteredReader (final XMLEventReader aReader, final EventFilter aFilter) throws XMLStreamException
+  public XMLEventReader createFilteredReader (final XMLEventReader aReader,
+                                              final EventFilter aFilter) throws XMLStreamException
   {
     if (aReader == null || aFilter == null)
       throw new XMLStreamException ("The reader and the filter must not be null");

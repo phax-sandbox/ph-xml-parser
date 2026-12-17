@@ -42,6 +42,7 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLResolver;
+import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.dom.DOMSource;
@@ -264,13 +265,13 @@ public final class PhXmlXMLInputFactoryTest
     for (final XMLInputFactory aFactory : factories ())
     {
       final List <Function <XMLInputFactory, XMLStreamReader>> aCreators = new ArrayList <> ();
-      aCreators.add (f -> _create ( () -> f.createXMLStreamReader (new StringReader ("<a>ä</a>"))));
-      aCreators.add (f -> _create ( () -> f.createXMLStreamReader ("urn:x", new StringReader ("<a>ä</a>"))));
-      aCreators.add (f -> _create ( () -> f.createXMLStreamReader (new ByteArrayInputStream (aLatin1), "ISO-8859-1")));
-      aCreators.add (f -> _create ( () -> f.createXMLStreamReader (new StreamSource (sURI))));
-      aCreators.add (f -> _create ( () -> f.createXMLStreamReader (new StreamSource (new StringReader ("<a>ä</a>")))));
-      aCreators.add (f -> _create ( () -> f.createXMLStreamReader (new StreamSource (new ByteArrayInputStream (aUTF8),
-                                                                                     sURI))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StringReader ("<a>ä</a>"))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader ("urn:x", new StringReader ("<a>ä</a>"))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new ByteArrayInputStream (aLatin1), "ISO-8859-1")));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (sURI))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (new StringReader ("<a>ä</a>")))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (new ByteArrayInputStream (aUTF8),
+                                                                                    sURI))));
       for (final Function <XMLInputFactory, XMLStreamReader> aCreator : aCreators)
       {
         final XMLStreamReader aReader = aCreator.apply (aFactory);
@@ -392,7 +393,7 @@ public final class PhXmlXMLInputFactoryTest
     for (final XMLInputFactory aFactory : factories ())
     {
       final List <TrackingInputStream> aOpened = new ArrayList <> ();
-      aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> {
+      aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> {
         final TrackingInputStream ret = new TrackingInputStream ("<!ENTITY e 'v'>");
         aOpened.add (ret);
         return ret;
@@ -412,33 +413,27 @@ public final class PhXmlXMLInputFactoryTest
     for (final XMLInputFactory aFactory : factories ())
     {
       final List <String> aCalls = new ArrayList <> ();
-      aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> {
+      aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> {
         aCalls.add (sPub + "|" + sSys + "|" + sBase + "|" + sNS);
         return sSys.endsWith (".dtd") ? new ByteArrayInputStream ("<!ENTITY % p SYSTEM 'p.ent'>%p;".getBytes (StandardCharsets.UTF_8))
                                       : sSys.endsWith (".ent") ? new StringReader ("<!ENTITY e SYSTEM 'sub/e.xml'>")
                                                                : new StreamSource (new StringReader ("ext<b/>"));
       });
-      assertEquals (list ("SD",
-                          "DTD:<!DOCTYPE a PUBLIC 'pid' 'a.dtd'>",
-                          "SE:a",
-                          "C:ext",
-                          "SE:b",
-                          "EE:b",
-                          "EE:a",
-                          "ED"),
+      assertEquals (list ("SD", "DTD:<!DOCTYPE a PUBLIC 'pid' 'a.dtd'>", "SE:a", "C:ext", "SE:b", "EE:b", "EE:a", "ED"),
                     _events (aFactory, "<!DOCTYPE a PUBLIC 'pid' 'a.dtd'><a>&e;</a>"));
       // the system ID as written, the base URI apart, no namespace
       assertEquals (list ("pid|a.dtd|http://example.org/dir/doc.xml|null",
                           "null|p.ent|http://example.org/dir/a.dtd|null",
-                          "null|sub/e.xml|http://example.org/dir/p.ent|null"),
-                    aCalls);
+                          "null|sub/e.xml|http://example.org/dir/p.ent|null"), aCalls);
     }
   }
 
   @NonNull
-  private static List <String> _events (@NonNull final XMLInputFactory aFactory, @NonNull final String sXml) throws XMLStreamException
+  private static List <String> _events (@NonNull final XMLInputFactory aFactory,
+                                        @NonNull final String sXml) throws XMLStreamException
   {
-    final XMLStreamReader aReader = aFactory.createXMLStreamReader ("http://example.org/dir/doc.xml", new StringReader (sXml));
+    final XMLStreamReader aReader = aFactory.createXMLStreamReader ("http://example.org/dir/doc.xml",
+                                                                    new StringReader (sXml));
     final List <String> ret = new ArrayList <> ();
     ret.add (StaxTestHelper.describe (aReader));
     while (aReader.hasNext ())
@@ -461,10 +456,10 @@ public final class PhXmlXMLInputFactoryTest
       for (final XMLInputFactory aFactory : factories ())
       {
         // null and results of other types: the default resolution
-        aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> aResult);
+        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> aResult);
         final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StreamSource (aDoc.toURI ().toString ()));
         // nextTag does not skip the DTD (as with the JDK)
-        assertEquals (XMLStreamReader.DTD, aReader.next ());
+        assertEquals (XMLStreamConstants.DTD, aReader.next ());
         aReader.nextTag ();
         assertEquals ("fromfile", aReader.getElementText ());
         aReader.close ();
@@ -482,9 +477,7 @@ public final class PhXmlXMLInputFactoryTest
       {
         // the resolver's own exception is passed on unchanged
         final XMLStreamException aOwn = new XMLStreamException ("resolver failed");
-        aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> {
-          throw aOwn;
-        });
+        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> { throw aOwn; });
         try
         {
           events (aFactory, sDoc);
@@ -497,9 +490,7 @@ public final class PhXmlXMLInputFactoryTest
 
         // a runtime exception too
         final IllegalStateException aRT = new IllegalStateException ("boom");
-        aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> {
-          throw aRT;
-        });
+        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> { throw aRT; });
         try
         {
           events (aFactory, sDoc);
@@ -511,7 +502,7 @@ public final class PhXmlXMLInputFactoryTest
         }
 
         // an empty stream source: nothing to read
-        aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> new StreamSource ());
+        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> new StreamSource ());
         try
         {
           events (aFactory, sDoc);
@@ -523,7 +514,7 @@ public final class PhXmlXMLInputFactoryTest
         }
 
         // garbage content: malformed
-        aFactory.setXMLResolver ( (sPub, sSys, sBase, sNS) -> new StringReader ("<!ENTITY <<garbage"));
+        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> new StringReader ("<!ENTITY <<garbage"));
         try
         {
           events (aFactory, sDoc);
@@ -568,14 +559,23 @@ public final class PhXmlXMLInputFactoryTest
     final String sXml = sDoctype + "<a>&e;</a>";
     for (final XMLInputFactory aFactory : factories ())
     {
-      final List <String> aExpanded = list ("SD", "DTD:" + sDoctype, "SE:a", "C:ext", "SE:b", "EE:b", "C:text", "EE:a", "ED");
+      final List <String> aExpanded = list ("SD",
+                                            "DTD:" + sDoctype,
+                                            "SE:a",
+                                            "C:ext",
+                                            "SE:b",
+                                            "EE:b",
+                                            "C:text",
+                                            "EE:a",
+                                            "ED");
       assertEquals (aExpanded, events (aFactory, sXml));
       // not replacing: external entities are still read (as with the JDK)
       aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.FALSE);
       assertEquals (aExpanded, events (aFactory, sXml));
       // and not supported: a reference with the absolute system ID as text
       aFactory.setProperty (XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
-      assertEquals (list ("SD", "DTD:" + sDoctype, "SE:a", "ER:e=" + aEnt.toURI (), "EE:a", "ED"), events (aFactory, sXml));
+      assertEquals (list ("SD", "DTD:" + sDoctype, "SE:a", "ER:e=" + aEnt.toURI (), "EE:a", "ED"),
+                    events (aFactory, sXml));
       // replacing but not supported: silently dropped
       aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.TRUE);
       assertEquals (list ("SD", "DTD:" + sDoctype, "SE:a", "EE:a", "ED"), events (aFactory, sXml));
@@ -599,7 +599,8 @@ public final class PhXmlXMLInputFactoryTest
       }
       // without DTD support it is not read
       aFactory.setProperty (XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
-      assertEquals (5, events (aFactory, "<!DOCTYPE a SYSTEM 'file:/nonexistent-ph-xml-parser-test/a.dtd'><a/>").size ());
+      assertEquals (5,
+                    events (aFactory, "<!DOCTYPE a SYSTEM 'file:/nonexistent-ph-xml-parser-test/a.dtd'><a/>").size ());
     }
   }
 }

@@ -144,12 +144,14 @@ public class PhXmlXMLEventReader implements XMLEventReader
     if (!m_aLast.isStartElement ())
       throw new XMLStreamException ("The last event must be START_ELEMENT to read the element text",
                                     m_aLast.getLocation ());
+
     final StringBuilder aSB = new StringBuilder ();
     while (true)
     {
       final XMLEvent aEvent = nextEvent ();
       if (aEvent.isEndElement ())
         return aSB.toString ();
+
       if (aEvent instanceof final Characters aChars)
         aSB.append (aChars.getData ());
       else
@@ -178,15 +180,14 @@ public class PhXmlXMLEventReader implements XMLEventReader
       final XMLEvent aEvent = nextEvent ();
       if (aEvent.isStartElement () || aEvent.isEndElement ())
         return aEvent;
+
       final boolean bSkip = switch (aEvent.getEventType ())
       {
-        case XMLStreamConstants.COMMENT,
-             XMLStreamConstants.PROCESSING_INSTRUCTION,
-             XMLStreamConstants.SPACE,
-             XMLStreamConstants.START_DOCUMENT -> true;
+        case XMLStreamConstants.COMMENT, XMLStreamConstants.PROCESSING_INSTRUCTION, XMLStreamConstants.SPACE, XMLStreamConstants.START_DOCUMENT -> true;
         case XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA -> ((Characters) aEvent).isWhiteSpace ();
         default -> false;
       };
+
       if (!bSkip)
         throw new XMLStreamException ("Found " +
                                       PhXmlXMLStreamReader.getEventTypeName (aEvent.getEventType ()) +

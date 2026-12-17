@@ -103,7 +103,7 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
   private static List <NotationDeclaration> _getNotations (@NonNull final XMLStreamReader aReader)
   {
     final Object aValue = aReader.getProperty (PhXmlXMLStreamReader.PROPERTY_NOTATIONS);
-    if (aValue instanceof List <?> aList && !aList.isEmpty ())
+    if (aValue instanceof final List <?> aList && !aList.isEmpty ())
       return (List <NotationDeclaration>) aList;
     // as with the JDK's DTD event: null if there is none
     return null;

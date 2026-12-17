@@ -32,6 +32,7 @@ import java.util.List;
 import javax.xml.namespace.NamespaceContext;
 import javax.xml.stream.Location;
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
@@ -88,7 +89,7 @@ public final class ScannerReuseTest
       aSecond.nextTag ();
       assertEquals ("y", aSecond.getLocalName ());
       // the first reader still answers for its own END_DOCUMENT state
-      assertEquals (XMLStreamReader.END_DOCUMENT, aFirst.getEventType ());
+      assertEquals (XMLStreamConstants.END_DOCUMENT, aFirst.getEventType ());
       assertFalse (aFirst.hasNext ());
       assertEquals ("1.0", aFirst.getVersion ());
       final Location aLocation = aFirst.getLocation ();
@@ -121,8 +122,7 @@ public final class ScannerReuseTest
       aFirst.nextTag ();
       aSecond.nextTag ();
       // a third reader, while both others are in use, and read to the end in between
-      assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"),
-                    events (aFactory, DOC_B));
+      assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"), events (aFactory, DOC_B));
       assertEquals ("{urn:a}a", aFirst.getName ().toString ());
       assertEquals ("b", aSecond.getName ().toString ());
       assertEquals (list ("SE:{urn:a}x", "C:one", "EE:{urn:a}x", "EE:{urn:a}a", "ED"), _readRest (aFirst));
@@ -138,8 +138,7 @@ public final class ScannerReuseTest
       final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new StringReader (DOC_A));
       aFirst.nextTag ();
       aFirst.close ();
-      assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"),
-                    events (aFactory, DOC_B));
+      assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"), events (aFactory, DOC_B));
     }
   }
 
@@ -158,8 +157,7 @@ public final class ScannerReuseTest
       {
         // expected
       }
-      assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"),
-                    events (aFactory, DOC_B));
+      assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"), events (aFactory, DOC_B));
     }
   }
 
@@ -188,7 +186,7 @@ public final class ScannerReuseTest
       final List <Thread> aThreads = new ArrayList <> ();
       for (int t = 0; t < 4; t++)
       {
-        final Thread aThread = new Thread ( () -> {
+        final Thread aThread = new Thread (() -> {
           try
           {
             for (int i = 0; i < 200; i++)
