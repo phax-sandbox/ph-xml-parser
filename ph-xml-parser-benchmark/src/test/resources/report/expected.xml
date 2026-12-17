@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<benchmarkReport xmlns="urn:com:helger:xmlparser:benchmark-report:1">
+  <environment>
+    <entry key="Tool">ph-xml-parser-bench test</entry>
+    <entry key="Java">Test JDK 21</entry>
+  </environment>
+  <settings>
+    <entry key="Preset">quick</entry>
+    <entry key="JVM arguments">-Xms2g -Xmx2g</entry>
+  </settings>
+  <file path="/data/invoice.xml" size="2097152" encoding="UTF-8" hasDoctype="false">
+    <result target="sax:jdk" api="sax" implementation="jdk" version="JDK 21" status="ok" timeNs="4000000.0" errorNs="40000.0" mibPerSecond="500.0" factorToFastest="4705.882352941177" factorToJdk="1.0" allocBytesPerParse="123456.0">
+      <counts elements="100" attributes="20" textChars="5000"/>
+    </result>
+    <result target="sax:ph-xml-parser-fast" api="sax" implementation="ph-xml-parser-fast" version="0.1.0" status="ok" timeNs="2000000.0" mibPerSecond="1000.0" factorToFastest="2352.9411764705883" factorToJdk="0.5" allocBytesPerParse="2048.0">
+      <counts elements="100" attributes="20" textChars="5000"/>
+    </result>
+    <result target="sax:aalto" api="sax" implementation="aalto" version="1.4.0" status="error">
+      <message>WFCException: "quoted" &lt;tag&gt; &amp; more
+second line</message>
+    </result>
+    <result target="sax:woodstox" api="sax" implementation="woodstox" version="7.3.0" status="ok" timeNs="850.0" errorNs="12.5" mibPerSecond="2352941.1764705884" factorToFastest="1.0" factorToJdk="2.125E-4" countsMismatchWith="sax:jdk">
+      <counts elements="100" attributes="19" textChars="5000"/>
+    </result>
+    <result target="dom:ph-xml-parser-compact" api="dom" implementation="ph-xml-parser-compact" version="0.1.0" status="ok" timeNs="6500000.0" errorNs="100000.0" mibPerSecond="307.6923076923077" factorToFastest="1.0" retainedBytes="3145728">
+      <counts elements="100" attributes="20" textChars="5000"/>
+    </result>
+    <result target="sax:bfo" api="sax" implementation="bfo" version="-" status="not-available">
+      <message>Not on the class path</message>
+    </result>
+  </file>
+  <file path="/data/broken | file.xml" size="10"></file>
+</benchmarkReport>

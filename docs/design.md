@@ -217,6 +217,34 @@ Where the specifications leave a choice, ph-xml-parser does what the JDK parser 
 the JDK deviates from the specifications, ph-xml-parser follows the specifications; these cases are listed in
 [jdk-differences.md](jdk-differences.md).
 
+## Benchmark tool for user files
+
+`ph-xml-parser-bench` (module `ph-xml-parser-benchmark`) lets anyone measure the parsers on their own documents, so
+that the performance claims can be checked against real data, not only the generated documents of `BenchData`.
+
+* **One list of parsers.** `ParseTargets` names every target as `api:implementation` and knows its availability and
+  library version; the parsers are created by the factories of the JMH benchmarks and do the work of `Workloads` /
+  `TreeModels`. A new parser is added there once and is then part of the tool; the `@Param` lists of the JMH
+  benchmarks still have to be extended by hand (annotation values must be constants).
+* **JMH, one forked JVM per target.** In one JVM the JIT profile collected for one parser can slow down the next one
+  (profile pollution of shared code such as the JAXP and `java.io` paths); a fork per target avoids that. JMH gives the forks,
+  warm-up, the confidence interval and the GC profiler. The tool drives JMH from code (`Runner.runSingle` per target
+  and file, `UserFileBenchmark` with the parameters `target`, `file` and `blockExternal`), so that it can report
+  progress and keep running when one target fails. The default preset has five measurement iterations: with three,
+  the 99.9 % interval of JMH (Student's t = 31.6) is too wide to mean anything.
+* **Check before measuring.** Every target parses each file once in the tool's JVM. Errors are reported instead of
+  measured; the counts (elements, attributes without namespace declarations, text characters) are compared within
+  each API only (the APIs legitimately differ), and the reference is the result most targets share, not the JDK: the
+  JDK's StAX reader does not report DTD default attributes, so taking it as the reference would flag the correct
+  readers.
+* **External entities off by default.** The parsers handle external DTDs differently (the JDK loads them even when not
+  validating, MXParser never does). By default every external DTD and entity is resolved to empty content through the
+  standard hooks (`EntityResolver`, `XMLResolver`), which needs no network and treats all parsers alike;
+  `--external on` keeps each parser's default.
+* **Plain JDK report writers.** Text, Markdown, JSON and XML (`XMLStreamWriter` of the JDK, with an XSD) are written
+  without additional libraries; the library versions come from a properties file filtered by Maven, because the
+  shaded jar has no manifests of the libraries.
+
 ## Testing strategy
 
 * **Conformance:** the W3C suite in four modes, 100 % gate (module `ph-xml-parser-conformance`, `mvn verify -Pconformance`).

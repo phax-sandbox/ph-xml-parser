@@ -40,15 +40,16 @@ public final class ProfileMain
     final SAXParserFactory aSPF = SaxParseBenchmark.createFactory (aArgs[1]);
     aSPF.setNamespaceAware (true);
     final XMLReader aReader = aSPF.newSAXParser ().getXMLReader ();
-    final SaxParseBenchmark.CountingHandler aHandler = new SaxParseBenchmark.CountingHandler ();
+    final Workloads.CountingHandler aHandler = new Workloads.CountingHandler ();
     aReader.setContentHandler (aHandler);
     final long nEnd = System.nanoTime () + Long.parseLong (aArgs[2]) * 1_000_000_000L;
     long nCount = 0;
     long nParses = 0;
     while (System.nanoTime () < nEnd)
     {
+      aHandler.reset ();
       aReader.parse (new InputSource (new ByteArrayInputStream (aBytes)));
-      nCount += aHandler.m_nCount;
+      nCount += aHandler.getCount ();
       nParses++;
     }
     System.err.println (nParses + " parses, checksum " + nCount);

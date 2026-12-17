@@ -34,7 +34,7 @@ Status:
 | `ph-xml-parser-stax` | StAX `XMLStreamReader` and `XMLEventReader`, `XMLInputFactory` (reading only, no writer) |
 | `ph-xml-parser-jaxp-services` | Only `META-INF/services` registrations: add it to make ph-xml-parser the JAXP default (`SAXParserFactory.newInstance ()`, `DocumentBuilderFactory.newInstance ()`, `XMLInputFactory.newInstance ()`) |
 | `ph-xml-parser-conformance` | W3C XML test suite harness (not deployed) |
-| `ph-xml-parser-benchmark` | JMH benchmarks against the JDK parser, Xerces, Woodstox, Aalto, CelerXML, BFO SAX, MXParser, Saxon and phoxtrot, and a W3C well-formedness check of all of them (standalone, not deployed) |
+| `ph-xml-parser-benchmark` | JMH benchmarks against the JDK parser, Xerces, Woodstox, Aalto, CelerXML, BFO SAX, MXParser, Saxon and phoxtrot, a W3C well-formedness check of all of them, and the command line tool `ph-xml-parser-bench` for your own XML files (standalone, not deployed) |
 
 Requires Java 21.
 
@@ -125,6 +125,37 @@ The conformance tests expect the unpacked W3C suite (https://www.w3.org/XML/Test
 
 Property tests: `-Dph.property.tries.factor=50` for a longer run, `-Dph.property.seed=<n>` to replay a failure.
 
+## Benchmark your own XML
+
+`ph-xml-parser-bench` parses your XML files with every supported parser and API and measures them with JMH: SAX
+(JDK, Xerces, Woodstox, Aalto, CelerXML, BFO SAX, MXParser, ph-xml-parser fast and compact), StAX (JDK, Woodstox,
+Aalto, ph-xml-parser fast and compact) and DOM / tree build plus traversal (JDK, Xerces, Saxon TinyTree, phoxtrot XDM,
+ph-xml-parser fast and compact).
+
+```bash
+mvn install -DskipTests                                    # the parser modules
+cd ph-xml-parser-benchmark && mvn package -DskipTests      # builds target/ph-xml-parser-bench.jar
+java -jar target/ph-xml-parser-bench.jar my-invoice.xml my-documents/
+java -jar target/ph-xml-parser-bench.jar --api sax,stax --impl jdk,woodstox,ph-xml-parser-fast --format md,json -o report big.xml
+java -jar target/ph-xml-parser-bench.jar --help            # all options; --list shows all parsers and versions
+```
+
+Or in one step: `ph-xml-parser-benchmark/bench.sh my-invoice.xml [options]` builds the jar if it is missing and runs
+the tool with the given file.
+
+* Each file is first parsed once by every parser: a parser that fails is reported with its error message and not
+  measured, and a parser that sees a different document than the majority of its API (number of elements,
+  attributes, text characters) is marked `MISMATCH`.
+* Then one JMH run per parser, each in its own JVM. Presets: `quick` (default: 1 fork, 2 warm-up and 5 measurement
+  iterations of 1 s, about 9 s per parser and file), `default` (the settings of the reports in `docs/benchmarks`) and
+  `thorough` (2 forks); `--alloc` adds the bytes allocated per parse, `--memory` the retained heap of the trees.
+* External DTDs and entities are resolved to empty content by default, the same for all parsers and without network
+  access; `--external on` lets each parser load them with its default behaviour.
+* Output: console tables (default), Markdown, JSON or XML (schema `ph-xml-parser-bench-report.xsd` in the jar), to
+  stdout or with `-o` to files. Progress goes to stderr.
+* BFO SAX is not on Maven Central: build with `-Pbfo` after installing it (see `CLAUDE.md`), otherwise it is listed as
+  not available.
+
 # News and noteworthy
 
 v0.1.0 - work in progress
@@ -173,6 +204,12 @@ v0.1.0 - work in progress
   XInclude is switched on; `XmlScanner` is no longer `final`
 * XInclude passes the W3C XInclude test suite (151 of 151 applicable tests, SAX and DOM, both flavours); new
   `XIncludeConformanceIT` in the conformance profile, `XIncludePropertyTest` compares with the JDK's XInclude
+* New command line tool `ph-xml-parser-bench` (module `ph-xml-parser-benchmark`, standalone jar): benchmarks your own
+  XML files with all supported SAX, StAX and DOM parsers via JMH, checks that all parsers see the same document, and
+  writes the report as console tables, Markdown, JSON or XML. The parser list and the per-parse work are now shared
+  by the JMH benchmarks and the tool (`ParseTargets`, `Workloads`); BFO SAX moved to the Maven profile `bfo`
+* New class `CXmlParserVersion` with the constants `BUILD_VERSION` and `BUILD_TIMESTAMP` (the runtime version of
+  ph-xml-parser)
 * XInclude: `xpointer`s are evaluated on the acquired infoset (the included document with its own inclusions done),
   intra-document references on the source infoset, as XInclude 4.2 requires; `ACCESS_EXTERNAL_DTD` also restricts
   included resources the parser opens itself (unlike the JDK), a denied access is a resource error so `xi:fallback`

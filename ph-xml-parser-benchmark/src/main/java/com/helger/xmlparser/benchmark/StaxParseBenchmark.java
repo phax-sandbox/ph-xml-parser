@@ -16,11 +16,9 @@
  */
 package com.helger.xmlparser.benchmark;
 
-import java.io.ByteArrayInputStream;
 import java.util.concurrent.TimeUnit;
 
 import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamReader;
 
 import org.openjdk.jmh.annotations.Benchmark;
@@ -43,8 +41,9 @@ import com.helger.xmlparser.stax.PhXmlFastXMLInputFactory;
 
 /**
  * StAX parse throughput: a new {@link XMLStreamReader} from a reused factory pulls every event of a
- * document from a byte array. The same work as the handler of {@link SaxParseBenchmark}: element local
- * names, every attribute value and local name, and the text length. Settings: namespace aware,
+ * document from a byte array ({@link Workloads#parseStax}). The same work as the handler of
+ * {@link SaxParseBenchmark}: element local names, every attribute value and local name, and the text
+ * length. Settings: namespace aware,
  * not validating, not coalescing, entity references replaced, DTD support on (the factory defaults
  * of StAX).
  *
@@ -66,6 +65,7 @@ public class StaxParseBenchmark
 
   private byte [] m_aBytes;
   private XMLInputFactory m_aFactory;
+  private final ParseCounts m_aCounts = new ParseCounts ();
 
   static XMLInputFactory createFactory (final String sParser)
   {
@@ -95,34 +95,6 @@ public class StaxParseBenchmark
   @Benchmark
   public long parse () throws Exception
   {
-    long n = 0;
-    final XMLStreamReader aReader = m_aFactory.createXMLStreamReader (new ByteArrayInputStream (m_aBytes));
-    try
-    {
-      while (aReader.hasNext ())
-      {
-        switch (aReader.next ())
-        {
-          case XMLStreamConstants.START_ELEMENT:
-            n += aReader.getLocalName ().length ();
-            for (int i = 0; i < aReader.getAttributeCount (); i++)
-              n += aReader.getAttributeValue (i).length () + aReader.getAttributeLocalName (i).length ();
-            break;
-          case XMLStreamConstants.CHARACTERS:
-          case XMLStreamConstants.CDATA:
-          case XMLStreamConstants.SPACE:
-            // no string: like the SAX characters callback
-            n += aReader.getTextLength ();
-            break;
-          default:
-            break;
-        }
-      }
-    }
-    finally
-    {
-      aReader.close ();
-    }
-    return n;
+    return Workloads.parseStax (m_aFactory, m_aBytes, null, m_aCounts);
   }
 }

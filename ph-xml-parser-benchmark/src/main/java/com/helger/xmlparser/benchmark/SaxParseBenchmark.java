@@ -35,18 +35,15 @@ import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
-import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
-import org.xml.sax.helpers.DefaultHandler;
 
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
 
 /**
  * SAX parse throughput: a reused namespace aware parser reads a document from a byte array; the
- * handler counts elements, reads every attribute value and sums the text length (so lazy work is
- * not skipped).
+ * handler is {@link Workloads.CountingHandler}.
  *
  * @author Philip Helger
  */
@@ -67,27 +64,8 @@ public class SaxParseBenchmark
   private byte [] m_aBytes;
   private MXParser m_aPullParser;
   private XMLReader m_aReader;
-  private CountingHandler m_aHandler;
-
-  /** Touches all data a typical handler would use */
-  public static final class CountingHandler extends DefaultHandler
-  {
-    long m_nCount;
-
-    @Override
-    public void startElement (final String sURI, final String sLocalName, final String sQName, final Attributes aAttrs)
-    {
-      m_nCount += sLocalName.length ();
-      for (int i = 0; i < aAttrs.getLength (); i++)
-        m_nCount += aAttrs.getValue (i).length () + aAttrs.getLocalName (i).length ();
-    }
-
-    @Override
-    public void characters (final char [] aCh, final int nStart, final int nLength)
-    {
-      m_nCount += nLength;
-    }
-  }
+  private Workloads.CountingHandler m_aHandler;
+  private final ParseCounts m_aPullCounts = new ParseCounts ();
 
   static SAXParserFactory createFactory (final String sParser) throws Exception
   {
@@ -125,41 +103,17 @@ public class SaxParseBenchmark
     final SAXParserFactory aSPF = createFactory (parser);
     aSPF.setNamespaceAware (true);
     m_aReader = aSPF.newSAXParser ().getXMLReader ();
-    m_aHandler = new CountingHandler ();
+    m_aHandler = new Workloads.CountingHandler ();
     m_aReader.setContentHandler (m_aHandler);
-  }
-
-  /**
-   * MXParser has no SAX API: the same work as {@link CountingHandler} with its pull API.
-   */
-  private long _parsePull () throws Exception
-  {
-    long n = 0;
-    m_aPullParser.setInput (new ByteArrayInputStream (m_aBytes), null);
-    int nEvent = m_aPullParser.next ();
-    while (nEvent != XmlPullParser.END_DOCUMENT)
-    {
-      if (nEvent == XmlPullParser.START_TAG)
-      {
-        n += m_aPullParser.getName ().length ();
-        for (int i = 0; i < m_aPullParser.getAttributeCount (); i++)
-          n += m_aPullParser.getAttributeValue (i).length () + m_aPullParser.getAttributeName (i).length ();
-      }
-      else
-        if (nEvent == XmlPullParser.TEXT)
-          n += m_aPullParser.getText ().length ();
-      nEvent = m_aPullParser.next ();
-    }
-    return n;
   }
 
   @Benchmark
   public long parse () throws Exception
   {
     if (m_aPullParser != null)
-      return _parsePull ();
-    m_aHandler.m_nCount = 0;
+      return Workloads.parsePull (m_aPullParser, m_aBytes, m_aPullCounts);
+    m_aHandler.reset ();
     m_aReader.parse (new InputSource (new ByteArrayInputStream (m_aBytes)));
-    return m_aHandler.m_nCount;
+    return m_aHandler.getCount ();
   }
 }

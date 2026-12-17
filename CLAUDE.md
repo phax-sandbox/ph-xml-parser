@@ -20,7 +20,11 @@ only), ph-commons is used in tests only.
   entities; the four network tests only with `-Dxmlparser.xinclude.network=true`. Reports:
   `target/xinclude-conformance-*.txt`. `XIncludePropertyTest` (core) compares with the JDK's XInclude; its filtered
   deviations are the XInclude rows of `docs/jdk-differences.md` - keep both in sync.
-- Benchmarks: `ph-xml-parser-benchmark` (JMH, standalone POM, not in the reactor, never installed).
+- Benchmarks: `ph-xml-parser-benchmark` (JMH, standalone POM, not in the reactor, never installed); it also builds the
+  command line tool `target/ph-xml-parser-bench.jar` (shaded) for benchmarking user files; `bench.sh <file> [options]`
+  builds it if missing and runs it.
+- Runtime version: `com.helger.xmlparser.CXmlParserVersion` (`BUILD_VERSION`, `BUILD_TIMESTAMP`) in the core, read from
+  the filtered `ph-xml-parser-version.properties` with plain JDK means (the core has no runtime dependencies).
 - Names: project `ph-xml-parser` (formerly "phexp"), groupId and base package `com.helger.xmlparser`, modules
   `ph-xml-parser-*` (directory = artifactId), public classes prefixed `PhXml`. Upstream:
   https://github.com/phax-sandbox/ph-xml-parser
@@ -115,7 +119,19 @@ only), ph-commons is used in tests only.
   handler): JDK, Woodstox, Aalto and both flavours;
   `W3cWellFormednessMain` checks all of them against the W3C suite (accept well-formed, reject malformed). BFO SAX is
   not on Maven Central: build it from https://github.com/faceless2/sax (`javac` of `src/main`, without its
-  `META-INF/services`) and `mvn install:install-file` it as `com.bfo:bfo-sax:1.0-main-20250625`.
+  `META-INF/services`) and `mvn install:install-file` it as `com.bfo:bfo-sax:1.0-main-20250625`; it is only on the
+  class path with the Maven profile `-Pbfo` (needed for the bfo rows of `SaxParseBenchmark` and `W3cWellFormednessMain`).
+- Benchmark tool for user files (`com.helger.xmlparser.benchmark.cli.BenchMain`, `java -jar target/ph-xml-parser-bench.jar
+  [options] <file|dir>...`, `--help`): `ParseTargets` is the one list of all targets (`api:impl`, availability, library
+  version); the work per parse is in `Workloads` (SAX handler, pull loop, StAX loop) and `TreeModels` (build plus
+  traversal), shared with the JMH benchmarks, and fills `ParseCounts`. A new parser goes into its benchmark factory,
+  `ParseTargets` and the `@Param` list. Flow: check parse of every target in the tool's JVM (errors, count
+  mismatches against the majority of the same API), then `Runner.runSingle` of `UserFileBenchmark` per target and
+  file (forked JVMs), optionally `RetainedHeapMain` per DOM target in its own JVM. External DTDs/entities are
+  resolved to empty content unless `--external on`. Writers: text, Markdown, JSON, XML (plain JDK, XSD
+  `ph-xml-parser-bench-report.xsd`); golden files in `src/test/resources/report/` (regenerate from
+  `target/report-actual.*` after an intended change). Library versions come from the filtered
+  `ph-xml-parser-bench-libraries.properties`: keep the dependency versions as POM properties.
 
 ## Documentation
 
