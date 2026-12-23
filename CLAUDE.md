@@ -110,10 +110,11 @@ only), ph-commons is used in tests only.
 - Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"
   org.openjdk.jmh.Main SaxParseBenchmark|StaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained
   heap. Tree models (`TreeModels`): JDK, Xerces, ph-xml-parser DOMs, Saxon-HE TinyTree and phoxtrot XDM (both fed by the JDK
-  SAX parser). Documents (`BenchData`, fixed seeds): 5 KB invoice, five 2 MB documents, `invoice-20mb` (UBL invoice
+  SAX parser). Documents (`BenchData`, fixed seeds): 5 KB invoice, `invoice-10kb`/`-20kb`/`-50kb` (small
+  UBL invoices, only used by `ProfileMain`), five 2 MB documents, `invoice-20mb` (UBL invoice
   with ~10,000 lines) and `nested-50mb` (deeply nested catalogue, ~1M elements, depth 15); the memory tool needs
   `-Xmx8g` for the large ones;
-  `ProfileMain <doc> <parser> <seconds>` is a loop for JFR. Reports in `docs/benchmarks/`. SAX parsers compared: JDK,
+  `ProfileMain <doc> <parser> <seconds> [sax|stax|dom]` is a loop for JFR (dom: tree build only). Reports in `docs/benchmarks/`. SAX parsers compared: JDK,
   Xerces, Woodstox, Aalto, CelerXML, BFO SAX (threaded and single), MXParser (XmlPull loop) and both flavours;
   StAX parsers compared (`StaxParseBenchmark`, a cursor loop over `XMLStreamReader` doing the work of the SAX
   handler): JDK, Woodstox, Aalto and both flavours;

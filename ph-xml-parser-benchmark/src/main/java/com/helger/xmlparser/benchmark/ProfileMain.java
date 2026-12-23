@@ -19,13 +19,18 @@ package com.helger.xmlparser.benchmark;
 import java.io.ByteArrayInputStream;
 
 import javax.xml.parsers.SAXParserFactory;
+import javax.xml.stream.XMLInputFactory;
 
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
+import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
+
 /**
  * A plain loop for profiling with JFR: <code>java -XX:StartFlightRecording=... ProfileMain
- * &lt;document&gt; &lt;parser&gt; &lt;seconds&gt;</code>.
+ * &lt;document&gt; &lt;parser&gt; &lt;seconds&gt; [sax|stax|dom]</code>. With <code>stax</code> the parser is a name of
+ * {@link StaxParseBenchmark} (cursor loop of {@link Workloads#parseStax}), with <code>dom</code> a tree model name of
+ * {@link TreeModels} and only the tree is built (no traversal).
  *
  * @author Philip Helger
  */
@@ -34,15 +39,13 @@ public final class ProfileMain
   private ProfileMain ()
   {}
 
-  public static void main (final String [] aArgs) throws Exception
+  private static void _profileSax (final byte [] aBytes, final String sParser, final long nEnd) throws Exception
   {
-    final byte [] aBytes = BenchData.getBytes (aArgs[0]);
-    final SAXParserFactory aSPF = SaxParseBenchmark.createFactory (aArgs[1]);
+    final SAXParserFactory aSPF = SaxParseBenchmark.createFactory (sParser);
     aSPF.setNamespaceAware (true);
     final XMLReader aReader = aSPF.newSAXParser ().getXMLReader ();
     final Workloads.CountingHandler aHandler = new Workloads.CountingHandler ();
     aReader.setContentHandler (aHandler);
-    final long nEnd = System.nanoTime () + Long.parseLong (aArgs[2]) * 1_000_000_000L;
     long nCount = 0;
     long nParses = 0;
     while (System.nanoTime () < nEnd)
@@ -53,5 +56,50 @@ public final class ProfileMain
       nParses++;
     }
     System.err.println (nParses + " parses, checksum " + nCount);
+  }
+
+  private static void _profileStax (final byte [] aBytes, final String sParser, final long nEnd) throws Exception
+  {
+    final XMLInputFactory aFactory = StaxParseBenchmark.createFactory (sParser);
+    aFactory.setProperty (XMLInputFactory.IS_NAMESPACE_AWARE, Boolean.TRUE);
+    aFactory.setProperty (XMLInputFactory.IS_VALIDATING, Boolean.FALSE);
+    aFactory.setProperty (XMLInputFactory.IS_COALESCING, Boolean.FALSE);
+    aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.TRUE);
+    final ParseCounts aCounts = new ParseCounts ();
+    long nCount = 0;
+    long nParses = 0;
+    while (System.nanoTime () < nEnd)
+    {
+      nCount += Workloads.parseStax (aFactory, aBytes, null, aCounts);
+      nParses++;
+    }
+    System.err.println (nParses + " parses, checksum " + nCount);
+  }
+
+  private static void _profileDom (final byte [] aBytes, final String sParser, final long nEnd) throws Exception
+  {
+    final ITreeModel aModel = TreeModels.create (sParser);
+    long nCount = 0;
+    long nParses = 0;
+    while (System.nanoTime () < nEnd)
+    {
+      nCount += aModel.build (aBytes).hashCode () & 1;
+      nParses++;
+    }
+    System.err.println (nParses + " builds, checksum " + nCount);
+  }
+
+  public static void main (final String [] aArgs) throws Exception
+  {
+    final byte [] aBytes = BenchData.getBytes (aArgs[0]);
+    final long nEnd = System.nanoTime () + Long.parseLong (aArgs[2]) * 1_000_000_000L;
+    final String sApi = aArgs.length > 3 ? aArgs[3] : "sax";
+    switch (sApi)
+    {
+      case "sax" -> _profileSax (aBytes, aArgs[1], nEnd);
+      case "stax" -> _profileStax (aBytes, aArgs[1], nEnd);
+      case "dom" -> _profileDom (aBytes, aArgs[1], nEnd);
+      default -> throw new IllegalArgumentException ("Unknown API " + sApi);
+    }
   }
 }

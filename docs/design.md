@@ -73,8 +73,10 @@ of the current token. The SAX reader (`PhXmlXMLReader`) and both DOM builders (`
 * UTF-8, UTF-16, ISO-8859-1 and US-ASCII have hand written readers. **Why:** the JDK `CharsetDecoder` path adds a
   `ByteBuffer`/`CharBuffer` layer and copies, and it is not strict enough for XML by default.
   * `Utf8Reader` is strict (overlong forms, encoded surrogates, values above U+10FFFF and truncated sequences are
-    errors) and skips runs of ASCII eight bytes at a time (a little-endian `long` view of the byte array via
-    `VarHandle`, checked against `0x8080808080808080`).
+    errors). Short runs of ASCII (up to 16 bytes) are copied byte by byte; a longer run goes through the array loop
+    of the JDK's US-ASCII `CharsetDecoder`, used only for ASCII: it finds the end of the run and widens it with two
+    vectorised intrinsics (`countPositives`, `inflate`), which beat the former `long` view check plus widening
+    loop (hotspot profile of 2026-12-23).
   * The readers adopt the byte buffer that detection already filled: no bytes are copied, and a parser reuses one byte
     buffer for all its documents.
 * Every other charset the JDK knows goes through `CharsetDecodingReader` (a `CharsetDecoder` that reports malformed

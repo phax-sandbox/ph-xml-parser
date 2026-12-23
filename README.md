@@ -198,6 +198,10 @@ v0.1.0 - work in progress
   5 KB document now takes 8 instead of 18 µs
 * UTF-8 decoding of 3 byte sequences (most non-Latin scripts) about 27 % faster: the overlong and surrogate check
   tests the lead byte first instead of the unpredictable second byte
+* Hotspot profile of SAX, StAX and DOM on small and large documents (`docs/benchmarks/2026-12-23-hotspots.md`).
+  UTF-8 decoding copies long ASCII runs with the JDK's US-ASCII decoder (vectorised intrinsics): SAX 12 to 16 % faster on invoices of 5 KB to 20 MB, 29 % on prose.
+  The DOM document builder of the fast flavour reuses its tree builder (and its white space cache) for all documents.
+  `ProfileMain` profiles StAX and DOM too.
 * XInclude support (issue #2) for SAX and both DOMs: XInclude 1.0 Second Edition with XPointer shorthand pointers and
   the `element()` scheme, both fix-ups, the Apache features `xinclude`, `xinclude/fixup-base-uris` and
   `xinclude/fixup-language`; `setXIncludeAware (true)` no longer fails. A subclass of the scanner, loaded only when

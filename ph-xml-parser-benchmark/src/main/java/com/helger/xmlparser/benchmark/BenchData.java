@@ -435,6 +435,9 @@ public final class BenchData
     return switch (sName)
     {
       case "invoice" -> invoice ().getBytes (StandardCharsets.UTF_8);
+      case "invoice-10kb" -> largeInvoice (10 * 1024).getBytes (StandardCharsets.UTF_8);
+      case "invoice-20kb" -> largeInvoice (20 * 1024).getBytes (StandardCharsets.UTF_8);
+      case "invoice-50kb" -> largeInvoice (50 * 1024).getBytes (StandardCharsets.UTF_8);
       case "invoice-20mb" -> largeInvoice (20 * 1024 * 1024).getBytes (StandardCharsets.UTF_8);
       case "records" -> records (nSize).getBytes (StandardCharsets.UTF_8);
       case "prose" -> prose (nSize).getBytes (StandardCharsets.UTF_8);

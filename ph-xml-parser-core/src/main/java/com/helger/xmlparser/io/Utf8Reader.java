@@ -18,9 +18,10 @@ package com.helger.xmlparser.io;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
-import java.nio.ByteOrder;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.StandardCharsets;
 
 import org.jspecify.annotations.NonNull;
 
@@ -29,22 +30,22 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
  * A strict UTF-8 decoder: overlong forms, encoded surrogates, code points above U+10FFFF and
- * truncated sequences are reported as {@link XmlEncodingException}. Runs of ASCII bytes are copied
- * in a tight loop.
+ * truncated sequences are reported as {@link XmlEncodingException}. Long runs of ASCII bytes are
+ * copied by the JDK's US-ASCII decoder (vectorised intrinsics).
  *
  * @author Philip Helger
  */
 @NotThreadSafe
 public final class Utf8Reader extends AbstractByteDecodingReader
 {
-  // Reads 8 bytes of a byte array as one long (little endian), for the ASCII check of 8 bytes at a
-  // time
-  private static final VarHandle LONG_VIEW = MethodHandles.byteArrayViewVarHandle (long [].class,
-                                                                                   ByteOrder.LITTLE_ENDIAN);
-  private static final long HIGH_BITS = 0x8080808080808080L;
-
   // A low surrogate that did not fit into the previous read call; 0 if none
   private char m_cPendingLow;
+  // For long ASCII runs: the array loop of the JDK's US-ASCII decoder finds the end of the run and
+  // widens it with two intrinsics (vectorised). Created on the first long run; the buffers wrap the
+  // byte buffer and the last char buffer read into
+  private CharsetDecoder m_aAsciiDecoder;
+  private ByteBuffer m_aAsciiIn;
+  private CharBuffer m_aAsciiOut;
 
   /**
    * @param aIS
@@ -72,16 +73,37 @@ public final class Utf8Reader extends AbstractByteDecodingReader
   }
 
   /**
-   * @return The number of ASCII bytes from nPos on, at most nMax.
+   * Copies the ASCII bytes from nBPos on, at most nMax, as characters to nOut.
+   *
+   * @return The number of characters copied (the length of the ASCII run, at most nMax).
    */
-  private static int _asciiRun (final byte @NonNull [] aBBuf, final int nPos, final int nMax)
+  private int _copyAsciiRun (final byte @NonNull [] aBBuf,
+                             final int nBPos,
+                             final char @NonNull [] aCBuf,
+                             final int nOut,
+                             final int nMax)
   {
-    int n = 0;
-    while (n + 8 <= nMax && ((long) LONG_VIEW.get (aBBuf, nPos + n) & HIGH_BITS) == 0)
-      n += 8;
-    while (n < nMax && aBBuf[nPos + n] >= 0)
-      n++;
-    return n;
+    if (m_aAsciiDecoder == null)
+      m_aAsciiDecoder = StandardCharsets.US_ASCII.newDecoder ();
+    ByteBuffer aIn = m_aAsciiIn;
+    if (aIn == null || aIn.array () != aBBuf)
+    {
+      aIn = ByteBuffer.wrap (aBBuf);
+      m_aAsciiIn = aIn;
+    }
+    CharBuffer aOut = m_aAsciiOut;
+    if (aOut == null || aOut.array () != aCBuf)
+    {
+      aOut = CharBuffer.wrap (aCBuf);
+      m_aAsciiOut = aOut;
+    }
+    // the limit first: setting it below the old position also moves the position
+    aIn.limit (nBPos + nMax).position (nBPos);
+    aOut.limit (nOut + nMax).position (nOut);
+    // stops at the first byte >= 0x80 (reported as malformed, which is ignored: the caller decodes
+    // it) or at the limit; it never throws, as decode with buffers reports instead of throwing
+    m_aAsciiDecoder.decode (aIn, aOut, false);
+    return aIn.position () - nBPos;
   }
 
   /**
@@ -137,8 +159,8 @@ public final class Utf8Reader extends AbstractByteDecodingReader
       final int b0 = aBBuf[nBPos];
       if (b0 >= 0)
       {
-        // ASCII run: short runs (markup between non-ASCII text) byte by byte; long runs are
-        // measured 8 bytes at a time and then widened in a branch free (vectorisable) loop
+        // ASCII run: short runs (markup between non-ASCII text) byte by byte; long runs through the
+        // JDK's US-ASCII decoder (intrinsics), whose call costs more than a short run
         final int nMax = Math.min (nLimit - nOut, nAvail);
         int n = 0;
         while (n < nMax && n < 16)
@@ -151,12 +173,7 @@ public final class Utf8Reader extends AbstractByteDecodingReader
         }
 
         if (n == 16 && n < nMax)
-        {
-          final int nRun = n + _asciiRun (aBBuf, nBPos + n, nMax - n);
-          for (int i = n; i < nRun; i++)
-            aCBuf[nOut + i] = (char) aBBuf[nBPos + i];
-          n = nRun;
-        }
+          n += _copyAsciiRun (aBBuf, nBPos + n, aCBuf, nOut + n, nMax - n);
 
         nOut += n;
         nBPos += n;

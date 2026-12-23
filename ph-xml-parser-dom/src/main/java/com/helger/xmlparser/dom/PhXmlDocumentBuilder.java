@@ -65,6 +65,8 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
   private EntityResolver m_aEntityResolver;
   private ErrorHandler m_aErrorHandler;
   private XmlScanner m_aScanner;
+  // Reused for all parses of the fast flavour: keeps its white space string cache between documents
+  private FastDomBuilder m_aFastBuilder;
 
   PhXmlDocumentBuilder (@NonNull final EParserFlavour eFlavour,
                         @NonNull final XmlParserSettings aSettings,
@@ -112,7 +114,11 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
       if (m_eFlavour == EParserFlavour.COMPACT)
         ret = new CompactDomBuilder (m_aOptions).build (aScanner, aScanner.getSystemId ());
       else
-        ret = new FastDomBuilder (m_aOptions).build (aScanner, aScanner.getSystemId ());
+      {
+        if (m_aFastBuilder == null)
+          m_aFastBuilder = new FastDomBuilder (m_aOptions);
+        ret = m_aFastBuilder.build (aScanner, aScanner.getSystemId ());
+      }
       if (m_aSchema != null)
       {
         final Validator aValidator = m_aSchema.newValidator ();
