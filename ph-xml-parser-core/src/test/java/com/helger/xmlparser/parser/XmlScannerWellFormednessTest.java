@@ -19,7 +19,9 @@ package com.helger.xmlparser.parser;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -57,13 +59,25 @@ public final class XmlScannerWellFormednessTest
                                                "<a x=1/>",
                                                "<a x/>",
                                                "<a x='1'y='2'/>",
+                                               "<a x='1'y='2'></a>",
+                                               "<a xmlns:p='u'p:x='1'/>",
+                                               "<a xmlns:p='u'xmlns:q='v'/>",
                                                "<a x='1/>",
                                                "<a x='<'/>",
                                                "<a x='\u0001'/>",
                                                "<a x='&#0;'/>",
+                                               "<a x='&#xD800;'/>",
+                                               "<a x='&#xDFFF;'/>",
+                                               "<a x='&#55296;'/>",
+                                               "<a x='&#xFFFE;'/>",
                                                "<a x='&u;'/>",
                                                "<a x='&#60'/>",
                                                "<1a/>",
+                                               "<\u00D7/>",
+                                               "<\u0300/>",
+                                               "<a\u037E/>",
+                                               "<\uDB80\uDC00/>",
+                                               "<a\uDB80\uDC00/>",
                                                "<a>]]></a>",
                                                "<a>x]]]>y</a>",
                                                "<a>\u0000</a>",
@@ -79,6 +93,8 @@ public final class XmlScannerWellFormednessTest
                                                "<a>&#1;</a>",
                                                "<a>&#xD800;</a>",
                                                "<a>&#xDFFF;</a>",
+                                               "<a>&#55296;</a>",
+                                               "<a>&#xD83D;&#xDE00;</a>",
                                                "<a>&#xFFFE;</a>",
                                                "<a>&#xFFFF;</a>",
                                                "<a>&#x110000;</a>",
@@ -96,6 +112,15 @@ public final class XmlScannerWellFormednessTest
                                                "<?xml version='1.0'?><?xml version='1.0'?><a/>",
                                                " <?xml version='1.0'?><a/>",
                                                "<a/><?xml version='1.0'?>",
+                                               "<a><?xml x?></a>",
+                                               "<a><?XML x?></a>",
+                                               "<a><?Xml?></a>",
+                                               "<!--c--><?xml version='1.0'?><a/>",
+                                               "<?pi?><?xml version='1.0'?><a/>",
+                                               "\n<?xml version='1.0'?><a/>",
+                                               "<!DOCTYPE a [<?xml x?>]><a/>",
+                                               "<!DOCTYPE a><?xml x?><a/>",
+                                               "<!DOCTYPE a [<!ENTITY e '<?xml x?>'>]><a>&e;</a>",
                                                "<?XML x?><a/>",
                                                "<?xMl x?><a/>",
                                                "<?xml-stylesheet?><a/><?xml?>",
@@ -105,7 +130,24 @@ public final class XmlScannerWellFormednessTest
                                                "<?xml version='2.0'?><a/>",
                                                "<?xml version='1'?><a/>",
                                                "<?xml encoding='UTF-8'?><a/>",
+                                               "<?xml?><a/>",
+                                               "<?xml ?><a/>",
+                                               "<?xml encoding='UTF-8' version='1.0'?><a/>",
+                                               "<?xml standalone='yes'?><a/>",
+                                               "<?xml version=''?><a/>",
                                                "<?xml version='1.0' standalone='maybe'?><a/>",
+                                               "<?xml version='1.0' standalone='YES'?><a/>",
+                                               "<?xml version='1.0' standalone=''?><a/>",
+                                               "<?xml version='1.0' standalone='yes '?><a/>",
+                                               "<?xml version='1.0' foo='x'?><a/>",
+                                               "<?xml version='1.0' encoding='UTF-8' foo='x'?><a/>",
+                                               "<?xml version='1.0' encoding='UTF-8' standalone='no' foo='x'?><a/>",
+                                               "<?xml version='1.0' version='1.0'?><a/>",
+                                               "<?xml version='1.0' encoding='UTF-8' encoding='UTF-8'?><a/>",
+                                               "<?xml version='1.0'standalone='yes'?><a/>",
+                                               "<?xml version='1.0' encoding='UTF-8'standalone='yes'?><a/>",
+                                               "<?xml version='1.0' Standalone='yes'?><a/>",
+                                               "<?xml version='1.0' encoding=''?><a/>",
                                                "<?xml version='1.0' standalone='yes' encoding='UTF-8'?><a/>",
                                                "<?xml version='1.0'encoding='UTF-8'?><a/>",
                                                "<?xml version='1.0' encoding='a b'?><a/>",
@@ -163,6 +205,13 @@ public final class XmlScannerWellFormednessTest
                                                  "<a>]]</a>",
                                                  "<a>] ]></a>",
                                                  "<a>😀</a>",
+                                                 "<\uD83D\uDE00/>",
+                                                 "<a><\u09EA/></a>",
+                                                 "<a\uD83D\uDE00/>",
+                                                 "<\uD800\uDC00x/>",
+                                                 "<a \u09EA='1' \uD83D\uDE00='2'/>",
+                                                 "<?\uD83D\uDE00 x?><a/>",
+                                                 "<a\u00B7\u0300\u203F/>",
                                                  "<?xml-stylesheet href='x'?><a/>",
                                                  "<?xmlx?><a/>",
                                                  "<?xm?><a/>",
@@ -184,6 +233,12 @@ public final class XmlScannerWellFormednessTest
                                                          new XmlParserSettings ().setFlavour (EParserFlavour.COMPACT),
                                                          new XmlParserSettings ().setCharBufferSize (1),
                                                          new XmlParserSettings ().setCharBufferSize (3) };
+
+  @NonNull
+  private static InputSource _byteSource (@NonNull final String sXml)
+  {
+    return new InputSource (new ByteArrayInputStream (sXml.getBytes (StandardCharsets.UTF_8)));
+  }
 
   @Test
   public void testMalformedDocumentsAreRejected () throws Exception
@@ -212,6 +267,46 @@ public final class XmlScannerWellFormednessTest
         try
         {
           ScannerTestHelper.tokens (aSettings, sXml);
+        }
+        catch (final SAXException ex)
+        {
+          throw new AssertionError ("Rejected well-formed document " + sXml + ": " + ex.getMessage (), ex);
+        }
+  }
+
+  @Test
+  public void testMalformedDocumentsAreRejectedFromBytes () throws Exception
+  {
+    // with a byte stream the XML declaration is read by the encoding detection first
+    final List <String> aAccepted = new ArrayList <> ();
+    for (final XmlParserSettings aSettings : SETTINGS)
+      for (final String sXml : MALFORMED)
+      {
+        // lone surrogates cannot be encoded in UTF-8 (they become '?')
+        if (!new String (sXml.getBytes (StandardCharsets.UTF_8), StandardCharsets.UTF_8).equals (sXml))
+          continue;
+        try
+        {
+          ScannerTestHelper.tokens (ScannerTestHelper.createScanner (aSettings), _byteSource (sXml));
+          aAccepted.add (sXml + " (buffer size " + aSettings.getCharBufferSize () + ")");
+        }
+        catch (final SAXParseException ex)
+        {
+          assertTrue (sXml, ex.getLineNumber () >= 1);
+          assertTrue (sXml, ex.getColumnNumber () >= 1);
+        }
+      }
+    assertTrue ("Accepted malformed documents: " + aAccepted, aAccepted.isEmpty ());
+  }
+
+  @Test
+  public void testWellFormedDocumentsAreAcceptedFromBytes () throws Exception
+  {
+    for (final XmlParserSettings aSettings : SETTINGS)
+      for (final String sXml : WELL_FORMED)
+        try
+        {
+          ScannerTestHelper.tokens (ScannerTestHelper.createScanner (aSettings), _byteSource (sXml));
         }
         catch (final SAXException ex)
         {
