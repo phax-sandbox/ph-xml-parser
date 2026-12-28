@@ -54,7 +54,7 @@ import com.helger.xmlparser.parser.XmlChars;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastDocument extends FastParentNode implements Document
+public class FastDocument extends AbstractFastParentNode implements Document
 {
   /**
    * An attribute default value declared in the DTD. Used to restore removed attributes and to add
@@ -132,12 +132,12 @@ public class FastDocument extends FastParentNode implements Document
   /** Modification counter of the whole document (structure, names and values) */
   int m_nModCount;
   // NodeList.item cache
-  FastParentNode m_aIdxParent;
-  FastNode m_aIdxNode;
+  AbstractFastParentNode m_aIdxParent;
+  AbstractFastNode m_aIdxNode;
   int m_nIdxIndex;
   int m_nIdxModCount;
   // NodeList.getLength cache
-  FastParentNode m_aLenParent;
+  AbstractFastParentNode m_aLenParent;
   int m_nLen;
   int m_nLenModCount;
 
@@ -145,7 +145,7 @@ public class FastDocument extends FastParentNode implements Document
   // when the same qualified name occurs with different namespace URIs or namespace awareness
   // qualified name to FastName or FastName[]
   private final HashMap <String, Object> m_aNames = new HashMap <> ();
-  private IdentityHashMap <FastNode, Map <String, FastUserData>> m_aUserData;
+  private IdentityHashMap <AbstractFastNode, Map <String, FastUserData>> m_aUserData;
   private Map <String, List <DefaultAttribute>> m_aDefaultAttrs;
   private HashMap <String, FastElement> m_aIDMap;
   private int m_nIDMapModCount;
@@ -184,13 +184,13 @@ public class FastDocument extends FastParentNode implements Document
   }
 
   @Override
-  void checkNewChild (@NonNull final FastNode aNew, @Nullable final FastNode aReplaced)
+  void checkNewChild (@NonNull final AbstractFastNode aNew, @Nullable final AbstractFastNode aReplaced)
   {
     int nNewElements = 0;
     int nNewDoctypes = 0;
     if (aNew.getNodeType () == Node.DOCUMENT_FRAGMENT_NODE)
     {
-      for (FastNode aChild = ((FastParentNode) aNew).m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+      for (AbstractFastNode aChild = ((AbstractFastParentNode) aNew).m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
       {
         final short nType = aChild.getNodeType ();
         if (nType == Node.ELEMENT_NODE)
@@ -212,7 +212,7 @@ public class FastDocument extends FastParentNode implements Document
     if (nNewElements == 0 && nNewDoctypes == 0)
       return;
     // aNew may already be a child (it is moved) and aReplaced goes away: count neither twice
-    for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+    for (AbstractFastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
       if (aChild != aReplaced && aChild != aNew)
       {
         final short nType = aChild.getNodeType ();
@@ -237,7 +237,7 @@ public class FastDocument extends FastParentNode implements Document
    *         <code>false</code>.
    */
   @Nullable
-  final Map <String, FastUserData> getUserDataMapOf (@NonNull final FastNode aNode, final boolean bCreate)
+  final Map <String, FastUserData> getUserDataMapOf (@NonNull final AbstractFastNode aNode, final boolean bCreate)
   {
     if (m_aUserData == null)
     {
@@ -262,7 +262,7 @@ public class FastDocument extends FastParentNode implements Document
    * @param aTarget
    *        The new document
    */
-  final void moveUserData (@NonNull final FastNode aNode, @NonNull final FastDocument aTarget)
+  final void moveUserData (@NonNull final AbstractFastNode aNode, @NonNull final FastDocument aTarget)
   {
     if (m_aUserData == null)
       return;
@@ -458,7 +458,7 @@ public class FastDocument extends FastParentNode implements Document
    */
   final void fillEntityReference (@NonNull final FastEntityReference aRef)
   {
-    FastNode aChild;
+    AbstractFastNode aChild;
     // A reference may have content already: adoptNode refills it from the DTD of this document
     while ((aChild = aRef.m_aFirstChild) != null)
       aRef.unlink (aChild);
@@ -467,16 +467,16 @@ public class FastDocument extends FastParentNode implements Document
     {
       final FastEntity aEntity = aFastDT.getEntity (aRef.getNodeName ());
       if (aEntity != null)
-        for (FastNode aCur = aEntity.m_aFirstChild; aCur != null; aCur = aCur.m_aNext)
+        for (AbstractFastNode aCur = aEntity.m_aFirstChild; aCur != null; aCur = aCur.m_aNext)
           // Copies, as a node has one parent; operation 0: the entity's user data handlers are not called
           aRef.linkBefore (FastNodeCopier.copy (aCur, this, true, (short) 0), null);
     }
     aRef.internalSetReadOnly (true);
   }
 
-  private void _adoptOne (@NonNull final FastNode aNode, @NonNull final FastDocument aOldDoc)
+  private void _adoptOne (@NonNull final AbstractFastNode aNode, @NonNull final FastDocument aOldDoc)
   {
-    if (aNode instanceof final FastParentNode aParent)
+    if (aNode instanceof final AbstractFastParentNode aParent)
       aParent.m_aDoc = this;
     aOldDoc.moveUserData (aNode, this);
     callUserDataHandlers (aNode, null, UserDataHandler.NODE_ADOPTED);
@@ -493,9 +493,9 @@ public class FastDocument extends FastParentNode implements Document
         aOldDoc.moveUserData (aAttr, this);
         callUserDataHandlers (aAttr, null, UserDataHandler.NODE_ADOPTED);
         // The text children of attributes are not reached by the walk in adoptNode
-        for (FastNode aChild = aAttr.m_aFirstChild; aChild != null; aChild = getNextInPreorder (aChild, aAttr))
+        for (AbstractFastNode aChild = aAttr.m_aFirstChild; aChild != null; aChild = getNextInPreorder (aChild, aAttr))
         {
-          if (aChild instanceof final FastParentNode aParentChild)
+          if (aChild instanceof final AbstractFastParentNode aParentChild)
             aParentChild.m_aDoc = this;
           aOldDoc.moveUserData (aChild, this);
         }
@@ -540,7 +540,7 @@ public class FastDocument extends FastParentNode implements Document
   @Nullable
   private static String _lookupDeclaredNamespace (@NonNull final FastElement aElement, @Nullable final String sPrefix)
   {
-    for (FastNode aCur = aElement; aCur != null; aCur = aCur.getFastParent ())
+    for (AbstractFastNode aCur = aElement; aCur != null; aCur = aCur.getFastParent ())
       if (aCur instanceof final FastElement aCurElement)
       {
         final int nCount = aCurElement.getAttrCount ();
@@ -605,7 +605,7 @@ public class FastDocument extends FastParentNode implements Document
     // collect the xml:base values up to an absolute one or the document
     final ArrayList <String> aBases = new ArrayList <> ();
     String sBase = null;
-    FastNode aCur = aElement;
+    AbstractFastNode aCur = aElement;
     while (aCur != null)
     {
       if (aCur instanceof final FastElement aCurElement)
@@ -682,7 +682,7 @@ public class FastDocument extends FastParentNode implements Document
     // The defaults are never modified, only replaced, so the clone can share them
     ret.m_aDefaultAttrs = m_aDefaultAttrs;
     if (bDeep)
-      for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+      for (AbstractFastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
         ret.internalAppendChild (FastNodeCopier.copy (aChild, ret, true, UserDataHandler.NODE_CLONED));
     callUserDataHandlers (this, ret, UserDataHandler.NODE_CLONED);
     return ret;
@@ -690,7 +690,7 @@ public class FastDocument extends FastParentNode implements Document
 
   public DocumentType getDoctype ()
   {
-    for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+    for (AbstractFastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
       if (aChild.getNodeType () == Node.DOCUMENT_TYPE_NODE)
         return (DocumentType) aChild;
     return null;
@@ -703,7 +703,7 @@ public class FastDocument extends FastParentNode implements Document
 
   public Element getDocumentElement ()
   {
-    for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+    for (AbstractFastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
       if (aChild.getNodeType () == Node.ELEMENT_NODE)
         return (Element) aChild;
     return null;
@@ -797,7 +797,7 @@ public class FastDocument extends FastParentNode implements Document
     if (m_aIDMap == null || m_nIDMapModCount != m_nModCount)
     {
       final HashMap <String, FastElement> aMap = new HashMap <> ();
-      for (FastNode aCur = m_aFirstChild; aCur != null; aCur = getNextInPreorder (aCur, this))
+      for (AbstractFastNode aCur = m_aFirstChild; aCur != null; aCur = getNextInPreorder (aCur, this))
         if (aCur instanceof final FastElement aElement)
         {
           final int nCount = aElement.getAttrCount ();
@@ -869,7 +869,7 @@ public class FastDocument extends FastParentNode implements Document
 
   public Node adoptNode (final Node aSource)
   {
-    if (!(aSource instanceof final FastNode aSrc))
+    if (!(aSource instanceof final AbstractFastNode aSrc))
       return null;
     switch (aSrc.getNodeType ())
     {
@@ -893,7 +893,7 @@ public class FastDocument extends FastParentNode implements Document
     }
     else
     {
-      final FastParentNode aParent = aSrc.getFastParent ();
+      final AbstractFastParentNode aParent = aSrc.getFastParent ();
       if (aParent != null)
         aParent.removeChild (aSrc);
     }
@@ -901,14 +901,14 @@ public class FastDocument extends FastParentNode implements Document
     if (aOldDoc == this)
       return aSrc;
     aSrc.m_aOwner = this;
-    FastNode aCur = aSrc;
+    AbstractFastNode aCur = aSrc;
     while (aCur != null)
     {
       _adoptOne (aCur, aOldDoc);
       // The content of an entity reference is replaced from this document's DTD, not walked
       if (aCur instanceof final FastEntityReference aRef)
       {
-        final FastNode aNext = getNextInPreorderSkippingChildren (aCur, aSrc);
+        final AbstractFastNode aNext = getNextInPreorderSkippingChildren (aCur, aSrc);
         fillEntityReference (aRef);
         aCur = aNext;
       }
@@ -937,17 +937,17 @@ public class FastDocument extends FastParentNode implements Document
     final boolean bEntities = aCfg.isEntities ();
     final boolean bNamespaces = aCfg.isNamespaces ();
     final boolean bNSDecls = aCfg.isNamespaceDeclarations ();
-    FastNode aCur = m_aFirstChild;
+    AbstractFastNode aCur = m_aFirstChild;
     while (aCur != null)
     {
       // The removals below use unlink (no counting): the document counts once at the end
-      final FastParentNode aParent = aCur.getFastParent ();
+      final AbstractFastParentNode aParent = aCur.getFastParent ();
       switch (aCur.getNodeType ())
       {
         case Node.COMMENT_NODE:
           if (!bComments)
           {
-            final FastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
+            final AbstractFastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
             aParent.unlink (aCur);
             aCur = aNext;
             continue;
@@ -956,7 +956,7 @@ public class FastDocument extends FastParentNode implements Document
         case Node.TEXT_NODE:
           if (!bECW && aCur.hasFlag (F_ELEMENT_CONTENT_WS))
           {
-            final FastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
+            final AbstractFastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
             aParent.unlink (aCur);
             aCur = aNext;
             continue;
@@ -976,13 +976,13 @@ public class FastDocument extends FastParentNode implements Document
         {
           // The read-only content of an entity reference is never visited; without "entities" it is
           // replaced by copies, and the walk continues with the first copy
-          FastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
+          AbstractFastNode aNext = getNextInPreorderSkippingChildren (aCur, this);
           if (!bEntities)
           {
-            FastNode aFirstInserted = null;
-            for (FastNode aChild = ((FastParentNode) aCur).m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+            AbstractFastNode aFirstInserted = null;
+            for (AbstractFastNode aChild = ((AbstractFastParentNode) aCur).m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
             {
-              final FastNode aCopy = FastNodeCopier.copy (aChild, this, true, (short) 0);
+              final AbstractFastNode aCopy = FastNodeCopier.copy (aChild, this, true, (short) 0);
               aParent.linkBefore (aCopy, aCur);
               if (aFirstInserted == null)
                 aFirstInserted = aCopy;
@@ -1016,7 +1016,7 @@ public class FastDocument extends FastParentNode implements Document
 
   public Node renameNode (final Node aNode, final String sNamespaceURI, final String sQualifiedName)
   {
-    if (!(aNode instanceof final FastNode aFastNode) || aFastNode.getOwnerFastDocument () != this)
+    if (!(aNode instanceof final AbstractFastNode aFastNode) || aFastNode.getOwnerFastDocument () != this)
       throw FastDomHelper.wrongDocument ();
     final short nType = aFastNode.getNodeType ();
     if (nType != Node.ELEMENT_NODE && nType != Node.ATTRIBUTE_NODE)

@@ -52,6 +52,11 @@
       <artifactId>ph-unittest-property</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>com.helger.commons</groupId>
+      <artifactId>ph-base</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   
   <build>

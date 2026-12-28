@@ -26,7 +26,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -57,6 +56,8 @@ import javax.xml.stream.util.XMLEventConsumer;
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
+
 /**
  * Tests of {@link PhXmlXMLEventReader}, {@link PhXmlXMLEventAllocator} and the filtered readers.
  *
@@ -84,7 +85,7 @@ public final class PhXmlXMLEventReaderTest
     {
       aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.FALSE);
       aFactory.setProperty (PhXmlXMLInputFactory.PROPERTY_REPORT_CDATA_EVENT, Boolean.TRUE);
-      final XMLEventReader aReader = aFactory.createXMLEventReader ("urn:doc", new StringReader (sXml));
+      final XMLEventReader aReader = aFactory.createXMLEventReader ("urn:doc", new NonBlockingStringReader (sXml));
 
       final StartDocument aSD = (StartDocument) aReader.nextEvent ();
       assertTrue (aSD.isStartDocument ());
@@ -174,7 +175,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLEventReader aReader = aFactory.createXMLEventReader (new StringReader ("<!DOCTYPE a [<!ELEMENT a (b)*><!ELEMENT b EMPTY>]><a> <b/></a>"));
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<!DOCTYPE a [<!ELEMENT a (b)*><!ELEMENT b EMPTY>]><a> <b/></a>"));
       aReader.nextEvent ();
       aReader.nextEvent ();
       aReader.nextEvent ();
@@ -193,7 +194,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final PhXmlXMLInputFactory aFactory : factories ())
     {
-      final XMLEventReader aReader = aFactory.createXMLEventReader (new StringReader ("<a/>"));
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a/>"));
       final StartDocument aSD = (StartDocument) aReader.nextEvent ();
       // as XMLStreamReader.getVersion () and the JDK: no version without an XML declaration
       assertNull (aSD.getVersion ());
@@ -210,7 +211,7 @@ public final class PhXmlXMLEventReaderTest
   @Test
   public void testWriteAsEncodedUnicode () throws Exception
   {
-    final XMLEventReader aReader = new PhXmlXMLInputFactory ().createXMLEventReader (new StringReader ("<?xml version='1.0' encoding='UTF-8'?>" +
+    final XMLEventReader aReader = new PhXmlXMLInputFactory ().createXMLEventReader (new NonBlockingStringReader ("<?xml version='1.0' encoding='UTF-8'?>" +
                                                                                                         "<!DOCTYPE a [<!ENTITY e 'v'>]><a x='&lt;'/>"));
     final StringWriter aSW = new StringWriter ();
     while (aReader.hasNext ())
@@ -223,7 +224,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLEventReader aReader = aFactory.createXMLEventReader (new StringReader ("<a>x</a>"));
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a>x</a>"));
       final XMLEvent aPeeked = aReader.peek ();
       assertTrue (aPeeked.isStartDocument ());
       assertSame (aPeeked, aReader.peek ());
@@ -252,7 +253,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLEventReader aReader = aFactory.createXMLEventReader (new StringReader ("<a> <!--c--><b>1<?p?>2<![CDATA[3]]></b><c><d/></c></a>"));
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a> <!--c--><b>1<?p?>2<![CDATA[3]]></b><c><d/></c></a>"));
       try
       {
         // not after a start element
@@ -279,7 +280,7 @@ public final class PhXmlXMLEventReaderTest
       }
       aReader.close ();
 
-      final XMLEventReader aReader2 = aFactory.createXMLEventReader (new StringReader ("<a>x</a>"));
+      final XMLEventReader aReader2 = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a>x</a>"));
       aReader2.nextTag ();
       try
       {
@@ -299,7 +300,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aSR = aFactory.createXMLStreamReader (new StringReader ("<a><b/></a>"));
+      final XMLStreamReader aSR = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a><b/></a>"));
       aSR.next ();
       // the event reader starts with the current event of the stream reader
       final XMLEventReader aReader = aFactory.createXMLEventReader (aSR);
@@ -313,7 +314,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLEventReader aReader = aFactory.createXMLEventReader (new StringReader ("<a><b></a>"));
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a><b></a>"));
       aReader.nextEvent ();
       aReader.nextEvent ();
       aReader.nextEvent ();
@@ -328,7 +329,7 @@ public final class PhXmlXMLEventReaderTest
       }
 
       // Iterator.next wraps the exception
-      final XMLEventReader aReader2 = aFactory.createXMLEventReader (new StringReader ("<a><b></a>"));
+      final XMLEventReader aReader2 = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a><b></a>"));
       aReader2.next ();
       aReader2.next ();
       aReader2.next ();
@@ -372,7 +373,7 @@ public final class PhXmlXMLEventReaderTest
     {
       aAllocated.clear ();
       aFactory.setEventAllocator (aAllocator);
-      _types (aFactory.createXMLEventReader (new StringReader ("<a/>")));
+      _types (aFactory.createXMLEventReader (new NonBlockingStringReader ("<a/>")));
       assertEquals (List.of (Integer.valueOf (XMLStreamConstants.START_DOCUMENT),
                              Integer.valueOf (XMLStreamConstants.START_ELEMENT),
                              Integer.valueOf (XMLStreamConstants.END_ELEMENT),
@@ -386,7 +387,7 @@ public final class PhXmlXMLEventReaderTest
   {
     // the allocator works on any stream reader
     final XMLStreamReader aSR = XMLInputFactory.newDefaultFactory ()
-                                               .createXMLStreamReader (new StringReader ("<a xmlns='urn:x' y='1'>t</a>"));
+                                               .createXMLStreamReader (new NonBlockingStringReader ("<a xmlns='urn:x' y='1'>t</a>"));
     final PhXmlXMLEventAllocator aAllocator = new PhXmlXMLEventAllocator ();
     aSR.next ();
     final StartElement aSE = aAllocator.allocate (aSR).asStartElement ();
@@ -402,7 +403,7 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createFilteredReader (aFactory.createXMLStreamReader (new StringReader ("<a>x<b/>y<c/></a>")),
+      final XMLStreamReader aReader = aFactory.createFilteredReader (aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x<b/>y<c/></a>")),
                                                                      r -> r.isStartElement ());
       // positioned on the first accepted event
       assertEquals (XMLStreamConstants.START_ELEMENT, aReader.getEventType ());
@@ -428,7 +429,7 @@ public final class PhXmlXMLEventReaderTest
       aReader.close ();
 
       // nothing accepted
-      final XMLStreamReader aReader2 = aFactory.createFilteredReader (aFactory.createXMLStreamReader (new StringReader ("<a/>")),
+      final XMLStreamReader aReader2 = aFactory.createFilteredReader (aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a/>")),
                                                                       r -> false);
       assertFalse (aReader2.hasNext ());
       aReader2.close ();
@@ -440,13 +441,13 @@ public final class PhXmlXMLEventReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLEventReader aReader = aFactory.createFilteredReader (aFactory.createXMLEventReader (new StringReader ("<a>x<!--c--><b/>y</a>")),
+      final XMLEventReader aReader = aFactory.createFilteredReader (aFactory.createXMLEventReader (new NonBlockingStringReader ("<a>x<!--c--><b/>y</a>")),
                                                                     e -> !e.isCharacters ());
       assertEquals (list ("START_DOCUMENT", "START_ELEMENT", "COMMENT", "START_ELEMENT", "END_ELEMENT", "END_ELEMENT", "END_DOCUMENT"),
                     _types (aReader));
       assertNull (aReader.peek ());
 
-      final XMLEventReader aReader2 = aFactory.createFilteredReader (aFactory.createXMLEventReader (new StringReader ("<a>x<!--c--><b/>y</a>")),
+      final XMLEventReader aReader2 = aFactory.createFilteredReader (aFactory.createXMLEventReader (new NonBlockingStringReader ("<a>x<!--c--><b/>y</a>")),
                                                                      e -> !e.isCharacters () && e.getEventType () != XMLStreamConstants.COMMENT);
       aReader2.nextEvent ();
       aReader2.nextEvent ();

@@ -38,7 +38,7 @@ final class FastElementsByTagName implements NodeList
 {
   private static final String WILDCARD = "*";
 
-  private final FastParentNode m_aRoot;
+  private final AbstractFastParentNode m_aRoot;
   private final boolean m_bNS;
   private final String m_sNamespaceURI;
   private final String m_sName;
@@ -49,7 +49,7 @@ final class FastElementsByTagName implements NodeList
   // everything is discarded when the modification counter of the document changed
   private FastElement [] m_aFound = new FastElement [8];
   private int m_nFound;
-  private FastNode m_aCursor;
+  private AbstractFastNode m_aCursor;
   private boolean m_bComplete;
   private int m_nModCount;
 
@@ -61,7 +61,7 @@ final class FastElementsByTagName implements NodeList
    * @param sName
    *        Tag name or "*"
    */
-  FastElementsByTagName (@NonNull final FastParentNode aRoot, @Nullable final String sName)
+  FastElementsByTagName (@NonNull final AbstractFastParentNode aRoot, @Nullable final String sName)
   {
     m_aRoot = aRoot;
     m_bNS = false;
@@ -82,7 +82,7 @@ final class FastElementsByTagName implements NodeList
    * @param sLocalName
    *        Local name, "*" for any
    */
-  FastElementsByTagName (@NonNull final FastParentNode aRoot,
+  FastElementsByTagName (@NonNull final AbstractFastParentNode aRoot,
                          @Nullable final String sNamespaceURI,
                          @Nullable final String sLocalName)
   {
@@ -123,8 +123,8 @@ final class FastElementsByTagName implements NodeList
 
   private void _findNext ()
   {
-    FastNode aCur = m_aCursor;
-    while ((aCur = FastNode.getNextInPreorder (aCur, m_aRoot)) != null)
+    AbstractFastNode aCur = m_aCursor;
+    while ((aCur = AbstractFastNode.getNextInPreorder (aCur, m_aRoot)) != null)
       if (aCur instanceof final FastElement aElement && _matches (aElement))
       {
         if (m_nFound == m_aFound.length)

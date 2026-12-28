@@ -22,12 +22,10 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FilterInputStream;
 import java.io.FilterReader;
 import java.io.IOException;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -45,6 +43,8 @@ import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -97,7 +97,7 @@ public final class EntityResolverFailureTest
 
     TrackingInputStream (final byte @NonNull [] aBytes, final int nFailAfter)
     {
-      super (new ByteArrayInputStream (aBytes));
+      super (new NonBlockingByteArrayInputStream (aBytes));
       m_nFailAfter = nFailAfter;
     }
 
@@ -137,7 +137,7 @@ public final class EntityResolverFailureTest
 
     TrackingReader (@NonNull final String sContent, @Nullable final IOException aFailure)
     {
-      super (new StringReader (sContent));
+      super (new NonBlockingStringReader (sContent));
       m_aFailure = aFailure;
     }
 
@@ -182,10 +182,10 @@ public final class EntityResolverFailureTest
                                       final String sSystemID) throws SAXException, IOException
     {
       if (sSystemID.endsWith (OK_DTD))
-        return new InputSource (new StringReader ("<!ENTITY % q SYSTEM '" + BASE + "q.ent'>%q;"));
+        return new InputSource (new NonBlockingStringReader ("<!ENTITY % q SYSTEM '" + BASE + "q.ent'>%q;"));
       if (m_aAnswer != null)
         return m_aAnswer.get ();
-      return new InputSource (new StringReader (""));
+      return new InputSource (new NonBlockingStringReader (""));
     }
 
     @Override
@@ -268,7 +268,7 @@ public final class EntityResolverFailureTest
   {
     try
     {
-      aReader.parse (new InputSource (new StringReader (sXml)));
+      aReader.parse (new InputSource (new NonBlockingStringReader (sXml)));
       return null;
     }
     catch (final IOException | SAXException | RuntimeException ex)

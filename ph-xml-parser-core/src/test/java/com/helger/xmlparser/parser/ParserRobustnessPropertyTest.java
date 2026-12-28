@@ -18,11 +18,9 @@ package com.helger.xmlparser.parser;
 
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringReader;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -45,6 +43,8 @@ import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
@@ -309,7 +309,7 @@ public final class ParserRobustnessPropertyTest
       public InputSource resolveEntity (final String sPublicID, final String sSystemID)
       {
         // never access files or the network
-        return new InputSource (new StringReader (""));
+        return new InputSource (new NonBlockingStringReader (""));
       }
 
       @Override
@@ -324,9 +324,9 @@ public final class ParserRobustnessPropertyTest
     aReader.setDTDHandler (aHandler);
     final InputSource aSource;
     if (aSample.m_aBytes != null)
-      aSource = new InputSource (new ChunkedInputStream (new ByteArrayInputStream (aSample.m_aBytes), aSample.m_nChunk));
+      aSource = new InputSource (new ChunkedInputStream (new NonBlockingByteArrayInputStream (aSample.m_aBytes), aSample.m_nChunk));
     else
-      aSource = new InputSource (new ScannerTestHelper.ChunkedReader (new StringReader (aSample.m_sChars), aSample.m_nChunk));
+      aSource = new InputSource (new ScannerTestHelper.ChunkedReader (new NonBlockingStringReader (aSample.m_sChars), aSample.m_nChunk));
     aSource.setSystemId ("file:/robustness/doc.xml");
     aReader.parse (aSource);
   }

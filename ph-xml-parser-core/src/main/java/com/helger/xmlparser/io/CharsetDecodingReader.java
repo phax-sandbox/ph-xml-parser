@@ -28,6 +28,7 @@ import java.nio.charset.CodingErrorAction;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonnegative;
+import com.helger.annotation.WillCloseWhenClosed;
 import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
@@ -59,7 +60,7 @@ public final class CharsetDecodingReader extends AbstractByteDecodingReader
    * @param aCharset
    *        The charset to decode. May not be <code>null</code>.
    */
-  public CharsetDecodingReader (@NonNull final InputStream aIS,
+  public CharsetDecodingReader (@NonNull @WillCloseWhenClosed final InputStream aIS,
                                 final byte @NonNull [] aBuffer,
                                 @Nonnegative final int nPos,
                                 @Nonnegative final int nEnd,

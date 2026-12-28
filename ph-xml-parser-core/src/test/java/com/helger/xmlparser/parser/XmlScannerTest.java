@@ -24,8 +24,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
-import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -38,6 +36,9 @@ import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of {@link XmlScanner} as a pull API: token sequences and the accessors of each token.
@@ -72,7 +73,7 @@ public final class XmlScannerTest
   @NonNull
   private static InputSource _bytes (@NonNull final String s, @NonNull final Charset aCharset)
   {
-    return new InputSource (new ByteArrayInputStream (s.getBytes (aCharset)));
+    return new InputSource (new NonBlockingByteArrayInputStream (s.getBytes (aCharset)));
   }
 
   @Test
@@ -462,7 +463,7 @@ public final class XmlScannerTest
     final XmlParserSettings aSettings = new XmlParserSettings ().setReportEntityBoundaries (true)
                                                                 .setEntityResolver ( (sPublicID, sSystemID) -> {
                                                                   aResolved.add (sPublicID + " " + sSystemID);
-                                                                  return new InputSource (new StringReader ("<?xml version='1.0' encoding='UTF-8'?>ext<b/>"));
+                                                                  return new InputSource (new NonBlockingStringReader ("<?xml version='1.0' encoding='UTF-8'?>ext<b/>"));
                                                                 });
     assertEquals (Arrays.asList ("DOCTYPE",
                                  "<a>",

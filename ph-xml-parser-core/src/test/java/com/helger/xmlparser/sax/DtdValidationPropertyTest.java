@@ -18,7 +18,6 @@ package com.helger.xmlparser.sax;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -29,6 +28,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.PropertyChecker;
 import com.helger.xmlparser.dtd.DtdContentAutomatonPropertyTest;
@@ -77,7 +77,7 @@ public final class DtdValidationPropertyTest
         ret.add (ex.getMessage ());
       }
     });
-    aReader.parse (new InputSource (new StringReader (aSB.toString ())));
+    aReader.parse (new InputSource (new NonBlockingStringReader (aSB.toString ())));
     return ret;
   }
 

@@ -35,7 +35,7 @@ import com.helger.xmlparser.parser.XmlChars;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastAttr extends FastParentNode implements Attr
+public class FastAttr extends AbstractFastParentNode implements Attr
 {
   // The value is kept as a string; the text child is only created when the children are accessed
   // (F_ATTR_CHILDREN)
@@ -99,13 +99,13 @@ public class FastAttr extends FastParentNode implements Attr
   @NonNull
   private String _computeValue ()
   {
-    final FastNode aFirst = m_aFirstChild;
+    final AbstractFastNode aFirst = m_aFirstChild;
     if (aFirst == null)
       return "";
     if (aFirst.m_aNext == null && aFirst instanceof final FastText aText)
       return aText.m_sData;
     final StringBuilder aSB = new StringBuilder ();
-    for (FastNode aChild = aFirst; aChild != null; aChild = aChild.m_aNext)
+    for (AbstractFastNode aChild = aFirst; aChild != null; aChild = aChild.m_aNext)
       if (aChild instanceof final FastText aText)
         aSB.append (aText.m_sData);
       else
@@ -148,7 +148,7 @@ public class FastAttr extends FastParentNode implements Attr
   // m_aOwner of an attribute is its owner element, which is not its parent in the DOM
   @Override
   @Nullable
-  FastParentNode getFastParent ()
+  AbstractFastParentNode getFastParent ()
   {
     return null;
   }
@@ -282,7 +282,7 @@ public class FastAttr extends FastParentNode implements Attr
     checkWritable ();
     if ((m_nFlags & F_ATTR_CHILDREN) != 0)
     {
-      FastNode aChild;
+      AbstractFastNode aChild;
       // Back to the plain string form; a later child access creates a new text child
       while ((aChild = m_aFirstChild) != null)
         unlink (aChild);

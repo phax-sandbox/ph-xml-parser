@@ -23,6 +23,7 @@ import java.io.Reader;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonnegative;
+import com.helger.annotation.WillCloseWhenClosed;
 import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
@@ -58,7 +59,7 @@ public abstract class AbstractByteDecodingReader extends Reader
    * @param nEnd
    *        The end of the bytes already read (exclusive)
    */
-  protected AbstractByteDecodingReader (@NonNull final InputStream aIS,
+  protected AbstractByteDecodingReader (@NonNull @WillCloseWhenClosed final InputStream aIS,
                                         final byte @NonNull [] aBuffer,
                                         @Nonnegative final int nPos,
                                         @Nonnegative final int nEnd)

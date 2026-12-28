@@ -26,6 +26,7 @@ import javax.xml.stream.events.StartDocument;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -100,7 +101,7 @@ final class StaxStartDocument extends AbstractStaxEvent implements StartDocument
   }
 
   @Override
-  protected void writeTo (@NonNull final Writer aWriter) throws IOException
+  protected void writeTo (@NonNull @WillNotClose final Writer aWriter) throws IOException
   {
     aWriter.write ("<?xml version=\"" + (m_sVersion != null ? m_sVersion : "1.0") + "\"");
     if (m_sEncoding != null)

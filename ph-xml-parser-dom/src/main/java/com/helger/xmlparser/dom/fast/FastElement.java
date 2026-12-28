@@ -42,7 +42,7 @@ import com.helger.xmlparser.dtd.EDtdAttributeType;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastElement extends FastParentNode implements Element
+public class FastElement extends AbstractFastParentNode implements Element
 {
   FastName m_aName;
   FastAttr [] m_aAttrs;
@@ -229,7 +229,7 @@ public class FastElement extends FastParentNode implements Element
     {
       final FastAttr aAttr = m_aAttrs[i];
       aAttr.m_nFlags |= F_READONLY;
-      for (FastNode aChild = aAttr.m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+      for (AbstractFastNode aChild = aAttr.m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
         aChild.internalSetReadOnly (true);
     }
   }

@@ -18,7 +18,6 @@ package com.helger.xmlparser.sax;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,6 +35,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
@@ -483,7 +483,7 @@ public final class NamespaceScopingPropertyTest
     aReader.setContentHandler (aRecorder);
     try
     {
-      aReader.parse (new InputSource (new StringReader (sXml)));
+      aReader.parse (new InputSource (new NonBlockingStringReader (sXml)));
     }
     catch (final SAXParseException ex)
     {

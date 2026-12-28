@@ -23,6 +23,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.ReturnsMutableObject;
 import com.helger.xmlparser.parser.XmlName;
 
 /**
@@ -135,6 +136,7 @@ public final class DtdElementDecl
    * @return The element names of mixed content, <code>null</code> otherwise
    */
   @Nullable
+  @ReturnsMutableObject
   public List <XmlName> getMixedNames ()
   {
     return m_aMixedNames;
@@ -175,6 +177,7 @@ public final class DtdElementDecl
    *         Never <code>null</code>.
    */
   @NonNull
+  @ReturnsMutableObject ("filled by the DTD scanner")
   public List <DtdAttributeDecl> getAttributes ()
   {
     return m_aAttrs;

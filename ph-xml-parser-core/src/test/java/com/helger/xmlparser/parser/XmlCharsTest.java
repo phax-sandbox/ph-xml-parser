@@ -26,6 +26,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 
+import com.helger.base.string.StringHelper;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.PropertyChecker;
 
@@ -118,7 +119,7 @@ public final class XmlCharsTest
   {
     if (!_refName (s))
       return false;
-    final String [] aParts = s.split (":", -1);
+    final String [] aParts = StringHelper.getExplodedArray (':', s);
     if (aParts.length > 2)
       return false;
     for (final String sPart : aParts)

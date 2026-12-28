@@ -22,10 +22,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -46,6 +44,9 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXNotSupportedException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of {@link PhXmlSAXParser}, in particular the JAXP 1.2 properties schemaLanguage and
@@ -90,7 +91,7 @@ public final class PhXmlSAXParserTest
   private static List <String> _errors (@NonNull final SAXParser aParser, @NonNull final String sXml) throws Exception
   {
     final List <String> ret = new ArrayList <> ();
-    aParser.parse (new InputSource (new StringReader (sXml)), new DefaultHandler2 ()
+    aParser.parse (new InputSource (new NonBlockingStringReader (sXml)), new DefaultHandler2 ()
     {
       @Override
       public void error (final SAXParseException ex)
@@ -115,15 +116,15 @@ public final class PhXmlSAXParserTest
   {
     final File aFile = _file ("a.xsd", XSD_A);
     final byte [] aBytes = XSD_A.getBytes (StandardCharsets.UTF_8);
-    final InputSource aByteSource = new InputSource (new ByteArrayInputStream (aBytes));
-    final InputSource aCharSource = new InputSource (new StringReader (XSD_A));
+    final InputSource aByteSource = new InputSource (new NonBlockingByteArrayInputStream (aBytes));
+    final InputSource aCharSource = new InputSource (new NonBlockingStringReader (XSD_A));
     final InputSource aSystemIDSource = new InputSource (aFile.toURI ().toString ());
     try (final FileInputStream aFIS = new FileInputStream (aFile))
     {
       for (final Object aSource : new Object [] { aFile.toURI ().toString (),
                                                   aFile,
                                                   aFIS,
-                                                  new ByteArrayInputStream (aBytes),
+                                                  new NonBlockingByteArrayInputStream (aBytes),
                                                   aByteSource,
                                                   aCharSource,
                                                   aSystemIDSource,
@@ -133,7 +134,7 @@ public final class PhXmlSAXParserTest
         {
           // stream based sources can only be read once
           if (!bNamespaceAware &&
-              (aSource == aFIS || aSource instanceof ByteArrayInputStream || aSource == aByteSource || aSource == aCharSource))
+              (aSource == aFIS || aSource instanceof NonBlockingByteArrayInputStream || aSource == aByteSource || aSource == aCharSource))
             continue;
           final SAXParser aParser = _validatingParser (bNamespaceAware);
           aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE, XMLConstants.W3C_XML_SCHEMA_NS_URI);
@@ -179,7 +180,7 @@ public final class PhXmlSAXParserTest
     final String sXml = "<!DOCTYPE root [<!ELEMENT root EMPTY>]>" + VALID_A;
     assertTrue (_errors (aParser, sXml).size () > 0);
     aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE, XMLConstants.W3C_XML_SCHEMA_NS_URI);
-    aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_SOURCE, new InputSource (new StringReader (XSD_A)));
+    aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_SOURCE, new InputSource (new NonBlockingStringReader (XSD_A)));
     final List <String> aErrors = _errors (aParser, sXml);
     assertEquals (aErrors.toString (), 0, aErrors.size ());
   }
@@ -258,7 +259,7 @@ public final class PhXmlSAXParserTest
     aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE, XMLConstants.W3C_XML_SCHEMA_NS_URI);
     try
     {
-      aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_SOURCE, new InputSource (new StringReader ("<no-schema/>")));
+      aParser.setProperty (PhXmlSAXParser.JAXP_SCHEMA_SOURCE, new InputSource (new NonBlockingStringReader ("<no-schema/>")));
       fail ();
     }
     catch (final SAXNotSupportedException ex)
@@ -270,7 +271,7 @@ public final class PhXmlSAXParserTest
     final PhXmlSAXParserFactory aSPF = new PhXmlSAXParserFactory ();
     aSPF.setNamespaceAware (true);
     aSPF.setValidating (true);
-    aSPF.setSchema (SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new StringReader (XSD_A))));
+    aSPF.setSchema (SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new NonBlockingStringReader (XSD_A))));
     try
     {
       aSPF.newSAXParser ().setProperty (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE, XMLConstants.W3C_XML_SCHEMA_NS_URI);
@@ -304,7 +305,7 @@ public final class PhXmlSAXParserTest
     aSources = JaxpSchemaSourceHelper.getSources (aFile);
     assertEquals (aFile.toURI ().toString (), aSources[0].getSystemId ());
 
-    final ByteArrayInputStream aIS = new ByteArrayInputStream (new byte [0]);
+    final NonBlockingByteArrayInputStream aIS = new NonBlockingByteArrayInputStream (new byte [0]);
     aSources = JaxpSchemaSourceHelper.getSources (aIS);
     assertSame (aIS, ((StreamSource) aSources[0]).getInputStream ());
 
@@ -314,7 +315,7 @@ public final class PhXmlSAXParserTest
     assertSame (aIS, ((StreamSource) aSources[0]).getInputStream ());
     assertEquals ("urn:x", aSources[0].getSystemId ());
 
-    final StringReader aReader = new StringReader ("");
+    final NonBlockingStringReader aReader = new NonBlockingStringReader ("");
     aSources = JaxpSchemaSourceHelper.getSources (new InputSource (aReader));
     assertSame (aReader, ((StreamSource) aSources[0]).getReader ());
     assertNull (aSources[0].getSystemId ());
@@ -339,7 +340,7 @@ public final class PhXmlSAXParserTest
   @Test
   public void testParseWithSchemaFromFactory () throws Exception
   {
-    final Schema aSchema = SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new StringReader (XSD_A)));
+    final Schema aSchema = SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new NonBlockingStringReader (XSD_A)));
     final PhXmlSAXParserFactory aSPF = new PhXmlSAXParserFactory ();
     aSPF.setSchema (aSchema);
     // neither namespace aware nor validating: the schema validates anyway

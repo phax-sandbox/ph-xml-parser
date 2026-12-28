@@ -25,7 +25,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,6 +43,7 @@ import org.w3c.dom.Text;
 import org.w3c.dom.UserDataHandler;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.dom.DomBuildOptions;
 
 /**
@@ -134,7 +134,7 @@ public final class FastDomCopyTest
     final DocumentBuilderFactory aDBF = DocumentBuilderFactory.newDefaultInstance ();
     aDBF.setNamespaceAware (true);
     final Document aJdkDoc = aDBF.newDocumentBuilder ()
-                                                   .parse (new InputSource (new StringReader ("<r xmlns:p='urn:p'><p:a x='1' p:y='2'>text<!--c--><?pi d?><![CDATA[cd]]></p:a></r>")));
+                                                   .parse (new InputSource (new NonBlockingStringReader ("<r xmlns:p='urn:p'><p:a x='1' p:y='2'>text<!--c--><?pi d?><![CDATA[cd]]></p:a></r>")));
     final FastDocument aDoc = new FastDocument ();
     final Node aImported = aDoc.importNode (aJdkDoc.getDocumentElement (), true);
     assertSame (aDoc, aImported.getOwnerDocument ());

@@ -19,8 +19,6 @@ package com.helger.xmlparser.stax;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -47,6 +45,8 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyAssume;
@@ -234,7 +234,7 @@ public final class StaxPropertyTest
     final List <String> aEvents = new ArrayList <> ();
     try
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (sXml));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (sXml));
       try
       {
         _add (aEvents, _describeStreamEvent (aReader), bMergeText);
@@ -352,7 +352,7 @@ public final class StaxPropertyTest
     final List <String> aEvents = new ArrayList <> ();
     try
     {
-      final XMLEventReader aReader = aFactory.createXMLEventReader (new StringReader (sXml));
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader (sXml));
       try
       {
         while (aReader.hasNext ())
@@ -522,7 +522,7 @@ public final class StaxPropertyTest
                             try
                             {
                               final XMLStreamReader aReader = _own (eFlavour, true, true, true).createXMLStreamReader (
-                                                                                                                       new ByteArrayInputStream (aBytes));
+                                                                                                                       new NonBlockingByteArrayInputStream (aBytes));
                               _add (aOwnEvents, _describeStreamEvent (aReader), false);
                               while (aReader.hasNext ())
                               {
@@ -546,7 +546,7 @@ public final class StaxPropertyTest
                             try
                             {
                               final XMLStreamReader aReader = _jdk (true, true, true).createXMLStreamReader (
-                                                                                                             new ByteArrayInputStream (aBytes));
+                                                                                                             new NonBlockingByteArrayInputStream (aBytes));
                               _add (aJdkEvents, _describeStreamEvent (aReader), false);
                               while (aReader.hasNext ())
                               {

@@ -29,7 +29,9 @@ import javax.xml.stream.events.NotationDeclaration;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.annotation.style.ReturnsImmutableObject;
 
 /**
  * The DTD event with the declared entities and notations, which the DTD of the JDK's
@@ -51,8 +53,8 @@ final class StaxDtd extends AbstractStaxEvent implements DTD
   {
     super (aLocation);
     m_sText = sText;
-    m_aEntities = aEntities;
-    m_aNotations = aNotations;
+    m_aEntities = aEntities == null ? null : List.copyOf (aEntities);
+    m_aNotations = aNotations == null ? null : List.copyOf (aNotations);
   }
 
   public int getEventType ()
@@ -74,19 +76,21 @@ final class StaxDtd extends AbstractStaxEvent implements DTD
   }
 
   @Nullable
+  @ReturnsImmutableObject
   public List <NotationDeclaration> getNotations ()
   {
     return m_aNotations;
   }
 
   @Nullable
+  @ReturnsImmutableObject
   public List <EntityDeclaration> getEntities ()
   {
     return m_aEntities;
   }
 
   @Override
-  protected void writeTo (@NonNull final Writer aWriter) throws IOException
+  protected void writeTo (@NonNull @WillNotClose final Writer aWriter) throws IOException
   {
     aWriter.write (m_sText);
   }

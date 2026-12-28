@@ -321,9 +321,9 @@ public final class UriHelper
       return sURI;
     // compare the paths without dot segments, as resolve produces them: a base such as
     // file:/a/b/../c/x.xml must give the same result as file:/a/c/x.xml
-    final String [] aSegs = _removeDotSegments (aURI.m_sPath).split ("/", -1);
+    final String [] aSegs = StringSplitHelper.getExploded ('/', _removeDotSegments (aURI.m_sPath));
     // the last segment of the base is its file name; only the directories before it count
-    final String [] aBaseSegs = _removeDotSegments (aBase.m_sPath).split ("/", -1);
+    final String [] aBaseSegs = StringSplitHelper.getExploded ('/', _removeDotSegments (aBase.m_sPath));
     final int nDirs = aSegs.length - 1;
     final int nBaseDirs = aBaseSegs.length - 1;
     int nCommon = 0;
@@ -381,7 +381,7 @@ public final class UriHelper
     if (sTrimmed.isEmpty ())
       return false;
     final String sScheme = getScheme (sURI);
-    for (final String sPart : sTrimmed.split (","))
+    for (final String sPart : StringSplitHelper.getExploded (',', sTrimmed))
     {
       final String sAllowed = sPart.trim ().toLowerCase (Locale.ROOT);
       if (sAllowed.equals ("all") || sAllowed.equals (sScheme))

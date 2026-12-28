@@ -23,8 +23,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
-import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -50,6 +48,8 @@ import org.xml.sax.ext.Attributes2;
 import org.xml.sax.ext.DefaultHandler2;
 import org.xml.sax.ext.Locator2;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -62,13 +62,13 @@ public final class PhXmlXMLReaderTest
   @NonNull
   private static InputSource _src (@NonNull final String s)
   {
-    return new InputSource (new StringReader (s));
+    return new InputSource (new NonBlockingStringReader (s));
   }
 
   @NonNull
   private static InputSource _bytes (@NonNull final byte [] a)
   {
-    return new InputSource (new ByteArrayInputStream (a));
+    return new InputSource (new NonBlockingByteArrayInputStream (a));
   }
 
   @NonNull
@@ -202,8 +202,8 @@ public final class PhXmlXMLReaderTest
       {
         aResolved.add (sName + "|" + sSystemId);
         if (sSystemId.equals ("ext.dtd"))
-          return new InputSource (new StringReader ("<!ENTITY ext 'from dtd'><!ATTLIST a d CDATA 'def'>"));
-        return new InputSource (new StringReader ("<?xml encoding='UTF-8'?>text <b/>"));
+          return new InputSource (new NonBlockingStringReader ("<!ENTITY ext 'from dtd'><!ATTLIST a d CDATA 'def'>"));
+        return new InputSource (new NonBlockingStringReader ("<?xml encoding='UTF-8'?>text <b/>"));
       }
     });
     final StringBuilder aOut = new StringBuilder ();
@@ -224,7 +224,7 @@ public final class PhXmlXMLReaderTest
         aOut.append (aCh, nStart, nLength);
       }
     });
-    aReader.parse (new InputSource (new StringReader ("<!DOCTYPE a SYSTEM 'ext.dtd' [<!ENTITY e SYSTEM 'e.xml'>]><a>&e;&ext;</a>")));
+    aReader.parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE a SYSTEM 'ext.dtd' [<!ENTITY e SYSTEM 'e.xml'>]><a>&e;&ext;</a>")));
     assertEquals ("[[dtd]|ext.dtd, e|e.xml]", aResolved.toString ());
     assertEquals ("<a d=def>text <b>from dtd", aOut.toString ());
 
@@ -239,7 +239,7 @@ public final class PhXmlXMLReaderTest
         aSkipped.add (sName);
       }
     });
-    aReader.parse (new InputSource (new StringReader ("<!DOCTYPE a [<!ENTITY e SYSTEM 'e.xml'>]><a>&e;</a>")));
+    aReader.parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE a [<!ENTITY e SYSTEM 'e.xml'>]><a>&e;</a>")));
     assertEquals ("[e]", aSkipped.toString ());
   }
 
@@ -395,7 +395,7 @@ public final class PhXmlXMLReaderTest
           aText.append (aCh, nStart, nLength);
         }
       });
-      aReader.parse (new InputSource (new ByteArrayInputStream (sXml.getBytes (Charset.forName (sEncoding)))));
+      aReader.parse (new InputSource (new NonBlockingByteArrayInputStream (sXml.getBytes (Charset.forName (sEncoding)))));
       assertEquals (sEncoding, sValue, aAttr.toString ());
       assertEquals (sEncoding, sValue, aText.toString ());
     }
@@ -475,7 +475,7 @@ public final class PhXmlXMLReaderTest
     assertFalse (aSPF.isNamespaceAware ());
     final SAXParser aParser = aSPF.newSAXParser ();
     final List <String> aOut = new ArrayList <> ();
-    aParser.parse (new ByteArrayInputStream ("<p:a xmlns:p='urn:p' x='1'/>".getBytes (StandardCharsets.UTF_8)), new DefaultHandler2 ()
+    aParser.parse (new NonBlockingByteArrayInputStream ("<p:a xmlns:p='urn:p' x='1'/>".getBytes (StandardCharsets.UTF_8)), new DefaultHandler2 ()
     {
       @Override
       public void startElement (final String sURI, final String sLocalName, final String sQName, final Attributes aAttrs)
@@ -495,7 +495,7 @@ public final class PhXmlXMLReaderTest
   {
     final String sXsd = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:t' xmlns='urn:t' elementFormDefault='qualified'>" +
                         "<xs:element name='root'><xs:complexType><xs:sequence><xs:element name='n' type='xs:int'/></xs:sequence></xs:complexType></xs:element></xs:schema>";
-    final Schema aSchema = SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new StringReader (sXsd)));
+    final Schema aSchema = SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new NonBlockingStringReader (sXsd)));
     final SAXParserFactory aSPF = new PhXmlSAXParserFactory ();
     aSPF.setNamespaceAware (true);
     aSPF.setSchema (aSchema);

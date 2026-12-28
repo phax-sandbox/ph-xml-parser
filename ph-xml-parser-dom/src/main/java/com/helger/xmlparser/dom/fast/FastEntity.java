@@ -29,7 +29,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastEntity extends FastParentNode implements Entity
+public class FastEntity extends AbstractFastParentNode implements Entity
 {
   private final String m_sName;
   private final String m_sPublicId;

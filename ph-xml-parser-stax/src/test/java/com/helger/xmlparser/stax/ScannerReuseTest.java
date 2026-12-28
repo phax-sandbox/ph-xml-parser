@@ -25,7 +25,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +37,8 @@ import javax.xml.stream.XMLStreamReader;
 
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
+
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of the reuse of scanners between the readers of one factory and thread: a reader gives its
@@ -81,10 +82,10 @@ public final class ScannerReuseTest
   {
     for (final PhXmlXMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new StringReader (DOC_A));
+      final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_A));
       _readRest (aFirst);
       // the second reader takes the scanner the first one gave back
-      final XMLStreamReader aSecond = aFactory.createXMLStreamReader (new StringReader (DOC_B));
+      final XMLStreamReader aSecond = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_B));
       aSecond.nextTag ();
       aSecond.nextTag ();
       assertEquals ("y", aSecond.getLocalName ());
@@ -117,8 +118,8 @@ public final class ScannerReuseTest
     {
       // warm up: one idle scanner for this thread
       events (aFactory, DOC_A);
-      final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new StringReader (DOC_A));
-      final XMLStreamReader aSecond = aFactory.createXMLStreamReader (new StringReader (DOC_B));
+      final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_A));
+      final XMLStreamReader aSecond = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_B));
       aFirst.nextTag ();
       aSecond.nextTag ();
       // a third reader, while both others are in use, and read to the end in between
@@ -135,7 +136,7 @@ public final class ScannerReuseTest
   {
     for (final PhXmlXMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new StringReader (DOC_A));
+      final XMLStreamReader aFirst = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_A));
       aFirst.nextTag ();
       aFirst.close ();
       assertEquals (list ("SD", "SE:b", "SE:{urn:b}y", "C:two", "EE:{urn:b}y", "EE:b", "ED"), events (aFactory, DOC_B));
@@ -147,7 +148,7 @@ public final class ScannerReuseTest
   {
     for (final PhXmlXMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aBroken = aFactory.createXMLStreamReader (new StringReader ("<a><b></a>"));
+      final XMLStreamReader aBroken = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a><b></a>"));
       try
       {
         _readRest (aBroken);

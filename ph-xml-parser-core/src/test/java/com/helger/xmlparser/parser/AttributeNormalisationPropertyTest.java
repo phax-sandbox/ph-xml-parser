@@ -18,7 +18,6 @@ package com.helger.xmlparser.parser;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -31,6 +30,7 @@ import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.PropertyChecker;
@@ -256,7 +256,7 @@ public final class AttributeNormalisationPropertyTest
       aReader.setContentHandler (aRecorder);
       // validity errors (e.g. undeclared IDREF targets) are ignored, fatal errors are thrown
       aReader.setErrorHandler (aRecorder);
-      aReader.parse (new InputSource (new ScannerTestHelper.ChunkedReader (new StringReader (aSample.m_sXml),
+      aReader.parse (new InputSource (new ScannerTestHelper.ChunkedReader (new NonBlockingStringReader (aSample.m_sXml),
                                                                            aSample.m_nChunk)));
       assertEquals (aSample.m_aExpected, aRecorder.m_aAttrs);
     });

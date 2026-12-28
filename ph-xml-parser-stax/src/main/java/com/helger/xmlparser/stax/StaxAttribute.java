@@ -27,6 +27,7 @@ import javax.xml.stream.events.Attribute;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -85,7 +86,7 @@ final class StaxAttribute extends AbstractStaxEvent implements Attribute
   }
 
   @Override
-  protected void writeTo (@NonNull final Writer aWriter) throws IOException
+  protected void writeTo (@NonNull @WillNotClose final Writer aWriter) throws IOException
   {
     final String sPrefix = m_aName.getPrefix ();
     if (!sPrefix.isEmpty ())

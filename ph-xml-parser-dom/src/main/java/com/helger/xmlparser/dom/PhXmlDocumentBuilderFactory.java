@@ -32,6 +32,7 @@ import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.IsSPIImplementation;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.parser.XmlParserSettings;
 import com.helger.xmlparser.sax.JaxpSchemaSourceHelper;
@@ -48,6 +49,7 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * @author Philip Helger
  */
 @NotThreadSafe
+@IsSPIImplementation
 public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
 {
   private final EParserFlavour m_eFlavour;

@@ -16,7 +16,6 @@
  */
 package com.helger.xmlparser.stax;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +27,7 @@ import javax.xml.stream.XMLStreamReader;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -93,7 +93,7 @@ final class StaxTestHelper
   static List <String> events (@NonNull final XMLInputFactory aFactory,
                                @NonNull final String sXml) throws XMLStreamException
   {
-    final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (sXml));
+    final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (sXml));
     final List <String> ret = new ArrayList <> ();
     ret.add (describe (aReader));
     while (aReader.hasNext ())

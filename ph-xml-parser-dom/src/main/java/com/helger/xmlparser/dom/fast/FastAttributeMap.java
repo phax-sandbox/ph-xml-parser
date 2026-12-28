@@ -44,7 +44,7 @@ final class FastAttributeMap implements NamedNodeMap
   private Attr _checkArg (final Node aArg)
   {
     m_aElement.checkWritable ();
-    if (aArg instanceof final FastNode aFastNode && aFastNode.getOwnerFastDocument () != m_aElement.m_aDoc)
+    if (aArg instanceof final AbstractFastNode aFastNode && aFastNode.getOwnerFastDocument () != m_aElement.m_aDoc)
       throw FastDomHelper.wrongDocument ();
     if (!(aArg instanceof final Attr aAttr))
       throw FastDomHelper.hierarchy ("Only attributes can be added to an attribute map");

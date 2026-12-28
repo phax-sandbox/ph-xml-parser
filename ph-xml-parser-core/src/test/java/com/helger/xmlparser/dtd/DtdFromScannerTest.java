@@ -24,7 +24,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,6 +32,7 @@ import org.junit.Test;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlName;
 import com.helger.xmlparser.parser.XmlParserSettings;
@@ -63,7 +63,7 @@ public final class DtdFromScannerTest
                              @NonNull final String sXml) throws Exception
   {
     final XmlScanner aScanner = new XmlScanner (aSettings, aSymbols);
-    aScanner.setInput (new InputSource (new StringReader (sXml)));
+    aScanner.setInput (new InputSource (new NonBlockingStringReader (sXml)));
     while (aScanner.next () != XmlScanner.END_DOCUMENT)
     {
       // just scan
@@ -179,7 +179,7 @@ public final class DtdFromScannerTest
     final XmlParserSettings aSettings = new XmlParserSettings ();
     aSettings.setEntityResolver ( (sPublicID, sSystemID) -> {
       if (sSystemID.endsWith ("ext.dtd"))
-        return new InputSource (new StringReader ("<!ELEMENT r (#PCDATA)><!ATTLIST r x CDATA 'ext'><!ENTITY e 'ext'><!ENTITY f 'ext'>"));
+        return new InputSource (new NonBlockingStringReader ("<!ELEMENT r (#PCDATA)><!ATTLIST r x CDATA 'ext'><!ENTITY e 'ext'><!ENTITY f 'ext'>"));
       return null;
     });
     final Dtd aDtd = _parse (aSymbols,
@@ -246,14 +246,14 @@ public final class DtdFromScannerTest
 
     // no attribute default from the ignored declaration
     final XmlScanner aScanner = new XmlScanner (aSettings, aSymbols);
-    aScanner.setInput (new InputSource (new StringReader ("<!DOCTYPE r [<!ATTLIST r a CDATA 'd'>]><r/>")));
+    aScanner.setInput (new InputSource (new NonBlockingStringReader ("<!DOCTYPE r [<!ATTLIST r a CDATA 'd'>]><r/>")));
     assertEquals (XmlScanner.DOCTYPE, aScanner.next ());
     assertEquals (XmlScanner.START_ELEMENT, aScanner.next ());
     assertEquals (0, aScanner.getAttributeCount ());
 
     // a reference to an entity declared in the ignored DTD is undeclared: a fatal error
     final XmlScanner aScanner2 = new XmlScanner (aSettings, aSymbols);
-    aScanner2.setInput (new InputSource (new StringReader ("<!DOCTYPE r [<!ENTITY e 'v'>]><r>&e;</r>")));
+    aScanner2.setInput (new InputSource (new NonBlockingStringReader ("<!DOCTYPE r [<!ENTITY e 'v'>]><r>&e;</r>")));
     try
     {
       while (aScanner2.next () != XmlScanner.END_DOCUMENT)

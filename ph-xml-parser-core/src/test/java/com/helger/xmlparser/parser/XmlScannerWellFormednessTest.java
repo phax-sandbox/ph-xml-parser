@@ -19,8 +19,6 @@ package com.helger.xmlparser.parser;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,6 +29,9 @@ import org.junit.Test;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Well-formedness and namespace errors found by {@link XmlScanner}: every malformed input must be
@@ -237,7 +238,7 @@ public final class XmlScannerWellFormednessTest
   @NonNull
   private static InputSource _byteSource (@NonNull final String sXml)
   {
-    return new InputSource (new ByteArrayInputStream (sXml.getBytes (StandardCharsets.UTF_8)));
+    return new InputSource (new NonBlockingByteArrayInputStream (sXml.getBytes (StandardCharsets.UTF_8)));
   }
 
   @Test
@@ -399,7 +400,7 @@ public final class XmlScannerWellFormednessTest
   @Test
   public void testErrorLocationHasSystemID () throws Exception
   {
-    final InputSource aSrc = new InputSource (new StringReader ("<a>\n&u;</a>"));
+    final InputSource aSrc = new InputSource (new NonBlockingStringReader ("<a>\n&u;</a>"));
     aSrc.setSystemId ("http://example.org/doc.xml");
     aSrc.setPublicId ("-//pub");
     try

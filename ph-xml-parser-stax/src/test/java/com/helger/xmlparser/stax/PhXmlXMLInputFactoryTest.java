@@ -26,12 +26,10 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FilterInputStream;
 import java.io.FilterReader;
 import java.io.InputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -53,6 +51,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.PhXmlXMLReader;
 
@@ -76,7 +76,7 @@ public final class PhXmlXMLInputFactoryTest
 
     TrackingInputStream (@NonNull final String s)
     {
-      super (new ByteArrayInputStream (s.getBytes (StandardCharsets.UTF_8)));
+      super (new NonBlockingByteArrayInputStream (s.getBytes (StandardCharsets.UTF_8)));
     }
 
     @Override
@@ -100,7 +100,7 @@ public final class PhXmlXMLInputFactoryTest
 
     TrackingReader (@NonNull final String s)
     {
-      super (new StringReader (s));
+      super (new NonBlockingStringReader (s));
     }
 
     @Override
@@ -265,12 +265,12 @@ public final class PhXmlXMLInputFactoryTest
     for (final XMLInputFactory aFactory : factories ())
     {
       final List <Function <XMLInputFactory, XMLStreamReader>> aCreators = new ArrayList <> ();
-      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StringReader ("<a>ä</a>"))));
-      aCreators.add (f -> _create (() -> f.createXMLStreamReader ("urn:x", new StringReader ("<a>ä</a>"))));
-      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new ByteArrayInputStream (aLatin1), "ISO-8859-1")));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new NonBlockingStringReader ("<a>ä</a>"))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader ("urn:x", new NonBlockingStringReader ("<a>ä</a>"))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new NonBlockingByteArrayInputStream (aLatin1), "ISO-8859-1")));
       aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (sURI))));
-      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (new StringReader ("<a>ä</a>")))));
-      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (new ByteArrayInputStream (aUTF8),
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (new NonBlockingStringReader ("<a>ä</a>")))));
+      aCreators.add (f -> _create (() -> f.createXMLStreamReader (new StreamSource (new NonBlockingByteArrayInputStream (aUTF8),
                                                                                     sURI))));
       for (final Function <XMLInputFactory, XMLStreamReader> aCreator : aCreators)
       {
@@ -398,7 +398,7 @@ public final class PhXmlXMLInputFactoryTest
         aOpened.add (ret);
         return ret;
       });
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<!DOCTYPE a SYSTEM 'a.dtd'><a>&e;</a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<!DOCTYPE a SYSTEM 'a.dtd'><a>&e;</a>"));
       while (aReader.hasNext ())
         aReader.next ();
       assertEquals (1, aOpened.size ());
@@ -415,9 +415,9 @@ public final class PhXmlXMLInputFactoryTest
       final List <String> aCalls = new ArrayList <> ();
       aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> {
         aCalls.add (sPub + "|" + sSys + "|" + sBase + "|" + sNS);
-        return sSys.endsWith (".dtd") ? new ByteArrayInputStream ("<!ENTITY % p SYSTEM 'p.ent'>%p;".getBytes (StandardCharsets.UTF_8))
-                                      : sSys.endsWith (".ent") ? new StringReader ("<!ENTITY e SYSTEM 'sub/e.xml'>")
-                                                               : new StreamSource (new StringReader ("ext<b/>"));
+        return sSys.endsWith (".dtd") ? new NonBlockingByteArrayInputStream ("<!ENTITY % p SYSTEM 'p.ent'>%p;".getBytes (StandardCharsets.UTF_8))
+                                      : sSys.endsWith (".ent") ? new NonBlockingStringReader ("<!ENTITY e SYSTEM 'sub/e.xml'>")
+                                                               : new StreamSource (new NonBlockingStringReader ("ext<b/>"));
       });
       assertEquals (list ("SD", "DTD:<!DOCTYPE a PUBLIC 'pid' 'a.dtd'>", "SE:a", "C:ext", "SE:b", "EE:b", "EE:a", "ED"),
                     _events (aFactory, "<!DOCTYPE a PUBLIC 'pid' 'a.dtd'><a>&e;</a>"));
@@ -433,7 +433,7 @@ public final class PhXmlXMLInputFactoryTest
                                         @NonNull final String sXml) throws XMLStreamException
   {
     final XMLStreamReader aReader = aFactory.createXMLStreamReader ("http://example.org/dir/doc.xml",
-                                                                    new StringReader (sXml));
+                                                                    new NonBlockingStringReader (sXml));
     final List <String> ret = new ArrayList <> ();
     ret.add (StaxTestHelper.describe (aReader));
     while (aReader.hasNext ())
@@ -514,7 +514,7 @@ public final class PhXmlXMLInputFactoryTest
         }
 
         // garbage content: malformed
-        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> new StringReader ("<!ENTITY <<garbage"));
+        aFactory.setXMLResolver ((sPub, sSys, sBase, sNS) -> new NonBlockingStringReader ("<!ENTITY <<garbage"));
         try
         {
           events (aFactory, sDoc);

@@ -18,7 +18,6 @@ package com.helger.xmlparser.sax;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +33,8 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
+import com.helger.base.string.StringHelper;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
@@ -229,7 +230,7 @@ public final class IdRefValidationPropertyTest
   private static List <String> _tokens (@NonNull final String sRaw)
   {
     final List <String> ret = new ArrayList <> ();
-    for (final String s : sRaw.split (" "))
+    for (final String s : StringHelper.getExplodedArray (' ', sRaw))
       if (!s.isEmpty ())
         ret.add (s);
     return ret;
@@ -300,7 +301,7 @@ public final class IdRefValidationPropertyTest
             ret.add ("other error: " + sMsg);
       }
     });
-    aReader.parse (new InputSource (new StringReader (aSample.getDocument ())));
+    aReader.parse (new InputSource (new NonBlockingStringReader (aSample.getDocument ())));
     return ret;
   }
 

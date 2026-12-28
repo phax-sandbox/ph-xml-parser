@@ -33,7 +33,7 @@ import com.helger.xmlparser.dom.DomAlgorithms;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastText extends FastCharacterData implements Text
+public class FastText extends AbstractFastCharacterData implements Text
 {
   /**
    * @param aDoc
@@ -61,9 +61,9 @@ public class FastText extends FastCharacterData implements Text
    * @return <code>true</code> if the entity reference contains only text, CDATA sections and
    *         entity references.
    */
-  private static boolean _isTextOnlyEntityReference (@NonNull final FastNode aRef)
+  private static boolean _isTextOnlyEntityReference (@NonNull final AbstractFastNode aRef)
   {
-    for (FastNode aCur = getNextInPreorder (aRef, aRef); aCur != null; aCur = getNextInPreorder (aCur, aRef))
+    for (AbstractFastNode aCur = getNextInPreorder (aRef, aRef); aCur != null; aCur = getNextInPreorder (aCur, aRef))
     {
       final short nType = aCur.getNodeType ();
       if (nType != Node.TEXT_NODE && nType != Node.CDATA_SECTION_NODE && nType != Node.ENTITY_REFERENCE_NODE)
@@ -76,7 +76,7 @@ public class FastText extends FastCharacterData implements Text
    * @return <code>true</code> if the sibling is logically adjacent text that can be removed,
    *         <code>false</code> if it ends the range.
    */
-  private static boolean _isRemovableNeighbour (@NonNull final FastNode aSibling, final boolean bBackwards)
+  private static boolean _isRemovableNeighbour (@NonNull final AbstractFastNode aSibling, final boolean bBackwards)
   {
     final short nType = aSibling.getNodeType ();
     if (nType == Node.TEXT_NODE || nType == Node.CDATA_SECTION_NODE)
@@ -128,7 +128,7 @@ public class FastText extends FastCharacterData implements Text
       throw FastDomHelper.indexSize ();
     final FastText aNew = createSplitNode (m_sData.substring (nOffset));
     m_sData = m_sData.substring (0, nOffset);
-    final FastParentNode aParent = getFastParent ();
+    final AbstractFastParentNode aParent = getFastParent ();
     if (aParent != null)
     {
       // The new node becomes the next sibling, so the text order stays the same
@@ -153,23 +153,23 @@ public class FastText extends FastCharacterData implements Text
   public Text replaceWholeText (final String sContent)
   {
     checkWritable ();
-    final FastParentNode aParent = getFastParent ();
+    final AbstractFastParentNode aParent = getFastParent ();
     if (aParent != null)
     {
-      final List <FastNode> aRemove = new ArrayList <> ();
+      final List <AbstractFastNode> aRemove = new ArrayList <> ();
       for (Node aCur = getPreviousSibling (); aCur != null; aCur = aCur.getPreviousSibling ())
       {
-        if (!_isRemovableNeighbour ((FastNode) aCur, true))
+        if (!_isRemovableNeighbour ((AbstractFastNode) aCur, true))
           break;
-        aRemove.add ((FastNode) aCur);
+        aRemove.add ((AbstractFastNode) aCur);
       }
-      for (FastNode aCur = m_aNext; aCur != null; aCur = aCur.m_aNext)
+      for (AbstractFastNode aCur = m_aNext; aCur != null; aCur = aCur.m_aNext)
       {
         if (!_isRemovableNeighbour (aCur, false))
           break;
         aRemove.add (aCur);
       }
-      for (final FastNode aCur : aRemove)
+      for (final AbstractFastNode aCur : aRemove)
         aParent.unlink (aCur);
       if (sContent == null || sContent.isEmpty ())
       {

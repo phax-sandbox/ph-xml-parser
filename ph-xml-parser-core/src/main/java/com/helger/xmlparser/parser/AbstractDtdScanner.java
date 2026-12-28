@@ -965,7 +965,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       case IDREFS:
       case ENTITIES:
         // The value of a tokenized type is already normalised to single spaces
-        for (final String s : sValue.split (" "))
+        for (final String s : StringSplitHelper.getExploded (' ', sValue))
           if (!XmlChars.isName (s))
             error (sWhat + " is not a list of names (Attribute Default Value Syntactically Correct)");
         break;
@@ -974,7 +974,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
           error (sWhat + " is not a valid name token (Attribute Default Value Syntactically Correct)");
         break;
       case NMTOKENS:
-        for (final String s : sValue.split (" "))
+        for (final String s : StringSplitHelper.getExploded (' ', sValue))
           if (!XmlChars.isNmtoken (s))
             error (sWhat + " is not a list of name tokens (Attribute Default Value Syntactically Correct)");
         break;

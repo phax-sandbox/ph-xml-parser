@@ -23,6 +23,10 @@ only), ph-commons is used in tests only.
 - Benchmarks: `ph-xml-parser-benchmark` (JMH, standalone POM, not in the reactor, never installed); it also builds the
   command line tool `target/ph-xml-parser-bench.jar` (shaded) for benchmarking user files; `bench.sh <file> [options]`
   builds it if missing and runs it.
+- forbidden-apis runs on main and test code (root POM, signatures of `ph-forbidden-apis`). Main code cannot use the
+  ph-commons replacements: split strings with `StringSplitHelper` (core, `parser`); `CXmlParserVersion`
+  (`java.util.Properties`) and `PhXmlSAXParser` (JAXP's deprecated `org.xml.sax.Parser`) are excluded in the root
+  POM. Test code uses the ph-commons replacements (`ph-base` is a test dependency of every module).
 - Runtime version: `com.helger.xmlparser.CXmlParserVersion` (`BUILD_VERSION`, `BUILD_TIMESTAMP`) in the core, read from
   the filtered `ph-xml-parser-version.properties` with plain JDK means (the core has no runtime dependencies).
 - Names: project `ph-xml-parser` (formerly "phexp"), groupId and base package `com.helger.xmlparser`, modules
@@ -68,7 +72,7 @@ only), ph-commons is used in tests only.
   limit is 100,000 (the JDK's 1,000 rejects valid W3C tests).
 - `DomAlgorithms` (textContent, namespace lookups, isEqualNode, compareDocumentPosition, wholeText, element base URI) only uses the
   plain `org.w3c.dom` interfaces and is shared by both DOM flavours: keep its signatures stable and its walks iterative.
-- Fast DOM (`FastNode`): three references per node (owner = parent / owner element / document, next, previous; the
+- Fast DOM (`AbstractFastNode`): three references per node (owner = parent / owner element / document, next, previous; the
   previous of the first child is the last child), one shared immutable `FastName` per name (cache in `FastDocument`),
   attributes as an array in the element, user data in one document-level `IdentityHashMap`. One document-wide
   modification counter invalidates the child index cache, the live `getElementsByTagName` lists and the ID map; every

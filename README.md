@@ -3,22 +3,27 @@
 A JAXP compliant XML 1.0 parser in pure Java 21 - SAX, DOM and StAX, in a **fast** and a **compact** (memory saving)
 flavour, with no runtime dependencies.
 
-> **Experimental.** This project is at an early stage. APIs and module layout may change without notice.
+> **Experimental.**
+> This project is at an early stage.
+> APIs and module layout may change without notice.
 
 Status:
 * Passes **all 2,001 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923) in all eight modes: SAX
   and StAX, each in the fast and compact flavour, non-validating and validating (with DTD validity constraints),
-  including the canonical output comparisons. Not applicable: 584 tests for XML 1.1 or only for editions 1 to 4.
+  including the canonical output comparisons.
+  Not applicable: 584 tests for XML 1.1 or only for editions 1 to 4.
 * Faster than the JDK's built-in parser, Apache Xerces, Woodstox, BFO SAX and MXParser on all benchmark documents
   (SAX: 1.35 to 2.3 times the JDK's speed; DOM with traversal: up to 2.9 times), see
-  [the benchmark report](docs/benchmarks/2026-12-09-initial.md). Aalto and CelerXML are 10 to 20 % faster on data
+  [the benchmark report](docs/benchmarks/2026-12-09-initial.md).
+  Aalto and CelerXML are 10 to 20 % faster on data
   oriented documents, but accept hundreds of malformed documents of the W3C suite; among the parsers that implement
   XML 1.0 correctly, ph-xml-parser is the fastest (see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md)).
 * Also on large documents: a deeply nested 50 MB document (1 million elements) and a 20 MB UBL invoice: SAX 2.2 to
   2.3 times the JDK's speed, DOM build in less than half the time of the JDK DOM, Saxon's TinyTree and phoxtrot, see [the second report](docs/benchmarks/2026-12-09-large-document-and-tree-models.md).
 * StAX: 1.3 to 3 times as fast as the JDK's StAX parser and faster than Woodstox on all benchmark documents (on
   `attributes` and CJK text only within the noise), the fastest of all on UTF-16; Aalto is 7 to 25 % faster on the
-  other large documents, about equal on a 5 KB document and on CJK text. See [the StAX report](docs/benchmarks/2026-12-15-stax.md).
+  other large documents, about equal on a 5 KB document and on CJK text.
+  See [the StAX report](docs/benchmarks/2026-12-15-stax.md).
 * The compact DOM needs 1.7 to 4.4 times less heap than the JDK DOM (13 bytes per node, indentation not stored as
   text) and is the smallest tree model on all benchmark documents as long as it is not fully traversed (on the 20 MB
   invoice 18 MB against 27 MB for Saxon's TinyTree and 69 MB for the JDK DOM).
@@ -61,7 +66,8 @@ XMLStreamReader aReader = aXIF.createXMLStreamReader (aInputStream);
 By class name: `SAXParserFactory.newInstance ("com.helger.xmlparser.sax.PhXmlFastSAXParserFactory", null)` (also
 `PhXmlCompactSAXParserFactory`, `com.helger.xmlparser.dom.PhXmlFastDocumentBuilderFactory`,
 `PhXmlCompactDocumentBuilderFactory`, `com.helger.xmlparser.stax.PhXmlFastXMLInputFactory`,
-`PhXmlCompactXMLInputFactory`). As JAXP default: add `ph-xml-parser-jaxp-services`.
+`PhXmlCompactXMLInputFactory`).
+As JAXP default: add `ph-xml-parser-jaxp-services`.
 
 ```xml
 <dependency>
@@ -83,13 +89,16 @@ Both read exactly the same language and report the same events.
 
 ## Features
 
-* XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition). Documents labelled 1.1 (or any 1.x) are processed
+* XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition).
+  Documents labelled 1.1 (or any 1.x) are processed
   as 1.0, as section 2.8 requires; XML 1.1 itself is out of scope.
-* Every encoding the JDK supports. UTF-8 (strict: overlong forms, encoded surrogates, values above U+10FFFF are
+* Every encoding the JDK supports.
+  UTF-8 (strict: overlong forms, encoded surrogates, values above U+10FFFF are
   errors), UTF-16, ISO-8859-1 and US-ASCII have hand written decoders (SWAR ASCII detection, no copying of the
   detection buffer); detection per XML 1.0 Appendix F (byte order marks, UTF-16/UTF-32 without BOM, EBCDIC).
 * Full DTD processing: internal and external subset, parameter entities, conditional sections, attribute defaults and
-  normalisation, entities (internal, external, unparsed), notations. Validating mode checks all validity constraints.
+  normalisation, entities (internal, external, unparsed), notations.
+  Validating mode checks all validity constraints.
 * SAX2: all standard features, `Attributes2`, `Locator2`, `EntityResolver2`, `LexicalHandler`, `DeclHandler`.
 * StAX: `XMLStreamReader` (zero copy text), `XMLEventReader`, filtered readers, all standard properties including
   `IS_VALIDATING` (DTD validation, validity errors go to the `XMLReporter`), `XMLResolver`, `XMLEventAllocator`.
@@ -102,14 +111,16 @@ Both read exactly the same language and report the same events.
 * XInclude 1.0 (Second Edition) for SAX and both DOMs (`setXIncludeAware (true)`, needs namespace processing):
   XML and text includes, fallbacks, `xml:base` and `xml:lang` fix-ups (the Apache features
   `xinclude/fixup-base-uris` and `xinclude/fixup-language`), XPointer shorthand pointers (DTD IDs and `xml:id`) and
-  the `element()` scheme. The `xpointer()` scheme is not supported (an include using it falls back as for a missing
+  the `element()` scheme.
+  The `xpointer()` scheme is not supported (an include using it falls back as for a missing
   resource), nor is XInclude through StAX.
 
 ## Design
 
 The design decisions (one pull scanner for SAX and DOM, zero copy character data, symbol table, own decoders, the two
 flavours and their DOMs, security defaults, testing strategy) and their trade-offs are described in
-[docs/design.md](docs/design.md). Deviations of the JDK parser from the specifications found by the tests are listed
+[docs/design.md](docs/design.md).
+Deviations of the JDK parser from the specifications found by the tests are listed
 in [docs/jdk-differences.md](docs/jdk-differences.md); benchmark reports are in [docs/benchmarks](docs/benchmarks).
 
 ## Building
@@ -120,7 +131,8 @@ mvn verify -Pconformance          # plus the W3C XML test suite
 ```
 
 The conformance tests expect the unpacked W3C suite (https://www.w3.org/XML/Test/xmlts20130923.tar.gz) in
-`../../git-thirdparty/xmlconf`, or set `-Dxmlparser.xmlconf.dir=...`. Reports go to `ph-xml-parser-conformance/target/`.
+`../../git-thirdparty/xmlconf`, or set `-Dxmlparser.xmlconf.dir=...`.
+Reports go to `ph-xml-parser-conformance/target/`.
 [docs/conformance.md](docs/conformance.md) describes how to get the suite, run it and read the results.
 
 Property tests: `-Dph.property.tries.factor=50` for a longer run, `-Dph.property.seed=<n>` to replay a failure.
@@ -146,13 +158,15 @@ the tool with the given file.
 * Each file is first parsed once by every parser: a parser that fails is reported with its error message and not
   measured, and a parser that sees a different document than the majority of its API (number of elements,
   attributes, text characters) is marked `MISMATCH`.
-* Then one JMH run per parser, each in its own JVM. Presets: `quick` (default: 1 fork, 2 warm-up and 5 measurement
+* Then one JMH run per parser, each in its own JVM.
+  Presets: `quick` (default: 1 fork, 2 warm-up and 5 measurement
   iterations of 1 s, about 9 s per parser and file), `default` (the settings of the reports in `docs/benchmarks`) and
   `thorough` (2 forks); `--alloc` adds the bytes allocated per parse, `--memory` the retained heap of the trees.
 * External DTDs and entities are resolved to empty content by default, the same for all parsers and without network
   access; `--external on` lets each parser load them with its default behaviour.
 * Output: console tables (default), Markdown, JSON or XML (schema `ph-xml-parser-bench-report.xsd` in the jar), to
-  stdout or with `-o` to files. Progress goes to stderr.
+  stdout or with `-o` to files.
+  Progress goes to stderr.
 * BFO SAX is not on Maven Central: build with `-Pbfo` after installing it (see `CLAUDE.md`), otherwise it is listed as
   not available.
 
@@ -190,10 +204,13 @@ v0.1.0 - work in progress
   `SAXException` of the entity resolver for a schema location hint reaches the caller unchanged
 * StAX support (issue #1): new module `ph-xml-parser-stax` with `XMLStreamReader`, `XMLEventReader` and
   `XMLInputFactory` in both flavours, registered in `ph-xml-parser-jaxp-services`; behaviour that the StAX
-  specification leaves open follows the JDK. New scanner settings `keepDoctypeText` (the document type declaration
-  as written) and `processDtd` (read the internal subset for well-formedness only). The W3C suite runs through StAX
+  specification leaves open follows the JDK.
+  New scanner settings `keepDoctypeText` (the document type declaration
+  as written) and `processDtd` (read the internal subset for well-formedness only).
+  The W3C suite runs through StAX
   too (eight modes); `StaxPropertyTest` compares with the JDK's StAX reader; StAX benchmark against the JDK, Woodstox
-  and Aalto; `docs/conformance.md` explains how to get and run the W3C suite. A StAX reader that reaches
+  and Aalto; `docs/conformance.md` explains how to get and run the W3C suite.
+  A StAX reader that reaches
   END_DOCUMENT leaves its scanner (buffers, symbol tables) to the next reader of the same factory and thread: a
   5 KB document now takes 8 instead of 18 µs
 * UTF-8 decoding of 3 byte sequences (most non-Latin scripts) about 27 % faster: the overlong and surrogate check
@@ -204,13 +221,15 @@ v0.1.0 - work in progress
   `ProfileMain` profiles StAX and DOM too.
 * XInclude support (issue #2) for SAX and both DOMs: XInclude 1.0 Second Edition with XPointer shorthand pointers and
   the `element()` scheme, both fix-ups, the Apache features `xinclude`, `xinclude/fixup-base-uris` and
-  `xinclude/fixup-language`; `setXIncludeAware (true)` no longer fails. A subclass of the scanner, loaded only when
+  `xinclude/fixup-language`; `setXIncludeAware (true)` no longer fails.
+  A subclass of the scanner, loaded only when
   XInclude is switched on; `XmlScanner` is no longer `final`
 * XInclude passes the W3C XInclude test suite (151 of 151 applicable tests, SAX and DOM, both flavours); new
   `XIncludeConformanceIT` in the conformance profile, `XIncludePropertyTest` compares with the JDK's XInclude
 * New command line tool `ph-xml-parser-bench` (module `ph-xml-parser-benchmark`, standalone jar): benchmarks your own
   XML files with all supported SAX, StAX and DOM parsers via JMH, checks that all parsers see the same document, and
-  writes the report as console tables, Markdown, JSON or XML. The parser list and the per-parse work are now shared
+  writes the report as console tables, Markdown, JSON or XML.
+  The parser list and the per-parse work are now shared
   by the JMH benchmarks and the tool (`ParseTargets`, `Workloads`); BFO SAX moved to the Maven profile `bfo`
 * New class `CXmlParserVersion` with the constants `BUILD_VERSION` and `BUILD_TIMESTAMP` (the runtime version of
   ph-xml-parser)
@@ -222,4 +241,13 @@ v0.1.0 - work in progress
 * Fixed: `UriHelper.relativize` with dot segments in the base URI
 * Compact DOM: `getBaseURI` applies `xml:base` on elements and gives the parent's base URI for processing
   instructions and entity references, as the fast DOM (DOM Level 3 Core); it was the document URI for every node
+* The build checks main and test code with forbidden-apis (signatures of `ph-forbidden-apis`).
+  The core splits strings with the new `StringSplitHelper` instead of `String.split`.
+* Renamed the abstract classes of the fast DOM to `AbstractFastNode`, `AbstractFastParentNode` and
+  `AbstractFastCharacterData`
+* Annotations for returned collections (`@ReturnsMutableObject`, `@ReturnsMutableCopy`), stream ownership
+  (`@WillCloseWhenClosed`, `@WillNotClose`), the JAXP factories (`@IsSPIImplementation`) and
+  `PhXmlXMLEventReader.remove` (`@UnsupportedOperation`).
+  `DomAlgorithms` is `@ThreadSafe` instead of `@Immutable`; the StAX DTD event copies its entity and notation lists.
+* GitHub Actions build on Java 21 and 25 with a snapshot deployment from the Java 21 job
 

@@ -17,7 +17,6 @@
 package com.helger.xmlparser.parser;
 
 import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -29,6 +28,7 @@ import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.sax.PhXmlXMLReader;
 
 /**
@@ -115,7 +115,7 @@ final class SaxParseHelper
     final Recorder aRecorder = new Recorder ();
     aReader.setContentHandler (aRecorder);
     aReader.setErrorHandler (aRecorder);
-    aReader.parse (new InputSource (new ScannerTestHelper.ChunkedReader (new StringReader (sXml), nChunk)));
+    aReader.parse (new InputSource (new ScannerTestHelper.ChunkedReader (new NonBlockingStringReader (sXml), nChunk)));
     return ScannerTestHelper.merge (aRecorder.m_aEvents);
   }
 }

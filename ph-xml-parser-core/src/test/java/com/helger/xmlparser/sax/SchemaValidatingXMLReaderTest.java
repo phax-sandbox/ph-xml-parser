@@ -24,11 +24,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -50,6 +48,9 @@ import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.XMLReader;
 import org.xml.sax.ext.DefaultHandler2;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of {@link SchemaValidatingXMLReader}: XML Schema validation while parsing.
@@ -126,7 +127,7 @@ public final class SchemaValidatingXMLReaderTest
   @NonNull
   private static Schema _schema () throws Exception
   {
-    return SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new StringReader (XSD)));
+    return SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new NonBlockingStringReader (XSD)));
   }
 
   @NonNull
@@ -135,7 +136,7 @@ public final class SchemaValidatingXMLReaderTest
     final Recorder aRec = new Recorder ();
     aReader.setContentHandler (aRec);
     aReader.setErrorHandler (aRec);
-    aReader.parse (new InputSource (new StringReader (sXml)));
+    aReader.parse (new InputSource (new NonBlockingStringReader (sXml)));
     return aRec;
   }
 
@@ -182,10 +183,10 @@ public final class SchemaValidatingXMLReaderTest
   {
     // without error handler, the ValidatorHandler throws on the first error
     final SchemaValidatingXMLReader aReader = new SchemaValidatingXMLReader (new PhXmlXMLReader (), _schema ());
-    aReader.parse (new InputSource (new StringReader ("<root xmlns='urn:t'><n>1</n></root>")));
+    aReader.parse (new InputSource (new NonBlockingStringReader ("<root xmlns='urn:t'><n>1</n></root>")));
     try
     {
-      aReader.parse (new InputSource (new StringReader ("<root xmlns='urn:t'><n>x</n></root>")));
+      aReader.parse (new InputSource (new NonBlockingStringReader ("<root xmlns='urn:t'><n>x</n></root>")));
       fail ();
     }
     catch (final SAXParseException ex)
@@ -202,7 +203,7 @@ public final class SchemaValidatingXMLReaderTest
     aReader.setErrorHandler (aRec);
     try
     {
-      aReader.parse (new InputSource (new StringReader ("<root xmlns='urn:t'><n>1</n>")));
+      aReader.parse (new InputSource (new NonBlockingStringReader ("<root xmlns='urn:t'><n>1</n>")));
       fail ();
     }
     catch (final SAXParseException ex)
@@ -254,7 +255,7 @@ public final class SchemaValidatingXMLReaderTest
     assertEquals (Integer.valueOf (3), aReader.getProperty ("jdk.xml.maxElementDepth"));
     try
     {
-      aReader.parse (new InputSource (new StringReader ("<!DOCTYPE root><root xmlns='urn:t'><n>1</n></root>")));
+      aReader.parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE root><root xmlns='urn:t'><n>1</n></root>")));
       fail ();
     }
     catch (final SAXParseException ex)
@@ -295,7 +296,7 @@ public final class SchemaValidatingXMLReaderTest
     final List <String> aResolved = new ArrayList <> ();
     aReader.setEntityResolver ( (sPublicID, sSystemID) -> {
       aResolved.add (sSystemID);
-      return "http://example.invalid/schema.xsd".equals (sSystemID) ? new InputSource (new StringReader (sXsd)) : null;
+      return "http://example.invalid/schema.xsd".equals (sSystemID) ? new InputSource (new NonBlockingStringReader (sXsd)) : null;
     });
     final Recorder aRec = _parse (aReader,
                                   "<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
@@ -317,8 +318,8 @@ public final class SchemaValidatingXMLReaderTest
     });
     try
     {
-      aReader.parse (new InputSource (new StringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
-                                                        " xsi:schemaLocation='urn:t http://example.invalid/schema.xsd'/>")));
+      aReader.parse (new InputSource (new NonBlockingStringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
+                                                                   " xsi:schemaLocation='urn:t http://example.invalid/schema.xsd'/>")));
       fail ();
       return null;
     }
@@ -339,7 +340,7 @@ public final class SchemaValidatingXMLReaderTest
   }
 
   /** A byte stream that remembers whether it was closed */
-  private static final class TrackedInputStream extends ByteArrayInputStream
+  private static final class TrackedInputStream extends NonBlockingByteArrayInputStream
   {
     private boolean m_bClosed;
 
@@ -349,7 +350,7 @@ public final class SchemaValidatingXMLReaderTest
     }
 
     @Override
-    public void close () throws IOException
+    public void close ()
     {
       m_bClosed = true;
       super.close ();
@@ -380,10 +381,10 @@ public final class SchemaValidatingXMLReaderTest
     aReader.setErrorHandler (aRec);
     try
     {
-      aReader.parse (new InputSource (new StringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
-                                                        " xsi:schemaLocation='urn:t " +
-                                                        _missingSchemaURI () +
-                                                        "'>abc</root>")));
+      aReader.parse (new InputSource (new NonBlockingStringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
+                                                                   " xsi:schemaLocation='urn:t " +
+                                                                   _missingSchemaURI () +
+                                                                   "'>abc</root>")));
     }
     catch (final SAXParseException ex)
     {
@@ -521,8 +522,8 @@ public final class SchemaValidatingXMLReaderTest
         }
       });
       aReader.setErrorHandler (new Recorder ());
-      final InputSource aSrc = new InputSource (new StringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
-                                                                  " xsi:schemaLocation='urn:t sub/s.xsd'/>"));
+      final InputSource aSrc = new InputSource (new NonBlockingStringReader ("<root xmlns='urn:t' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'" +
+                                                                             " xsi:schemaLocation='urn:t sub/s.xsd'/>"));
       aSrc.setSystemId (sDocURI);
       aReader.parse (aSrc);
       if (bUseResolver2)

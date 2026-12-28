@@ -28,8 +28,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -48,6 +46,9 @@ import javax.xml.stream.events.EntityDeclaration;
 import javax.xml.stream.events.NotationDeclaration;
 
 import org.junit.Test;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of {@link PhXmlXMLStreamReader}: every event type, the reader properties, text modes,
@@ -101,7 +102,7 @@ public final class PhXmlXMLStreamReaderTest
     for (final XMLInputFactory aFactory : factories ())
     {
       // no XML declaration, character stream
-      XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a/>"));
+      XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a/>"));
       assertEquals (XMLStreamConstants.START_DOCUMENT, aReader.getEventType ());
       assertNull (aReader.getVersion ());
       assertNull (aReader.getEncoding ());
@@ -114,7 +115,7 @@ public final class PhXmlXMLStreamReaderTest
 
       // full XML declaration, byte stream
       final byte [] aBytes = "<?xml version='1.0' encoding='ISO-8859-1' standalone='yes'?><a>\u00e4</a>".getBytes (StandardCharsets.ISO_8859_1);
-      aReader = aFactory.createXMLStreamReader (new ByteArrayInputStream (aBytes));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingByteArrayInputStream (aBytes));
       assertEquals ("1.0", aReader.getVersion ());
       assertEquals ("ISO-8859-1", aReader.getEncoding ());
       assertEquals ("ISO-8859-1", aReader.getCharacterEncodingScheme ());
@@ -128,13 +129,13 @@ public final class PhXmlXMLStreamReaderTest
       aReader.close ();
 
       // detected encoding of a byte stream without declaration
-      aReader = aFactory.createXMLStreamReader (new ByteArrayInputStream ("<a/>".getBytes (StandardCharsets.UTF_8)));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingByteArrayInputStream ("<a/>".getBytes (StandardCharsets.UTF_8)));
       assertEquals ("UTF-8", aReader.getEncoding ());
       assertNull (aReader.getCharacterEncodingScheme ());
       aReader.close ();
 
       // standalone='no'
-      aReader = aFactory.createXMLStreamReader (new StringReader ("<?xml version='1.0' standalone='no'?><a/>"));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<?xml version='1.0' standalone='no'?><a/>"));
       assertTrue (aReader.standaloneSet ());
       assertFalse (aReader.isStandalone ());
       aReader.close ();
@@ -146,7 +147,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a/>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a/>"));
       assertTrue (aReader.hasNext ());
       assertEquals (XMLStreamConstants.START_ELEMENT, aReader.next ());
       assertEquals (XMLStreamConstants.END_ELEMENT, aReader.next ());
@@ -220,7 +221,7 @@ public final class PhXmlXMLStreamReaderTest
       aFactory.setProperty (XMLInputFactory.IS_COALESCING, Boolean.TRUE);
       final List <String> aEvents = events (aFactory, sXml);
       assertEquals (list ("SE:a", "C:tx", "SE:b", "EE:b", "EE:a", "ED"), aEvents.subList (2, aEvents.size ()));
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (sXml));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (sXml));
       assertEquals (Boolean.FALSE, aReader.getProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES));
       aReader.close ();
     }
@@ -236,9 +237,9 @@ public final class PhXmlXMLStreamReaderTest
     for (final PhXmlXMLInputFactory aFactory : factories ())
     {
       aFactory.setProperty (PhXmlXMLInputFactory.PROPERTY_REPORT_CDATA_EVENT, Boolean.TRUE);
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a><![CDATA[" +
-                                                                                        sText +
-                                                                                        "]]></a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a><![CDATA[" +
+                                                                                                   sText +
+                                                                                                   "]]></a>"));
       aReader.next ();
       final StringBuilder aRead = new StringBuilder ();
       while (aReader.next () == XMLStreamConstants.CDATA)
@@ -284,7 +285,7 @@ public final class PhXmlXMLStreamReaderTest
                           "EE:a",
                           "ED"), events (aFactory, DOC_SPACE));
 
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a>x&amp;y</a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x&amp;y</a>"));
       aReader.next ();
       aReader.next ();
       assertEquals ("x&y",
@@ -302,7 +303,7 @@ public final class PhXmlXMLStreamReaderTest
     final String sLong = aSB.toString ();
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a>" + sLong + "</a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>" + sLong + "</a>"));
       aReader.next ();
       final StringBuilder aRead = new StringBuilder ();
       while (aReader.next () == XMLStreamConstants.CHARACTERS)
@@ -332,7 +333,7 @@ public final class PhXmlXMLStreamReaderTest
                           "EE:a",
                           "ED"), events (aFactory, DOC_SPACE));
 
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (DOC_SPACE));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_SPACE));
       aReader.next ();
       aReader.next ();
       assertEquals (XMLStreamConstants.SPACE, aReader.next ());
@@ -341,7 +342,7 @@ public final class PhXmlXMLStreamReaderTest
       aReader.close ();
 
       // white space in mixed content is CHARACTERS
-      final XMLStreamReader aReader2 = aFactory.createXMLStreamReader (new StringReader ("<a> <b/>x</a>"));
+      final XMLStreamReader aReader2 = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a> <b/>x</a>"));
       aReader2.next ();
       assertEquals (XMLStreamConstants.CHARACTERS, aReader2.next ());
       assertTrue (aReader2.isWhiteSpace ());
@@ -399,7 +400,7 @@ public final class PhXmlXMLStreamReaderTest
       // the predefined entities and character references are always replaced
       assertEquals (list ("SD", "SE:a", "C:&", "C:<", "EE:a", "ED"), events (aFactory, "<a>&amp;&#60;</a>"));
       // in attribute values all references are replaced
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<!DOCTYPE a [<!ENTITY i 'z'>]><a x='&i;'/>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<!DOCTYPE a [<!ENTITY i 'z'>]><a x='&i;'/>"));
       aReader.next ();
       aReader.next ();
       assertEquals ("z", aReader.getAttributeValue (null, "x"));
@@ -482,7 +483,7 @@ public final class PhXmlXMLStreamReaderTest
                             "]>";
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader ("urn:doc", new StringReader (sDoctype + "<a/>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader ("urn:doc", new NonBlockingStringReader (sDoctype + "<a/>"));
       assertNull (_entities (aReader));
       assertEquals (XMLStreamConstants.DTD, aReader.next ());
       assertEquals (sDoctype, aReader.getText ());
@@ -519,7 +520,7 @@ public final class PhXmlXMLStreamReaderTest
       aReader.close ();
 
       // no declarations at all
-      final XMLStreamReader aReader2 = aFactory.createXMLStreamReader (new StringReader ("<!DOCTYPE a><a/>"));
+      final XMLStreamReader aReader2 = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<!DOCTYPE a><a/>"));
       assertEquals (XMLStreamConstants.DTD, aReader2.next ());
       assertEquals ("<!DOCTYPE a>", aReader2.getText ());
       assertNull (_entities (aReader2));
@@ -535,7 +536,7 @@ public final class PhXmlXMLStreamReaderTest
     {
       aFactory.setProperty (XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
       final String sDoctype = "<!DOCTYPE a [<!ENTITY i 'iv'><!ATTLIST a d CDATA 'dv'>]>";
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (sDoctype + "<a/>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (sDoctype + "<a/>"));
       // the DTD event is still reported, with the text as written
       assertEquals (XMLStreamConstants.DTD, aReader.next ());
       assertEquals (sDoctype, aReader.getText ());
@@ -576,7 +577,7 @@ public final class PhXmlXMLStreamReaderTest
     final String sXml = "<p:a xmlns:p='urn:1' xmlns='urn:2' p:x='1' y='2'><b xmlns=''><p:c/></b></p:a>";
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader (sXml));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (sXml));
       assertEquals (XMLStreamConstants.START_ELEMENT, aReader.next ());
       assertEquals (new QName ("urn:1", "a", "p"), aReader.getName ());
       assertEquals ("a", aReader.getLocalName ());
@@ -674,7 +675,7 @@ public final class PhXmlXMLStreamReaderTest
     for (final XMLInputFactory aFactory : factories ())
     {
       aFactory.setProperty (XMLInputFactory.IS_NAMESPACE_AWARE, Boolean.FALSE);
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<p:a xmlns:p='urn:1' p:x='1'/>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<p:a xmlns:p='urn:1' p:x='1'/>"));
       aReader.next ();
       assertEquals (new QName ("p:a"), aReader.getName ());
       assertEquals ("p:a", aReader.getLocalName ());
@@ -696,7 +697,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a>x</a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x</a>"));
       aReader.next ();
       try
       {
@@ -746,7 +747,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a>hello</a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>hello</a>"));
       aReader.next ();
       aReader.next ();
       final char [] aTarget = new char [10];
@@ -774,26 +775,26 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a>x<!--c-->y<?p?><![CDATA[z]]>&amp;</a>"));
+      XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x<!--c-->y<?p?><![CDATA[z]]>&amp;</a>"));
       aReader.next ();
       assertEquals ("xyz&", aReader.getElementText ());
       assertEquals (XMLStreamConstants.END_ELEMENT, aReader.getEventType ());
       aReader.close ();
 
-      aReader = aFactory.createXMLStreamReader (new StringReader ("<a></a>"));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a></a>"));
       aReader.next ();
       assertEquals ("", aReader.getElementText ());
       aReader.close ();
 
       // entity references not replaced: their replacement text
       aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.FALSE);
-      aReader = aFactory.createXMLStreamReader (new StringReader ("<!DOCTYPE a [<!ENTITY e 'v'>]><a>x&e;y</a>"));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<!DOCTYPE a [<!ENTITY e 'v'>]><a>x&e;y</a>"));
       aReader.next ();
       aReader.next ();
       assertEquals ("xvy", aReader.getElementText ());
       aReader.close ();
 
-      aReader = aFactory.createXMLStreamReader (new StringReader ("<a>x<b/></a>"));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x<b/></a>"));
       aReader.next ();
       try
       {
@@ -806,7 +807,7 @@ public final class PhXmlXMLStreamReaderTest
       }
       aReader.close ();
 
-      aReader = aFactory.createXMLStreamReader (new StringReader ("<a>x</a>"));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x</a>"));
       try
       {
         // not on a start element
@@ -826,7 +827,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<?p?><a>\n <!--c--><?p?> <b/>  </a>"));
+      XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<?p?><a>\n <!--c--><?p?> <b/>  </a>"));
       assertEquals (XMLStreamConstants.START_ELEMENT, aReader.nextTag ());
       assertEquals ("a", aReader.getLocalName ());
       assertEquals (XMLStreamConstants.START_ELEMENT, aReader.nextTag ());
@@ -836,7 +837,7 @@ public final class PhXmlXMLStreamReaderTest
       assertEquals ("a", aReader.getLocalName ());
       aReader.close ();
 
-      aReader = aFactory.createXMLStreamReader (new StringReader ("<a>x</a>"));
+      aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a>x</a>"));
       aReader.nextTag ();
       try
       {
@@ -856,7 +857,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<p:a xmlns:p='urn:1'>x</p:a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<p:a xmlns:p='urn:1'>x</p:a>"));
       aReader.require (XMLStreamConstants.START_DOCUMENT, null, null);
       aReader.next ();
       aReader.require (XMLStreamConstants.START_ELEMENT, null, null);
@@ -912,7 +913,7 @@ public final class PhXmlXMLStreamReaderTest
     for (final XMLInputFactory aFactory : factories ())
     {
       final XMLStreamReader aReader = aFactory.createXMLStreamReader ("urn:doc",
-                                                                      new StringReader ("<a>\n  <b/>\n</a>"));
+                                                                      new NonBlockingStringReader ("<a>\n  <b/>\n</a>"));
       aReader.nextTag ();
       aReader.nextTag ();
       final Location aLoc = aReader.getLocation ();
@@ -932,7 +933,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader ("urn:doc", new StringReader ("<a>\n<b></a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader ("urn:doc", new NonBlockingStringReader ("<a>\n<b></a>"));
       aReader.next ();
       aReader.next ();
       aReader.next ();
@@ -972,7 +973,7 @@ public final class PhXmlXMLStreamReaderTest
     {
       try
       {
-        aFactory.createXMLStreamReader (new StringReader ("<?xml version='1.0' encoding='&'?><a/>"));
+        aFactory.createXMLStreamReader (new NonBlockingStringReader ("<?xml version='1.0' encoding='&'?><a/>"));
         fail ();
       }
       catch (final XMLStreamException ex)
@@ -1041,7 +1042,7 @@ public final class PhXmlXMLStreamReaderTest
     for (final XMLInputFactory aFactory : factories ())
     {
       aFactory.setProperty (XMLInputFactory.IS_COALESCING, Boolean.TRUE);
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a/>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a/>"));
       // the reader keeps the configuration it was created with
       aFactory.setProperty (XMLInputFactory.IS_COALESCING, Boolean.FALSE);
       assertEquals (Boolean.TRUE, aReader.getProperty (XMLInputFactory.IS_COALESCING));
@@ -1067,7 +1068,7 @@ public final class PhXmlXMLStreamReaderTest
   {
     for (final XMLInputFactory aFactory : factories ())
     {
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new StringReader ("<a><b/></a>"));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a><b/></a>"));
       aReader.next ();
       aReader.close ();
       assertFalse (aReader.hasNext ());
@@ -1088,7 +1089,7 @@ public final class PhXmlXMLStreamReaderTest
   @Test
   public void testToString () throws Exception
   {
-    final XMLStreamReader aReader = new PhXmlXMLInputFactory ().createXMLStreamReader (new StringReader ("<a/>"));
+    final XMLStreamReader aReader = new PhXmlXMLInputFactory ().createXMLStreamReader (new NonBlockingStringReader ("<a/>"));
     assertTrue (aReader.toString ().contains ("START_DOCUMENT"));
     assertEquals ("ENTITY_REFERENCE", PhXmlXMLStreamReader.getEventTypeName (XMLStreamConstants.ENTITY_REFERENCE));
     assertEquals ("99", PhXmlXMLStreamReader.getEventTypeName (99));

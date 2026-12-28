@@ -129,6 +129,34 @@
     </dependencies>
   </dependencyManagement>
   
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <configuration>
+          <signaturesArtifacts>
+            <signaturesArtifact>
+              <groupId>com.helger</groupId>
+              <artifactId>ph-forbidden-apis</artifactId>
+              <version>1.1.2</version>
+              <type>jar</type>
+              <path>forbidden-apis-java9.txt</path>
+            </signaturesArtifact>
+          </signaturesArtifacts>
+          <excludes>
+            <!-- Reads the version properties with java.util.Properties: the core has no runtime
+                 dependencies, so the NonBlockingProperties of ph-commons are not available -->
+            <exclude>**/CXmlParserVersion.class</exclude>
+            <!-- Implements the abstract JAXP method SAXParser.getParser (), whose return type
+                 org.xml.sax.Parser is deprecated -->
+            <exclude>**/PhXmlSAXParser.class</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+  
   <profiles>
     <!-- The W3C XML conformance suite as integration tests (*IT): mvn verify -Pconformance -->
     <profile>

@@ -73,7 +73,7 @@ public final class FastDomBuilder
 
   // state of one build
   private FastDocument m_aDoc;
-  private FastParentNode m_aCurrent;
+  private AbstractFastParentNode m_aCurrent;
   private int m_nPendingKind;
   private String m_sPendingText;
   private boolean m_bPendingMulti;
@@ -85,8 +85,8 @@ public final class FastDomBuilder
   private Map <String, FastEntity> m_aEntitiesToFill;
   private FastEntity m_aCaptureEntity;
   private int m_nCaptureDepth;
-  private FastParentNode m_aCaptureParent;
-  private FastNode m_aCaptureLastChild;
+  private AbstractFastParentNode m_aCaptureParent;
+  private AbstractFastNode m_aCaptureLastChild;
   private boolean m_bCapturePending;
   private int m_nCapturePendingLen;
 
@@ -168,7 +168,7 @@ public final class FastDomBuilder
     {
       aText = new FastText (m_aDoc, sText);
       if (m_bPendingECW)
-        aText.m_nFlags |= FastNode.F_ELEMENT_CONTENT_WS;
+        aText.m_nFlags |= AbstractFastNode.F_ELEMENT_CONTENT_WS;
     }
     m_aCurrent.linkBefore (aText, null);
   }
@@ -257,16 +257,16 @@ public final class FastDomBuilder
                                              m_bNamespaceAware ? aScanner.getAttributeURI (i) : "");
         final FastAttr aAttr = new FastAttr (m_aDoc, aAttrName, aScanner.getAttributeValue (i));
         // The attribute array is filled directly (exact size, no addAttr), the owner set here
-        int nFlags = FastNode.F_OWNED;
+        int nFlags = AbstractFastNode.F_OWNED;
         if (aScanner.isAttributeSpecified (i))
-          nFlags |= FastNode.F_SPECIFIED;
+          nFlags |= AbstractFastNode.F_SPECIFIED;
         final DtdAttributeDecl aDecl = aScanner.getAttributeDecl (i);
         if (aDecl != null)
         {
           final EDtdAttributeType eType = aDecl.getType ();
           if (eType == EDtdAttributeType.ID)
-            nFlags |= FastNode.F_ID;
-          nFlags |= (eType.ordinal () + 1) << FastNode.ATTR_TYPE_SHIFT;
+            nFlags |= AbstractFastNode.F_ID;
+          nFlags |= (eType.ordinal () + 1) << AbstractFastNode.ATTR_TYPE_SHIFT;
         }
         aAttr.m_nFlags = (short) nFlags;
         aAttr.m_aOwner = aElement;
@@ -333,7 +333,7 @@ public final class FastDomBuilder
         m_aCaptureEntity = aEntity;
         m_nCaptureDepth = m_nEntityDepth;
         m_aCaptureParent = m_aCurrent;
-        final FastNode aFirst = m_aCurrent.m_aFirstChild;
+        final AbstractFastNode aFirst = m_aCurrent.m_aFirstChild;
         m_aCaptureLastChild = aFirst == null ? null : aFirst.m_aPrev;
         m_bCapturePending = m_nPendingKind != PENDING_NONE;
         m_nCapturePendingLen = _getPendingLength ();
@@ -353,15 +353,15 @@ public final class FastDomBuilder
   private void _finishCapture ()
   {
     final FastEntity aEntity = m_aCaptureEntity;
-    final FastParentNode aParent = m_aCaptureParent;
+    final AbstractFastParentNode aParent = m_aCaptureParent;
     m_aCaptureEntity = null;
     m_aCaptureParent = null;
     // Defensive: entities are well-balanced, so the current node should be the capture parent again
     if (m_aCurrent != aParent)
       return;
-    final FastNode aFirst = m_aCaptureLastChild == null ? aParent.m_aFirstChild : m_aCaptureLastChild.m_aNext;
+    final AbstractFastNode aFirst = m_aCaptureLastChild == null ? aParent.m_aFirstChild : m_aCaptureLastChild.m_aNext;
     m_aCaptureLastChild = null;
-    for (FastNode aCur = aFirst; aCur != null; aCur = aCur.m_aNext)
+    for (AbstractFastNode aCur = aFirst; aCur != null; aCur = aCur.m_aNext)
     {
       if (aCur == aFirst && m_bCapturePending && aCur instanceof final FastText aText)
       {
@@ -393,7 +393,7 @@ public final class FastDomBuilder
     if (m_aEntityStack[--m_nEntityDepth])
     {
       _flushText ();
-      final FastParentNode aRef = m_aCurrent;
+      final AbstractFastParentNode aRef = m_aCurrent;
       if (bCapture)
         _finishCapture ();
       // The content of an entity reference is read-only once it is complete

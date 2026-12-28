@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
@@ -38,6 +37,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
 import com.helger.xmlparser.dom.DomAlgorithms;
@@ -173,8 +173,8 @@ public final class CompactDomPropertyTest
     // The JDK DOM leaves entity reference nodes empty (and loses their content): compare a
     // tree with entity references against the JDK tree with expanded entities
     aJdkF.setExpandEntityReferences (true);
-    final Document aJdk = aJdkF.newDocumentBuilder ().parse (new InputSource (new StringReader (sXml)));
-    final Document aOwn = aOwnF.newDocumentBuilder ().parse (new InputSource (new StringReader (sXml)));
+    final Document aJdk = aJdkF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (sXml)));
+    final Document aOwn = aOwnF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (sXml)));
     assertTrue (aOwn instanceof CompactDocument);
     assertEquals (sXml, dump (aJdk, false), dump (aOwn, !bExpand));
     if (bExpand)

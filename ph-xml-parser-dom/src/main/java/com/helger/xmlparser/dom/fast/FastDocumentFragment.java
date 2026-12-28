@@ -28,7 +28,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastDocumentFragment extends FastParentNode implements DocumentFragment
+public class FastDocumentFragment extends AbstractFastParentNode implements DocumentFragment
 {
   /**
    * @param aDoc

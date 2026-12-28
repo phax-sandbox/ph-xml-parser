@@ -19,13 +19,11 @@ package com.helger.xmlparser.sax;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.FilterReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
-import java.io.StringReader;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -37,6 +35,8 @@ import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyAssume;
@@ -94,9 +94,9 @@ public final class SaxPropertyTest
 
   private static void _assertSameAsJdk (@NonNull final String sXml, final boolean bNamespaces) throws Exception
   {
-    final SaxEventRecorder.Result aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (new StringReader (sXml),
+    final SaxEventRecorder.Result aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
                                                                                              null), bNamespaces, true);
-    final SaxEventRecorder.Result aOwn = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
+    final SaxEventRecorder.Result aOwn = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
                                                                                                null),
                                                                       bNamespaces,
                                                                       EParserFlavour.FAST,
@@ -132,13 +132,13 @@ public final class SaxPropertyTest
                                    Generators.ints (1, 40),
                                    Generators.ints (1, 7),
                                    (sXml, aBufSize, aChunk) -> {
-                                     final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
+                                     final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
                                                                                                                                 null),
                                                                                                        true,
                                                                                                        EParserFlavour.FAST,
                                                                                                        -1,
                                                                                                        true);
-                                     final SaxEventRecorder.Result aSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new ChunkedReader (new StringReader (sXml),
+                                     final SaxEventRecorder.Result aSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new ChunkedReader (new NonBlockingStringReader (sXml),
                                                                                                                                                      aChunk.intValue ()),
                                                                                                                                   null),
                                                                                                          true,
@@ -147,7 +147,7 @@ public final class SaxPropertyTest
                                                                                                          true);
                                      final byte [] aBytes = sXml.getBytes (StandardCharsets.UTF_8);
                                      final SaxEventRecorder.Result aBytesSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
-                                                                                                                                       new ChunkedInputStream (new ByteArrayInputStream (aBytes),
+                                                                                                                                       new ChunkedInputStream (new NonBlockingByteArrayInputStream (aBytes),
                                                                                                                                                                aChunk.intValue ())),
                                                                                                               true,
                                                                                                               EParserFlavour.COMPACT,
@@ -226,14 +226,14 @@ public final class SaxPropertyTest
       final byte [] aBytes = _encode (sXml, sEncoding);
       PropertyAssume.that (aBytes != null);
       final String sUtf8Doc = "<?xml version=\"1.0\"?>" + sXml;
-      final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sUtf8Doc),
+      final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sUtf8Doc),
                                                                                                  null),
                                                                         true,
                                                                         EParserFlavour.FAST,
                                                                         -1,
                                                                         false);
       final SaxEventRecorder.Result aEncoded = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
-                                                                                                     new ByteArrayInputStream (aBytes)),
+                                                                                                     new NonBlockingByteArrayInputStream (aBytes)),
                                                                             true,
                                                                             EParserFlavour.FAST,
                                                                             -1,
@@ -247,13 +247,13 @@ public final class SaxPropertyTest
   public void testFlavoursAreEquivalent ()
   {
     new PropertyChecker ().forAll (DOCS_NS_DTD, sXml -> {
-      final SaxEventRecorder.Result aFast = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
+      final SaxEventRecorder.Result aFast = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
                                                                                                   null),
                                                                          true,
                                                                          EParserFlavour.FAST,
                                                                          -1,
                                                                          true);
-      final SaxEventRecorder.Result aCompact = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new StringReader (sXml),
+      final SaxEventRecorder.Result aCompact = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
                                                                                                      null),
                                                                             true,
                                                                             EParserFlavour.COMPACT,
@@ -294,7 +294,7 @@ public final class SaxPropertyTest
       final SaxEventRecorder.Result aOwn;
       try
       {
-        aOwn = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null, new ByteArrayInputStream (aBytes)),
+        aOwn = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null, new NonBlockingByteArrayInputStream (aBytes)),
                                             true,
                                             EParserFlavour.FAST,
                                             -1,
@@ -307,7 +307,7 @@ public final class SaxPropertyTest
       final SaxEventRecorder.Result aJdk;
       try
       {
-        aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (null, new ByteArrayInputStream (aBytes)),
+        aJdk = SaxEventRecorder.parseJdk (SaxEventRecorder.source (null, new NonBlockingByteArrayInputStream (aBytes)),
                                           true,
                                           false);
       }

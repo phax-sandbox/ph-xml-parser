@@ -25,6 +25,7 @@ import javax.xml.stream.events.EntityDeclaration;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -118,7 +119,7 @@ public final class StaxEntityDeclaration extends AbstractStaxEvent implements En
   }
 
   @Override
-  protected void writeTo (@NonNull final Writer aWriter) throws IOException
+  protected void writeTo (@NonNull @WillNotClose final Writer aWriter) throws IOException
   {
     aWriter.write ("<!ENTITY ");
     if (m_sName.startsWith ("%"))

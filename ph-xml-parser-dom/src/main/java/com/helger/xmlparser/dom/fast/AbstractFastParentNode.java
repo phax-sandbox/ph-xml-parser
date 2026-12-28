@@ -31,14 +31,14 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public abstract class FastParentNode extends FastNode implements NodeList
+public abstract class AbstractFastParentNode extends AbstractFastNode implements NodeList
 {
   // Parents keep their document directly, so getOwnerFastDocument of a leaf takes at most one
   // step up; the last child is m_aFirstChild.m_aPrev
   FastDocument m_aDoc;
-  FastNode m_aFirstChild;
+  AbstractFastNode m_aFirstChild;
 
-  FastParentNode (@Nullable final FastDocument aDoc)
+  AbstractFastParentNode (@Nullable final FastDocument aDoc)
   {
     super (aDoc);
     m_aDoc = aDoc;
@@ -93,7 +93,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
    * @param aReplaced
    *        The child that is replaced or <code>null</code>
    */
-  void checkNewChild (@NonNull final FastNode aNew, @Nullable final FastNode aReplaced)
+  void checkNewChild (@NonNull final AbstractFastNode aNew, @Nullable final AbstractFastNode aReplaced)
   {}
 
   /**
@@ -104,11 +104,11 @@ public abstract class FastParentNode extends FastNode implements NodeList
    * @param aRef
    *        The child to insert before or <code>null</code> to append
    */
-  final void linkBefore (@NonNull final FastNode aNew, @Nullable final FastNode aRef)
+  final void linkBefore (@NonNull final AbstractFastNode aNew, @Nullable final AbstractFastNode aRef)
   {
     aNew.m_aOwner = this;
     aNew.m_nFlags |= F_OWNED;
-    final FastNode aFirst = m_aFirstChild;
+    final AbstractFastNode aFirst = m_aFirstChild;
     if (aFirst == null)
     {
       // A single child is its own last child
@@ -119,7 +119,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
     else
       if (aRef == null)
       {
-        final FastNode aLast = aFirst.m_aPrev;
+        final AbstractFastNode aLast = aFirst.m_aPrev;
         aLast.m_aNext = aNew;
         aNew.m_aPrev = aLast;
         aNew.m_aNext = null;
@@ -136,7 +136,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
         }
         else
         {
-          final FastNode aPrev = aRef.m_aPrev;
+          final AbstractFastNode aPrev = aRef.m_aPrev;
           aPrev.m_aNext = aNew;
           aNew.m_aPrev = aPrev;
           aNew.m_aNext = aRef;
@@ -151,10 +151,10 @@ public abstract class FastParentNode extends FastNode implements NodeList
    * @param aChild
    *        The child to remove. Must be a child of this node.
    */
-  final void unlink (@NonNull final FastNode aChild)
+  final void unlink (@NonNull final AbstractFastNode aChild)
   {
-    final FastNode aPrev = aChild.m_aPrev;
-    final FastNode aNext = aChild.m_aNext;
+    final AbstractFastNode aPrev = aChild.m_aPrev;
+    final AbstractFastNode aNext = aChild.m_aNext;
     if (aChild == m_aFirstChild)
     {
       // aPrev is the last child: the next one becomes first and takes it over
@@ -184,7 +184,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
    * @param aChild
    *        The child to append. Must belong to the same document and must not have a parent.
    */
-  public final void internalAppendChild (@NonNull final FastNode aChild)
+  public final void internalAppendChild (@NonNull final AbstractFastNode aChild)
   {
     // Unchecked, but counted like every other change of a child list
     linkBefore (aChild, null);
@@ -194,19 +194,19 @@ public abstract class FastParentNode extends FastNode implements NodeList
   @Nullable
   private Node _insertBefore (@Nullable final Node aNewChild,
                               @Nullable final Node aRefChild,
-                              @Nullable final FastNode aReplaced)
+                              @Nullable final AbstractFastNode aReplaced)
   {
     beforeChildAccess ();
     checkWritable ();
     if (aNewChild == null)
       throw FastDomHelper.hierarchy ("The new child is null");
-    if (!(aNewChild instanceof final FastNode aNew))
+    if (!(aNewChild instanceof final AbstractFastNode aNew))
       throw FastDomHelper.wrongDocument ();
     final short nNewType = aNew.getNodeType ();
     if (nNewType == Node.DOCUMENT_NODE)
       throw FastDomHelper.hierarchy ("A document cannot be inserted");
     // Moving the node out of a read-only parent would modify that parent
-    final FastParentNode aNewParent = aNew.getFastParent ();
+    final AbstractFastParentNode aNewParent = aNew.getFastParent ();
     if (aNewParent != null && aNewParent.isReadOnlyNode ())
       throw FastDomHelper.noModification ();
     final FastDocument aNewDoc = aNew.getOwnerFastDocument ();
@@ -216,7 +216,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
       throw FastDomHelper.wrongDocument ();
     if (nNewType == Node.DOCUMENT_FRAGMENT_NODE)
     {
-      for (FastNode aChild = ((FastParentNode) aNew).m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+      for (AbstractFastNode aChild = ((AbstractFastParentNode) aNew).m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
         if (!isAllowedChildType (aChild.getNodeType ()))
           throw FastDomHelper.hierarchy ("A child of the fragment is not allowed here");
     }
@@ -224,14 +224,14 @@ public abstract class FastParentNode extends FastNode implements NodeList
       if (!isAllowedChildType (nNewType))
         throw FastDomHelper.hierarchy ("A node of type " + nNewType + " is not allowed as a child here");
     // Inserting an ancestor (or the node itself) would create a cycle
-    for (FastNode aCur = this; aCur != null; aCur = aCur.getFastParent ())
+    for (AbstractFastNode aCur = this; aCur != null; aCur = aCur.getFastParent ())
       if (aCur == aNew)
         throw FastDomHelper.hierarchy ("The new child is an ancestor of this node");
     checkNewChild (aNew, aReplaced);
-    FastNode aRef = null;
+    AbstractFastNode aRef = null;
     if (aRefChild != null)
     {
-      if (!(aRefChild instanceof final FastNode aRealRef) || aRealRef.getFastParent () != this)
+      if (!(aRefChild instanceof final AbstractFastNode aRealRef) || aRealRef.getFastParent () != this)
         throw FastDomHelper.notFound ("The reference node is not a child of this node");
       aRef = aRealRef;
     }
@@ -240,8 +240,8 @@ public abstract class FastParentNode extends FastNode implements NodeList
       return aNew;
     if (nNewType == Node.DOCUMENT_FRAGMENT_NODE)
     {
-      final FastParentNode aFragment = (FastParentNode) aNew;
-      FastNode aChild;
+      final AbstractFastParentNode aFragment = (AbstractFastParentNode) aNew;
+      AbstractFastNode aChild;
       // The children of a fragment are moved, the fragment stays behind empty
       while ((aChild = aFragment.m_aFirstChild) != null)
       {
@@ -300,7 +300,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
     if (aDoc.m_aLenParent == this && aDoc.m_nLenModCount == aDoc.m_nModCount)
       return aDoc.m_nLen;
     int nLen = 0;
-    for (FastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
+    for (AbstractFastNode aChild = m_aFirstChild; aChild != null; aChild = aChild.m_aNext)
       nLen++;
     aDoc.m_aLenParent = this;
     aDoc.m_nLenModCount = aDoc.m_nModCount;
@@ -314,7 +314,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
     if (nIndex < 0 || m_aFirstChild == null)
       return null;
     final FastDocument aDoc = m_aDoc;
-    FastNode aCur;
+    AbstractFastNode aCur;
     int nCur;
     // Continue from the last item () position of this parent, so a sequential loop is linear;
     // below half of that position it is shorter to start again from the first child
@@ -364,7 +364,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
   {
     beforeChildAccess ();
     checkWritable ();
-    if (!(aOldChild instanceof final FastNode aOld) || aOld.getFastParent () != this)
+    if (!(aOldChild instanceof final AbstractFastNode aOld) || aOld.getFastParent () != this)
       throw FastDomHelper.notFound ("The node is not a child of this node");
     unlink (aOld);
     m_aDoc.m_nModCount++;
@@ -377,7 +377,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
   {
     beforeChildAccess ();
     checkWritable ();
-    if (!(aOldChild instanceof final FastNode aOld) || aOld.getFastParent () != this)
+    if (!(aOldChild instanceof final AbstractFastNode aOld) || aOld.getFastParent () != this)
       throw FastDomHelper.notFound ("The node to replace is not a child of this node");
     if (aNewChild == aOldChild)
       return aOld;
@@ -398,10 +398,10 @@ public abstract class FastParentNode extends FastNode implements NodeList
   final boolean normalizeTextChildren ()
   {
     boolean bChanged = false;
-    FastNode aChild = m_aFirstChild;
+    AbstractFastNode aChild = m_aFirstChild;
     while (aChild != null)
     {
-      FastNode aNext = aChild.m_aNext;
+      AbstractFastNode aNext = aChild.m_aNext;
       if (aChild.getNodeType () == Node.TEXT_NODE)
       {
         final FastText aText = (FastText) aChild;
@@ -413,7 +413,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
           {
             aSB.append (((FastText) aNext).m_sData);
             bECW &= aNext.hasFlag (F_ELEMENT_CONTENT_WS);
-            final FastNode aNextNext = aNext.m_aNext;
+            final AbstractFastNode aNextNext = aNext.m_aNext;
             unlink (aNext);
             aNext = aNextNext;
           }
@@ -438,13 +438,13 @@ public abstract class FastParentNode extends FastNode implements NodeList
   public void normalize ()
   {
     boolean bChanged = false;
-    FastNode aCur = this;
+    AbstractFastNode aCur = this;
     while (aCur != null)
     {
       // Read-only nodes (entity reference content) must not change; the walk passes through them
       if (!aCur.isReadOnlyNode ())
       {
-        if (aCur instanceof final FastParentNode aParent && aParent.m_aFirstChild != null)
+        if (aCur instanceof final AbstractFastParentNode aParent && aParent.m_aFirstChild != null)
           bChanged |= aParent.normalizeTextChildren ();
         if (aCur instanceof final FastElement aElement)
           bChanged |= aElement.normalizeAttributes ();
@@ -460,7 +460,7 @@ public abstract class FastParentNode extends FastNode implements NodeList
   public void setTextContent (final String sTextContent)
   {
     checkWritable ();
-    FastNode aChild;
+    AbstractFastNode aChild;
     // An empty text content leaves no text node at all
     while ((aChild = m_aFirstChild) != null)
       unlink (aChild);

@@ -28,11 +28,11 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public abstract class FastCharacterData extends FastNode implements CharacterData
+public abstract class AbstractFastCharacterData extends AbstractFastNode implements CharacterData
 {
   String m_sData;
 
-  FastCharacterData (@Nullable final FastDocument aDoc, @NonNull final String sData)
+  AbstractFastCharacterData (@Nullable final FastDocument aDoc, @NonNull final String sData)
   {
     super (aDoc);
     m_sData = sData;
@@ -42,7 +42,7 @@ public abstract class FastCharacterData extends FastNode implements CharacterDat
   {
     m_sData = sData;
     // An attribute recomputes its value from its text children
-    final FastParentNode aParent = getFastParent ();
+    final AbstractFastParentNode aParent = getFastParent ();
     if (aParent != null)
       aParent.afterChildChange ();
     markModified ();

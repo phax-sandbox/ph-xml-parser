@@ -26,6 +26,7 @@ import java.util.Map;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.xmlparser.parser.XmlName;
 
 /**
@@ -233,6 +234,7 @@ public final class DtdContentAutomaton
    * @return The element names allowed next, for error messages.
    */
   @NonNull
+  @ReturnsMutableCopy
   public List <String> getExpected (final int nState)
   {
     final List <String> ret = new ArrayList <> ();

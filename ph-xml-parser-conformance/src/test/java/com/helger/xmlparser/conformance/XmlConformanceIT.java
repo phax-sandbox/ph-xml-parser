@@ -28,7 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +38,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
@@ -63,6 +63,7 @@ import org.xml.sax.XMLReader;
 import org.xml.sax.ext.DefaultHandler2;
 import org.xml.sax.helpers.AttributesImpl;
 
+import com.helger.base.string.StringHelper;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
 import com.helger.xmlparser.stax.PhXmlXMLInputFactory;
@@ -76,6 +77,8 @@ import com.helger.xmlparser.stax.PhXmlXMLInputFactory;
  */
 public final class XmlConformanceIT
 {
+  private static final Pattern WHITESPACE = Pattern.compile ("\\s+");
+
   /** One test case of the catalogue */
   record TestCase (String id,
                    String type,
@@ -196,7 +199,7 @@ public final class XmlConformanceIT
                                  a.getValue ("RECOMMENDATION") == null ? "XML1.0" : a.getValue ("RECOMMENDATION"),
                                  a.getValue ("VERSION"),
                                  a.getValue ("EDITION"),
-                                 m_aDesc.toString ().trim ().replaceAll ("\\s+", " ")));
+                                 WHITESPACE.matcher (m_aDesc.toString ().trim ()).replaceAll (" ")));
           m_aDesc = null;
         }
       }
@@ -212,9 +215,9 @@ public final class XmlConformanceIT
   {
     if (aTC.recommendation ().equals ("XML1.1") || aTC.recommendation ().equals ("NS1.1"))
       return false;
-    if (aTC.version () != null && !Arrays.asList (aTC.version ().split (" ")).contains ("1.0"))
+    if (aTC.version () != null && !StringHelper.getExploded (' ', aTC.version ()).contains ("1.0"))
       return false;
-    if (aTC.edition () != null && !Arrays.asList (aTC.edition ().split (" ")).contains ("5"))
+    if (aTC.edition () != null && !StringHelper.getExploded (' ', aTC.edition ()).contains ("5"))
       return false;
     return true;
   }
@@ -388,7 +391,7 @@ public final class XmlConformanceIT
         {
           final String s = sLine.trim ();
           if (!s.isEmpty () && !s.startsWith ("#"))
-            ret.add (s.split ("\\s+")[0]);
+            ret.add (WHITESPACE.split (s)[0]);
         }
       }
       catch (final IOException ex)

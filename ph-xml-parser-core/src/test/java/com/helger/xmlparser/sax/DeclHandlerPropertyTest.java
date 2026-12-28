@@ -18,7 +18,6 @@ package com.helger.xmlparser.sax;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +31,8 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
+import com.helger.base.string.StringReplace;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
@@ -429,8 +430,7 @@ public final class DeclHandlerPropertyTest
   @NonNull
   private static String _normaliseAttrValue (@NonNull final String sRaw, final boolean bTokenized)
   {
-    String ret = sRaw.replace ('\t', ' ')
-                     .replace ('\n', ' ')
+    String ret = StringReplace.replaceAll (StringReplace.replaceAll (sRaw, '\t', ' '), '\n', ' ')
                      .replace ("&#9;", "\t")
                      .replace ("&#32;", " ")
                      .replace ("&amp;", "&")
@@ -709,11 +709,11 @@ public final class DeclHandlerPropertyTest
     aReader.setEntityResolver ( (sPublicID, sSystemID) -> {
       if (!EXTERNAL_SUBSET_URI.equals (sSystemID))
         throw new IllegalStateException ("Unexpected entity " + sSystemID);
-      final InputSource ret = new InputSource (new StringReader (sExternalSubset));
+      final InputSource ret = new InputSource (new NonBlockingStringReader (sExternalSubset));
       ret.setSystemId (sSystemID);
       return ret;
     });
-    aReader.parse (new InputSource (new StringReader (aSample.getDocument ())));
+    aReader.parse (new InputSource (new NonBlockingStringReader (aSample.getDocument ())));
     return aRecorder.m_aEvents;
   }
 

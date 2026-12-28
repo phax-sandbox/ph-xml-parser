@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,6 +32,8 @@ import org.xml.sax.EntityResolver;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
+
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of the use of {@link org.xml.sax.ext.EntityResolver2} and {@link EntityResolver} by
@@ -62,7 +63,7 @@ public final class EntityResolver2Test
           sContent = "<!ENTITY g 'from-pe'>";
         else
           sContent = sSystemID.substring (sSystemID.lastIndexOf ('/') + 1);
-      return new InputSource (new StringReader (sContent));
+      return new InputSource (new NonBlockingStringReader (sContent));
     }
 
     @Override
@@ -102,14 +103,14 @@ public final class EntityResolver2Test
     public InputSource getExternalSubset (final String sName, final String sBaseURI)
     {
       m_aCalls.add ("subset|" + sName + "|" + sBaseURI);
-      return new InputSource (new StringReader ("<!ATTLIST a d CDATA 'from-subset'>"));
+      return new InputSource (new NonBlockingStringReader ("<!ATTLIST a d CDATA 'from-subset'>"));
     }
   }
 
   @NonNull
   private static InputSource _doc (@NonNull final String sXml)
   {
-    final InputSource ret = new InputSource (new StringReader (sXml));
+    final InputSource ret = new InputSource (new NonBlockingStringReader (sXml));
     ret.setSystemId (DOC_URI);
     return ret;
   }

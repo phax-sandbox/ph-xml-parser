@@ -33,6 +33,8 @@ import javax.xml.stream.events.XMLEvent;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillNotClose;
+
 /**
  * Base class of the event objects this module creates itself: those the JDK's
  * {@link javax.xml.stream.XMLEventFactory} cannot create with all their information (attributes
@@ -57,7 +59,7 @@ abstract class AbstractStaxEvent implements XMLEvent
    * @throws IOException
    *         from the writer
    */
-  protected abstract void writeTo (@NonNull Writer aWriter) throws IOException;
+  protected abstract void writeTo (@NonNull @WillNotClose Writer aWriter) throws IOException;
 
   /**
    * Writes a value with the characters escaped that may not occur as such in a quoted attribute
@@ -70,7 +72,7 @@ abstract class AbstractStaxEvent implements XMLEvent
    * @throws IOException
    *         from the writer
    */
-  protected static void writeEscaped (@NonNull final Writer aWriter, @NonNull final String sValue) throws IOException
+  protected static void writeEscaped (@NonNull @WillNotClose final Writer aWriter, @NonNull final String sValue) throws IOException
   {
     for (int i = 0; i < sValue.length (); i++)
     {

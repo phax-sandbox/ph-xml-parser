@@ -22,8 +22,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.io.StringReader;
-
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.jspecify.annotations.NonNull;
@@ -33,6 +31,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
@@ -133,7 +132,7 @@ public final class CompactLayoutPropertyTest
     final DocumentBuilderFactory aDBF = new PhXmlDocumentBuilderFactory (eFlavour);
     aDBF.setNamespaceAware (true);
     aDBF.setCoalescing (bCoalescing);
-    return aDBF.newDocumentBuilder ().parse (new InputSource (new StringReader (sXml)));
+    return aDBF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (sXml)));
   }
 
   /**

@@ -23,8 +23,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
-
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 import org.w3c.dom.Attr;
@@ -37,6 +35,7 @@ import org.w3c.dom.Text;
 import org.w3c.dom.UserDataHandler;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.dom.PhXmlCompactDocumentBuilderFactory;
 import com.helger.xmlparser.dom.PhXmlDocumentBuilderFactory;
 import com.helger.xmlparser.dom.PhXmlFastDocumentBuilderFactory;
@@ -53,7 +52,7 @@ public final class CompactDocumentTest
   {
     final PhXmlDocumentBuilderFactory aDBF = new PhXmlCompactDocumentBuilderFactory ();
     aDBF.setNamespaceAware (true);
-    return aDBF.newDocumentBuilder ().parse (new InputSource (new StringReader (s)));
+    return aDBF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (s)));
   }
 
   private static void _assertReadOnly (@NonNull final Runnable r)
@@ -176,7 +175,7 @@ public final class CompactDocumentTest
     // like the JDK: with coalescing, an empty CDATA section alone gives no text node
     final PhXmlDocumentBuilderFactory aDBF = new PhXmlCompactDocumentBuilderFactory ();
     aDBF.setCoalescing (true);
-    final Document aDoc = aDBF.newDocumentBuilder ().parse (new InputSource (new StringReader ("<a><![CDATA[]]></a>")));
+    final Document aDoc = aDBF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader ("<a><![CDATA[]]></a>")));
     assertNull (aDoc.getDocumentElement ().getFirstChild ());
   }
 
@@ -208,7 +207,7 @@ public final class CompactDocumentTest
     final PhXmlDocumentBuilderFactory aDBF = new PhXmlCompactDocumentBuilderFactory ();
     aDBF.setValidating (true);
     final Document aDoc = aDBF.newDocumentBuilder ()
-                              .parse (new InputSource (new StringReader ("<!DOCTYPE a [<!ELEMENT a (b)*><!ELEMENT b EMPTY>]><a>\n  <b/>\n</a>")));
+                              .parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE a [<!ELEMENT a (b)*><!ELEMENT b EMPTY>]><a>\n  <b/>\n</a>")));
     final Text aWS = (Text) aDoc.getDocumentElement ().getFirstChild ();
     assertEquals ("\n  ", aWS.getData ());
     assertTrue (aWS.isElementContentWhitespace ());
@@ -250,7 +249,7 @@ public final class CompactDocumentTest
   {
     aDBF.setNamespaceAware (true);
     aDBF.setExpandEntityReferences (false);
-    final InputSource aSrc = new InputSource (new StringReader (s));
+    final InputSource aSrc = new InputSource (new NonBlockingStringReader (s));
     aSrc.setSystemId ("http://example.org/dir/doc.xml");
     return aDBF.newDocumentBuilder ().parse (aSrc);
   }

@@ -18,7 +18,6 @@ package com.helger.xmlparser.sax;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -34,6 +33,8 @@ import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.Attributes2;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
+import com.helger.base.string.StringHelper;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
@@ -222,7 +223,7 @@ public final class AttributeDefaultsPropertyTest
   private static String _repad (@NonNull final ChoiceSequence aChoices, @NonNull final String sNormalised)
   {
     final StringBuilder aSB = new StringBuilder (_drawPadding (aChoices));
-    final String [] aTokens = sNormalised.split (" ");
+    final String [] aTokens = StringHelper.getExplodedArray (' ', sNormalised);
     for (int i = 0; i < aTokens.length; i++)
     {
       if (i > 0)
@@ -417,7 +418,7 @@ public final class AttributeDefaultsPropertyTest
       };
       aReader.setContentHandler (aHandler);
       aReader.setErrorHandler (aHandler);
-      aReader.parse (new InputSource (new StringReader (aSample.getDocument ())));
+      aReader.parse (new InputSource (new NonBlockingStringReader (aSample.getDocument ())));
       Collections.sort (aAttrs);
       Collections.sort (aErrors);
       assertEquals ("attributes", _expectedAttributes (aSample), aAttrs);

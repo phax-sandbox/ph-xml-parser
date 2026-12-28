@@ -19,7 +19,6 @@ package com.helger.xmlparser.io;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,6 +26,8 @@ import java.io.Reader;
 import java.util.Arrays;
 
 import org.jspecify.annotations.NonNull;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
 
 /**
  * Shared helpers for the tests of the decoding readers.
@@ -101,7 +102,7 @@ final class ReaderTestHelper
   @NonNull
   static ChunkedInputStream stream (final byte @NonNull [] aBytes, final int nMaxPerRead)
   {
-    return new ChunkedInputStream (new ByteArrayInputStream (aBytes), nMaxPerRead);
+    return new ChunkedInputStream (new NonBlockingByteArrayInputStream (aBytes), nMaxPerRead);
   }
 
   /**

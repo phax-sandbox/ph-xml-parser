@@ -26,7 +26,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +33,8 @@ import java.util.Arrays;
 
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
 
 /**
  * Test class for class {@link AbstractByteDecodingReader}: buffer adoption and refilling, tested
@@ -147,7 +148,7 @@ public final class AbstractByteDecodingReaderTest
   @Test
   public void testStreamReturningZeroBytes () throws IOException
   {
-    final ZeroReturningInputStream aIS = new ZeroReturningInputStream (new ByteArrayInputStream ("abc\u00e9".getBytes (StandardCharsets.UTF_8)));
+    final ZeroReturningInputStream aIS = new ZeroReturningInputStream (new NonBlockingByteArrayInputStream ("abc\u00e9".getBytes (StandardCharsets.UTF_8)));
     final Utf8Reader aReader = new Utf8Reader (aIS, new byte [8], 0, 0);
     assertEquals ("abc\u00e9", readAll (aReader, 1));
     assertTrue (aIS.getCalls () > 5);

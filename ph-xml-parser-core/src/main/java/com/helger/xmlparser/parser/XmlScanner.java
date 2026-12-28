@@ -1027,7 +1027,7 @@ public class XmlScanner extends AbstractDtdScanner
         if (sValue.isEmpty ())
           error (sWhat + " must be a list of names (IDREFS)");
         else
-          for (final String s : sValue.split (" "))
+          for (final String s : StringSplitHelper.getExploded (' ', sValue))
             if (!_isValidName (s))
               error (sWhat + " must be a list of names (IDREFS)");
             else
@@ -1041,7 +1041,7 @@ public class XmlScanner extends AbstractDtdScanner
           error (sWhat + " must name an unparsed entity (Entity Name)");
           break;
         }
-        for (final String s : sValue.split (" "))
+        for (final String s : StringSplitHelper.getExploded (' ', sValue))
         {
           if (aDecl.getType () == EDtdAttributeType.ENTITY && s.length () != sValue.length ())
           {
@@ -1065,7 +1065,7 @@ public class XmlScanner extends AbstractDtdScanner
         if (sValue.isEmpty ())
           error (sWhat + " must be a list of name tokens (Name Token)");
         else
-          for (final String s : sValue.split (" "))
+          for (final String s : StringSplitHelper.getExploded (' ', sValue))
             if (!XmlChars.isNmtoken (s))
               error (sWhat + " must be a list of name tokens (Name Token)");
         break;
@@ -1156,7 +1156,7 @@ public class XmlScanner extends AbstractDtdScanner
           {
             final EDtdAttributeType eType = aAttrDecl.getType ();
             if (eType == EDtdAttributeType.IDREF || eType == EDtdAttributeType.IDREFS)
-              for (final String s : sValue.split (" "))
+              for (final String s : StringSplitHelper.getExploded (' ', sValue))
                 _addIDRef (s);
             else
               if (eType == EDtdAttributeType.ENTITY || eType == EDtdAttributeType.ENTITIES)

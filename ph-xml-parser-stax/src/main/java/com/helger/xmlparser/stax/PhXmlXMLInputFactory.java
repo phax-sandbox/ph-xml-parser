@@ -40,7 +40,9 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
 
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.IsSPIImplementation;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.parser.XmlParserSettings;
 import com.helger.xmlparser.sax.PhXmlXMLReader;
@@ -63,6 +65,7 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * @author Philip Helger
  */
 @NotThreadSafe
+@IsSPIImplementation
 public class PhXmlXMLInputFactory extends XMLInputFactory
 {
   /** JDK property: CDATA sections are reported as CDATA events instead of CHARACTERS */
@@ -93,7 +96,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
    */
   private static final class NonClosingInputStream extends FilterInputStream
   {
-    NonClosingInputStream (@NonNull final InputStream aIS)
+    NonClosingInputStream (@NonNull @WillNotClose final InputStream aIS)
     {
       super (aIS);
     }
@@ -110,7 +113,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
    */
   private static final class NonClosingReader extends FilterReader
   {
-    NonClosingReader (@NonNull final Reader aReader)
+    NonClosingReader (@NonNull @WillNotClose final Reader aReader)
     {
       super (aReader);
     }

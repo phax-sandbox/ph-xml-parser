@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 import org.xml.sax.SAXParseException;
 
+import com.helger.base.string.StringReplace;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
@@ -208,7 +209,7 @@ public final class EntityExpansionPropertyTest
   @NonNull
   private static String _normaliseLineEnds (@NonNull final String s)
   {
-    return s.replace ("\r\n", "\n").replace ('\r', '\n');
+    return StringReplace.replaceAll (s.replace ("\r\n", "\n"), '\r', '\n');
   }
 
   /**
@@ -218,7 +219,7 @@ public final class EntityExpansionPropertyTest
   @NonNull
   private static String _whiteSpaceToSpace (@NonNull final String s)
   {
-    return s.replace ('\t', ' ').replace ('\n', ' ').replace ('\r', ' ');
+    return StringReplace.replaceAll (StringReplace.replaceAll (StringReplace.replaceAll (s, '\t', ' '), '\n', ' '), '\r', ' ');
   }
 
   @NonNull

@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +29,8 @@ import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
+
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of the events of {@link org.xml.sax.ext.DeclHandler}, {@link org.xml.sax.DTDHandler} and
@@ -135,8 +136,8 @@ public final class DeclHandlerTest
     public InputSource resolveEntity (final String sName, final String sPublicID, final String sBaseURI, final String sSystemID)
     {
       if ("ext.dtd".equals (sSystemID))
-        return new InputSource (new StringReader ("<!ELEMENT b EMPTY><!ENTITY % q '<!ATTLIST b y CDATA \"1\">'>%q;"));
-      return new InputSource (new StringReader (""));
+        return new InputSource (new NonBlockingStringReader ("<!ELEMENT b EMPTY><!ENTITY % q '<!ATTLIST b y CDATA \"1\">'>%q;"));
+      return new InputSource (new NonBlockingStringReader (""));
     }
   }
 
@@ -173,7 +174,7 @@ public final class DeclHandlerTest
     aReader.setContentHandler (aRec);
     aReader.setErrorHandler (aRec);
     aReader.setEntityResolver (aRec);
-    final InputSource aSrc = new InputSource (new StringReader (sXml));
+    final InputSource aSrc = new InputSource (new NonBlockingStringReader (sXml));
     aSrc.setSystemId (DOC_URI);
     aReader.parse (aSrc);
     return aRec;
@@ -262,7 +263,7 @@ public final class DeclHandlerTest
     final Recorder aRec = new Recorder ();
     aReader.setDTDHandler (aRec);
     assertEquals (aRec, aReader.getDTDHandler ());
-    final InputSource aSrc = new InputSource (new StringReader ("<!DOCTYPE a [" + INTERNAL_SUBSET + "]><a z='p'/>"));
+    final InputSource aSrc = new InputSource (new NonBlockingStringReader ("<!DOCTYPE a [" + INTERNAL_SUBSET + "]><a z='p'/>"));
     aSrc.setSystemId (DOC_URI);
     aReader.parse (aSrc);
     assertEquals ("[notation gif -//GIF//EN null, notation png null http://example.org/viewer/png, unparsed pic null http://example.org/pic.gif gif]",

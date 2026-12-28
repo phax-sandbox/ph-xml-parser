@@ -40,7 +40,7 @@ import com.helger.xmlparser.dom.IUserDataHandlerSource;
  * @author Philip Helger
  */
 @NotThreadSafe
-public abstract class FastNode implements Node, IUserDataHandlerSource
+public abstract class AbstractFastNode implements Node, IUserDataHandlerSource
 {
   /** m_aOwner is the parent (or the owner element of an attribute) */
   static final int F_OWNED = 0x0001;
@@ -60,13 +60,13 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
   static final int ATTR_TYPE_MASK = 0x0f00;
 
   /** The parent if F_OWNED is set, the owner document otherwise */
-  FastNode m_aOwner;
-  FastNode m_aNext;
+  AbstractFastNode m_aOwner;
+  AbstractFastNode m_aNext;
   /** The previous sibling; for the first child the last child */
-  FastNode m_aPrev;
+  AbstractFastNode m_aPrev;
   short m_nFlags;
 
-  FastNode (@Nullable final FastDocument aDoc)
+  AbstractFastNode (@Nullable final FastDocument aDoc)
   {
     m_aOwner = aDoc;
   }
@@ -99,12 +99,12 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
   }
 
   /**
-   * @return The parent node as a {@link FastParentNode} or <code>null</code>.
+   * @return The parent node as a {@link AbstractFastParentNode} or <code>null</code>.
    */
   @Nullable
-  FastParentNode getFastParent ()
+  AbstractFastParentNode getFastParent ()
   {
-    return (m_nFlags & F_OWNED) != 0 ? (FastParentNode) m_aOwner : null;
+    return (m_nFlags & F_OWNED) != 0 ? (AbstractFastParentNode) m_aOwner : null;
   }
 
   /**
@@ -136,9 +136,9 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
    *         aNode; <code>null</code> at the end.
    */
   @Nullable
-  static FastNode getNextInPreorderSkippingChildren (@NonNull final FastNode aNode, @NonNull final FastNode aRoot)
+  static AbstractFastNode getNextInPreorderSkippingChildren (@NonNull final AbstractFastNode aNode, @NonNull final AbstractFastNode aRoot)
   {
-    FastNode aCur = aNode;
+    AbstractFastNode aCur = aNode;
     while (aCur != aRoot)
     {
       if (aCur.m_aNext != null)
@@ -155,9 +155,9 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
    *         <code>null</code> at the end.
    */
   @Nullable
-  static FastNode getNextInPreorder (@NonNull final FastNode aNode, @NonNull final FastNode aRoot)
+  static AbstractFastNode getNextInPreorder (@NonNull final AbstractFastNode aNode, @NonNull final AbstractFastNode aRoot)
   {
-    if (aNode instanceof final FastParentNode aParent && aParent.m_aFirstChild != null)
+    if (aNode instanceof final AbstractFastParentNode aParent && aParent.m_aFirstChild != null)
       return aParent.m_aFirstChild;
     return getNextInPreorderSkippingChildren (aNode, aRoot);
   }
@@ -171,7 +171,7 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
    */
   public final void internalSetReadOnly (final boolean bDeep)
   {
-    FastNode aCur = this;
+    AbstractFastNode aCur = this;
     while (aCur != null)
     {
       aCur.m_nFlags |= F_READONLY;
@@ -207,7 +207,7 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
    * @param nOperation
    *        One of the {@link UserDataHandler} constants
    */
-  static void callUserDataHandlers (@NonNull final FastNode aSrc, @Nullable final Node aDst, final short nOperation)
+  static void callUserDataHandlers (@NonNull final AbstractFastNode aSrc, @Nullable final Node aDst, final short nOperation)
   {
     final Map <String, FastUserData> aMap = aSrc.getUserDataMap (false);
     if (aMap == null || aMap.isEmpty ())
@@ -261,7 +261,7 @@ public abstract class FastNode implements Node, IUserDataHandlerSource
     if ((m_nFlags & F_OWNED) == 0)
       return null;
     // The previous reference of the first child is the last child, not a sibling
-    return ((FastParentNode) m_aOwner).m_aFirstChild == this ? null : m_aPrev;
+    return ((AbstractFastParentNode) m_aOwner).m_aFirstChild == this ? null : m_aPrev;
   }
 
   public Node getNextSibling ()

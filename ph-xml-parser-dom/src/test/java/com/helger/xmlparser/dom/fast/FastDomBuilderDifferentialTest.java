@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import java.io.StringReader;
 import java.util.List;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -37,6 +36,7 @@ import org.w3c.dom.Notation;
 import org.w3c.dom.Text;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.dom.DomAlgorithms;
 import com.helger.xmlparser.dom.DomBuildOptions;
 
@@ -226,7 +226,7 @@ public final class FastDomBuilderDifferentialTest
                         aOptions.isIgnoringComments () +
                         ",ignECW=" +
                         aOptions.isIgnoringElementContentWhitespace ();
-    final Document aJdkDoc = _createJdkBuilder (aOptions).parse (new InputSource (new StringReader (sXml)));
+    final Document aJdkDoc = _createJdkBuilder (aOptions).parse (new InputSource (new NonBlockingStringReader (sXml)));
     final FastDocument aFastDoc = FastDomTestHelper.parse (sXml, aOptions);
 
     assertEquals (sCtx, aJdkDoc.getXmlVersion (), aFastDoc.getXmlVersion ());

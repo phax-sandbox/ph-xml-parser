@@ -34,6 +34,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.SAXParserFactory;
@@ -88,6 +89,8 @@ import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
  */
 public final class XIncludeConformanceIT
 {
+  private static final Pattern WHITESPACE = Pattern.compile ("\\s+");
+
   /** One test of the catalogue */
   record TestCase (String id, String type, File file, @Nullable File output, String features, String description)
   {}
@@ -180,7 +183,7 @@ public final class XIncludeConformanceIT
             m_aText = null;
           }
           case "description" -> {
-            m_sDescription = m_aText.toString ().trim ().replaceAll ("\\s+", " ");
+            m_sDescription = WHITESPACE.matcher (m_aText.toString ().trim ()).replaceAll (" ");
             m_aText = null;
           }
           case "testcase" -> {
@@ -226,7 +229,7 @@ public final class XIncludeConformanceIT
   {
     if (NETWORK_TESTS.contains (aTC.id ()) && !Boolean.getBoolean ("xmlparser.xinclude.network"))
       return "network";
-    for (final String sFeature : aTC.features ().split ("\\s+"))
+    for (final String sFeature : WHITESPACE.split (aTC.features ()))
       if (UNSUPPORTED_FEATURES.contains (sFeature))
         return sFeature;
     return null;

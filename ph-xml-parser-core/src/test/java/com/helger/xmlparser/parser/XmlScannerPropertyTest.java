@@ -18,7 +18,6 @@ package com.helger.xmlparser.parser;
 
 import static org.junit.Assert.assertEquals;
 
-import java.io.StringReader;
 import java.util.Arrays;
 import java.util.List;
 
@@ -26,6 +25,8 @@ import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
+import com.helger.base.string.StringReplace;
 import com.helger.unittest.property.Generators;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
@@ -92,7 +93,7 @@ public final class XmlScannerPropertyTest
   @NonNull
   private static String _normaliseLineEnds (@NonNull final String s)
   {
-    return s.replace ("\r\n", "\n").replace ('\r', '\n');
+    return StringReplace.replaceAll (s.replace ("\r\n", "\n"), '\r', '\n');
   }
 
   @NonNull
@@ -119,7 +120,7 @@ public final class XmlScannerPropertyTest
   @NonNull
   private static InputSource _chunked (@NonNull final String sXml, final int nChunk)
   {
-    return new InputSource (new ScannerTestHelper.ChunkedReader (new StringReader (sXml), nChunk));
+    return new InputSource (new ScannerTestHelper.ChunkedReader (new NonBlockingStringReader (sXml), nChunk));
   }
 
   @Test
@@ -168,8 +169,11 @@ public final class XmlScannerPropertyTest
                                    Generators.of (EParserFlavour.values ()),
                                    (sValue, aBufferSize, aChunk, eFlavour) -> {
                                      // line ends first, then literal white space to spaces, then references
-                                     final String sExpected = _expandReferences (_normaliseLineEnds (sValue).replace ('\t', ' ')
-                                                                                                            .replace ('\n', ' '));
+                                     final String sExpected = _expandReferences (StringReplace.replaceAll (StringReplace.replaceAll (_normaliseLineEnds (sValue),
+                                                                                                                                       '\t',
+                                                                                                                                       ' '),
+                                                                                                             '\n',
+                                                                                                             ' '));
                                      final XmlScanner aScanner = _scanner (aBufferSize.intValue (), eFlavour);
                                      final List <String> aTokens = ScannerTestHelper.tokens (aScanner,
                                                                                              _chunked ("<r a=\"" +

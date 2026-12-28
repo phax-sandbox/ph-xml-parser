@@ -38,6 +38,7 @@ import org.jspecify.annotations.Nullable;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
+import com.helger.annotation.WillCloseWhenClosed;
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dtd.DtdAttributeDecl;
 import com.helger.xmlparser.dtd.EDtdAttributeType;
@@ -613,18 +614,18 @@ public final class XIncludeScanner extends XmlScanner
     m_aCounts[nDepth]++;
     m_aCounts[nDepth + 1] = 0;
     final XPointer.Part aPart = m_aPointer.getParts ().get (m_nPartIndex);
-    final int [] aSequence = aPart.getChildSequence ();
+    final int nSequenceLength = aPart.getChildSequenceLength ();
     if (m_nPartBase < 0)
     {
       if (!_hasID (m_aChild, aPart.getID ()))
         return false;
       m_nPartBase = nDepth;
-      return aSequence.length == 0;
+      return nSequenceLength == 0;
     }
-    if (nDepth == m_nPartBase + m_nPartMatched + 1 && m_aCounts[nDepth] == aSequence[m_nPartMatched])
+    if (nDepth == m_nPartBase + m_nPartMatched + 1 && m_aCounts[nDepth] == aPart.getChildSequenceAt (m_nPartMatched))
     {
       m_nPartMatched++;
-      return m_nPartMatched == aSequence.length;
+      return m_nPartMatched == nSequenceLength;
     }
     return false;
   }
@@ -800,7 +801,7 @@ public final class XIncludeScanner extends XmlScanner
   }
 
   @NonNull
-  private static Reader _newDecodingReader (@NonNull final InputStream aIS, @NonNull final Charset aCharset)
+  private static Reader _newDecodingReader (@NonNull @WillCloseWhenClosed final InputStream aIS, @NonNull final Charset aCharset)
   {
     // malformed input is an error, not a replacement character
     final CharsetDecoder aDecoder = aCharset.newDecoder ()

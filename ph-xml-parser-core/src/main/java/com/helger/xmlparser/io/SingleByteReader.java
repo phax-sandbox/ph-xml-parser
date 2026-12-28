@@ -22,6 +22,7 @@ import java.io.InputStream;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonnegative;
+import com.helger.annotation.WillCloseWhenClosed;
 import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
@@ -48,7 +49,7 @@ public final class SingleByteReader extends AbstractByteDecodingReader
    * @param bAsciiOnly
    *        <code>true</code> for US-ASCII, <code>false</code> for ISO-8859-1
    */
-  public SingleByteReader (@NonNull final InputStream aIS,
+  public SingleByteReader (@NonNull @WillCloseWhenClosed final InputStream aIS,
                            final byte @NonNull [] aBuffer,
                            @Nonnegative final int nPos,
                            @Nonnegative final int nEnd,

@@ -22,7 +22,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,6 +40,8 @@ import org.xml.sax.InputSource;
 import org.xml.sax.ext.Attributes2;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
+import com.helger.base.string.StringReplace;
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyAssume;
@@ -273,7 +274,7 @@ public final class ScannerAttributesPropertyTest
   @NonNull
   private static String _normalise (@NonNull final String sRaw, final boolean bTokenized)
   {
-    String ret = sRaw.replace ('\t', ' ').replace ('\n', ' ');
+    String ret = StringReplace.replaceAll (StringReplace.replaceAll (sRaw, '\t', ' '), '\n', ' ');
     if (bTokenized)
     {
       ret = ret.trim ();
@@ -480,7 +481,7 @@ public final class ScannerAttributesPropertyTest
       });
       // validity errors are reported to the error handler and do not matter here
       aReader.setErrorHandler (new DefaultHandler ());
-      aReader.parse (new InputSource (new StringReader (aSample.getDocument ())));
+      aReader.parse (new InputSource (new NonBlockingStringReader (aSample.getDocument ())));
       assertEquals (List.of ("e"), aChecked);
     });
   }

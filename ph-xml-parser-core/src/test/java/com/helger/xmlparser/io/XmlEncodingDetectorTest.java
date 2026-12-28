@@ -39,6 +39,8 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 
+import com.helger.base.string.StringReplace;
+
 /**
  * Test class for class {@link XmlEncodingDetector}.
  *
@@ -414,7 +416,7 @@ public final class XmlEncodingDetectorTest
     // the external encoding takes precedence over the declaration
     final String sXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>\u00e9</a>";
     _assertDetected (sXml.getBytes (StandardCharsets.ISO_8859_1), "ISO-8859-1", "ISO-8859-1", SingleByteReader.class, sXml);
-    _assertDetected (sXml.getBytes (StandardCharsets.US_ASCII), "US-ASCII", "US-ASCII", SingleByteReader.class, sXml.replace ('\u00e9', '?'));
+    _assertDetected (sXml.getBytes (StandardCharsets.US_ASCII), "US-ASCII", "US-ASCII", SingleByteReader.class, StringReplace.replaceAll (sXml, '\u00e9', '?'));
     _assertDetected (sXml.getBytes (WINDOWS_1252), "windows-1252", "windows-1252", CharsetDecodingReader.class, sXml);
     _assertDetected (sXml.getBytes (StandardCharsets.UTF_8), "UTF-8", "UTF-8", Utf8Reader.class, sXml);
     // an empty external encoding is ignored

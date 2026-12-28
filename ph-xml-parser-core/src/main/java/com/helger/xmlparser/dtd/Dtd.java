@@ -26,6 +26,8 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.ReturnsMutableCopy;
+import com.helger.annotation.style.ReturnsMutableObject;
 import com.helger.xmlparser.parser.XmlName;
 
 /**
@@ -197,6 +199,7 @@ public final class Dtd
    *         <code>null</code>.
    */
   @NonNull
+  @ReturnsMutableObject ("filled by the DTD scanner")
   public Map <XmlName, DtdElementDecl> getElements ()
   {
     return m_aElements;
@@ -244,6 +247,7 @@ public final class Dtd
    * @return All general entities in declaration order
    */
   @NonNull
+  @ReturnsMutableCopy
   public List <DtdEntityDecl> getGeneralEntities ()
   {
     return new ArrayList <> (m_aGeneralEntities.values ());
@@ -277,6 +281,7 @@ public final class Dtd
    * @return All notations in declaration order
    */
   @NonNull
+  @ReturnsMutableCopy
   public List <DtdNotationDecl> getNotations ()
   {
     return new ArrayList <> (m_aNotations.values ());

@@ -48,8 +48,8 @@ public final class XPointerTest
         aSB.append (' ');
       if (aPart.getID () != null)
         aSB.append (aPart.getID ());
-      for (final int n : aPart.getChildSequence ())
-        aSB.append ('/').append (n);
+      for (int i = 0; i < aPart.getChildSequenceLength (); i++)
+        aSB.append ('/').append (aPart.getChildSequenceAt (i));
     }
     aSB.append ('|');
     aSB.append (String.join (",", aPointer.getUnsupportedSchemes ()));

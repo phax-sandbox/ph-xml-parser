@@ -31,6 +31,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.UnsupportedOperation;
 
 /**
  * The StAX {@link XMLEventReader} of ph-xml-parser: event objects for the events of a
@@ -131,6 +132,7 @@ public class PhXmlXMLEventReader implements XMLEventReader
     }
   }
 
+  @UnsupportedOperation
   public void remove ()
   {
     throw new UnsupportedOperationException ("Events cannot be removed from an XMLEventReader");

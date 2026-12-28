@@ -22,7 +22,10 @@ import java.util.List;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.annotation.style.ReturnsImmutableObject;
+import com.helger.xmlparser.parser.StringSplitHelper;
 import com.helger.xmlparser.parser.XmlChars;
 
 /**
@@ -48,7 +51,7 @@ final class XPointer
     Part (@Nullable final String sID, final int @NonNull [] aChildSequence)
     {
       m_sID = sID;
-      m_aChildSequence = aChildSequence;
+      m_aChildSequence = aChildSequence.clone ();
     }
 
     /**
@@ -62,11 +65,22 @@ final class XPointer
     }
 
     /**
-     * @return The 1-based element child positions to follow. Empty for an ID only.
+     * @return The number of element child positions to follow. 0 for an ID only.
      */
-    int @NonNull [] getChildSequence ()
+    @Nonnegative
+    int getChildSequenceLength ()
     {
-      return m_aChildSequence;
+      return m_aChildSequence.length;
+    }
+
+    /**
+     * @param nIndex
+     *        The index in the child sequence. Must be &ge; 0 and &lt; {@link #getChildSequenceLength()}.
+     * @return The 1-based element child position at the index
+     */
+    int getChildSequenceAt (@Nonnegative final int nIndex)
+    {
+      return m_aChildSequence[nIndex];
     }
   }
 
@@ -75,8 +89,8 @@ final class XPointer
 
   private XPointer (@NonNull final List <Part> aParts, @NonNull final List <String> aUnsupportedSchemes)
   {
-    m_aParts = aParts;
-    m_aUnsupportedSchemes = aUnsupportedSchemes;
+    m_aParts = List.copyOf (aParts);
+    m_aUnsupportedSchemes = List.copyOf (aUnsupportedSchemes);
   }
 
   /**
@@ -84,6 +98,7 @@ final class XPointer
    *         wins. May be empty if all parts were of unsupported schemes.
    */
   @NonNull
+  @ReturnsImmutableObject
   List <Part> getParts ()
   {
     return m_aParts;
@@ -94,6 +109,7 @@ final class XPointer
    *         only matters for schemes that use namespace prefixes)
    */
   @NonNull
+  @ReturnsImmutableObject
   List <String> getUnsupportedSchemes ()
   {
     return m_aUnsupportedSchemes;
@@ -114,7 +130,7 @@ final class XPointer
       return null;
     if (nSlash < 0)
       return sID.isEmpty () ? null : new Part (sID, new int [0]);
-    final String [] aSteps = sData.substring (nSlash + 1).split ("/", -1);
+    final String [] aSteps = StringSplitHelper.getExploded ('/', sData.substring (nSlash + 1));
     final int [] aSequence = new int [aSteps.length];
     for (int i = 0; i < aSteps.length; i++)
     {

@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +30,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -136,8 +136,8 @@ public final class DtdValidationTest
     public InputSource resolveEntity (final String sName, final String sPublicID, final String sBaseURI, final String sSystemID)
     {
       if (EXT.equals (sSystemID) && m_sExtDtd != null)
-        return new InputSource (new StringReader (m_sExtDtd));
-      return new InputSource (new StringReader (""));
+        return new InputSource (new NonBlockingStringReader (m_sExtDtd));
+      return new InputSource (new NonBlockingStringReader (""));
     }
   }
 
@@ -546,7 +546,7 @@ public final class DtdValidationTest
     aReader.setErrorHandler (aCollector);
     aReader.setEntityResolver (aCollector);
     aReader.setContentHandler (aCollector);
-    aReader.parse (new InputSource (new StringReader (sXml)));
+    aReader.parse (new InputSource (new NonBlockingStringReader (sXml)));
     return aCollector;
   }
 
@@ -696,7 +696,7 @@ public final class DtdValidationTest
         aErrors.add (ex);
       }
     });
-    aReader.parse (new InputSource (new StringReader ("<!DOCTYPE a [\n<!ELEMENT a (b)>\n<!ELEMENT b EMPTY>\n]>\n<a>\n<c/>\n</a>")));
+    aReader.parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE a [\n<!ELEMENT a (b)>\n<!ELEMENT b EMPTY>\n]>\n<a>\n<c/>\n</a>")));
     // c is undeclared and not allowed in a
     assertEquals (2, aErrors.size ());
     for (final SAXParseException ex : aErrors)

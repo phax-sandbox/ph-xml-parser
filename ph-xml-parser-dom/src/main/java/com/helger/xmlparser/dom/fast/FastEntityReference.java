@@ -28,13 +28,13 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastEntityReference extends FastParentNode implements EntityReference
+public class FastEntityReference extends AbstractFastParentNode implements EntityReference
 {
   private final String m_sName;
 
   /**
    * Creates an empty entity reference. Tree builders add the children with
-   * {@link #internalAppendChild(FastNode)} and call {@link #internalSetReadOnly(boolean)}
+   * {@link #internalAppendChild(AbstractFastNode)} and call {@link #internalSetReadOnly(boolean)}
    * afterwards.
    *
    * @param aDoc

@@ -35,7 +35,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastDocumentType extends FastNode implements DocumentType
+public class FastDocumentType extends AbstractFastNode implements DocumentType
 {
   private final String m_sName;
   private final String m_sPublicId;

@@ -21,7 +21,6 @@ import static org.junit.Assert.fail;
 import java.io.FilterReader;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +28,8 @@ import org.jspecify.annotations.NonNull;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
+
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Helpers for the tests of the scanner: creating scanners and describing token streams as lists of
@@ -74,7 +75,7 @@ final class ScannerTestHelper
   @NonNull
   static InputSource source (@NonNull final String sXml)
   {
-    return new InputSource (new StringReader (sXml));
+    return new InputSource (new NonBlockingStringReader (sXml));
   }
 
   @NonNull

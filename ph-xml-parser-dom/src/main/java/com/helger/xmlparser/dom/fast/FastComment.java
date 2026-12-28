@@ -28,7 +28,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastComment extends FastCharacterData implements Comment
+public class FastComment extends AbstractFastCharacterData implements Comment
 {
   /**
    * @param aDoc

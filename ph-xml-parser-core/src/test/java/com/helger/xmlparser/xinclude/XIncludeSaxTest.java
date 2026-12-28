@@ -23,7 +23,6 @@ import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -46,6 +45,7 @@ import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 import org.xml.sax.ext.EntityResolver2;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.PhXmlXMLReader;
 
@@ -530,9 +530,9 @@ public final class XIncludeSaxTest
   {
     final Recorder aRec = new Recorder ();
     final PhXmlXMLReader aReader = _createReader (EParserFlavour.FAST, aRec);
-    aReader.parse (new InputSource (new StringReader ("<doc><p xml:id='q'/><xi:include" +
-                                                      XI +
-                                                      " xpointer='q'><xi:fallback>FB</xi:fallback></xi:include></doc>")));
+    aReader.parse (new InputSource (new NonBlockingStringReader ("<doc><p xml:id='q'/><xi:include" +
+                                                                 XI +
+                                                                 " xpointer='q'><xi:fallback>FB</xi:fallback></xi:include></doc>")));
     assertEquals ("<doc><p xml:id=q></p>'FB'</doc>", aRec.getEvents ());
   }
 
@@ -696,7 +696,7 @@ public final class XIncludeSaxTest
       {
         // like the JDK: no name and no public ID, the href as written and the base URI
         aCalls.add (sName + "|" + sPublicID + "|" + sBaseURI.equals (aMain.toURI ().toString ()) + "|" + sSystemID);
-        return new InputSource (new StringReader (sSystemID.endsWith (".xml") ? "<v/>" : "virtual text"));
+        return new InputSource (new NonBlockingStringReader (sSystemID.endsWith (".xml") ? "<v/>" : "virtual text"));
       }
     });
     aReader.parse (aMain.toURI ().toString ());
@@ -766,7 +766,7 @@ public final class XIncludeSaxTest
                     _parseWithAccess (eFlavour,
                                       aMain,
                                       "",
-                                      (sPublicID, sSystemID) -> new InputSource (new StringReader ("resolved"))).getEvents ());
+                                      (sPublicID, sSystemID) -> new InputSource (new NonBlockingStringReader ("resolved"))).getEvents ());
       assertEquals ("pm(xi=http://www.w3.org/2001/XInclude)<doc>'text'</doc>epm(xi)",
                     _parseWithAccess (eFlavour, aMain, "", (sPublicID, sSystemID) -> new InputSource (sTextURI)).getEvents ());
       // a resolver that supplies nothing does not lift the restriction

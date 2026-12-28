@@ -29,6 +29,8 @@ import java.util.Locale;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillCloseWhenClosed;
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -111,7 +113,7 @@ public final class XmlEncodingDetector
   private XmlEncodingDetector ()
   {}
 
-  private static int _readAtLeast (@NonNull final InputStream aIS,
+  private static int _readAtLeast (@NonNull @WillNotClose final InputStream aIS,
                                    final byte @NonNull [] aBuf,
                                    final int nHave,
                                    final int nWanted) throws IOException
@@ -321,7 +323,7 @@ public final class XmlEncodingDetector
   }
 
   @NonNull
-  private static Reader _createReader (@NonNull final InputStream aIS,
+  private static Reader _createReader (@NonNull @WillCloseWhenClosed final InputStream aIS,
                                        final byte @NonNull [] aHead,
                                        final int nOfs,
                                        final int nEnd,
@@ -356,7 +358,7 @@ public final class XmlEncodingDetector
    *         On read error
    */
   @NonNull
-  public static Result detect (@NonNull final InputStream aIS,
+  public static Result detect (@NonNull @WillCloseWhenClosed final InputStream aIS,
                                @Nullable final String sExternalEncoding,
                                final byte @NonNull [] aBuffer) throws IOException
   {

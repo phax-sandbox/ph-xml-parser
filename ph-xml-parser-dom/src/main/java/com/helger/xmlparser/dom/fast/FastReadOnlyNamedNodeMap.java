@@ -32,16 +32,16 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 final class FastReadOnlyNamedNodeMap implements NamedNodeMap
 {
-  private final List <? extends FastNode> m_aNodes;
+  private final List <? extends AbstractFastNode> m_aNodes;
 
-  FastReadOnlyNamedNodeMap (@NonNull final List <? extends FastNode> aNodes)
+  FastReadOnlyNamedNodeMap (@NonNull final List <? extends AbstractFastNode> aNodes)
   {
     m_aNodes = aNodes;
   }
 
   public Node getNamedItem (final String sName)
   {
-    for (final FastNode aNode : m_aNodes)
+    for (final AbstractFastNode aNode : m_aNodes)
       if (aNode.getNodeName ().equals (sName))
         return aNode;
     return null;

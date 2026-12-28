@@ -36,7 +36,9 @@ import org.w3c.dom.Node;
 import org.w3c.dom.Notation;
 import org.w3c.dom.Text;
 
-import com.helger.annotation.concurrent.Immutable;
+import com.helger.annotation.concurrent.GuardedBy;
+import com.helger.annotation.concurrent.ThreadSafe;
+
 
 /**
  * Generic, read-only DOM Level 3 Core algorithms that only use the plain {@link Node} interfaces.
@@ -45,7 +47,7 @@ import com.helger.annotation.concurrent.Immutable;
  *
  * @author Philip Helger
  */
-@Immutable
+@ThreadSafe
 public final class DomAlgorithms
 {
   private static final String XMLNS_NS_URI = XMLConstants.XMLNS_ATTRIBUTE_NS_URI;
@@ -53,6 +55,7 @@ public final class DomAlgorithms
   // Tie-break numbers for disconnected roots with the same identity hash code; weak keys, so the
   // roots can still be collected. Only filled on such a collision, which is rare.
   private static final Map <Node, Long> TIE_BREAK = new WeakHashMap <> ();
+  @GuardedBy ("TIE_BREAK")
   private static long s_nNextTieBreak = 0;
 
   private DomAlgorithms ()

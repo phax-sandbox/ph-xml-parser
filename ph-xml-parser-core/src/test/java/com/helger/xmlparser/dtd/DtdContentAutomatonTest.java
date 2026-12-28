@@ -22,13 +22,13 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.NonNull;
 import org.junit.Test;
 
+import com.helger.base.string.StringHelper;
 import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlName;
 
@@ -89,7 +89,7 @@ public final class DtdContentAutomatonTest
   @NonNull
   private static List <String> _split (@NonNull final String s)
   {
-    return s.isEmpty () ? new ArrayList <> () : Arrays.asList (s.split (" "));
+    return s.isEmpty () ? new ArrayList <> () : StringHelper.getExploded (' ', s);
   }
 
   @Test

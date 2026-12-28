@@ -21,11 +21,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +41,9 @@ import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
+
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of {@link PhXmlDocumentBuilder} with entity resolvers that throw or return unusable input,
@@ -88,7 +89,7 @@ public final class DocumentBuilderEntityResolverTest
   }
 
   /** A byte stream that remembers whether it was closed */
-  private static final class TrackedInputStream extends ByteArrayInputStream
+  private static final class TrackedInputStream extends NonBlockingByteArrayInputStream
   {
     private boolean m_bClosed;
 
@@ -98,7 +99,7 @@ public final class DocumentBuilderEntityResolverTest
     }
 
     @Override
-    public void close () throws IOException
+    public void close ()
     {
       m_bClosed = true;
       super.close ();
@@ -158,7 +159,7 @@ public final class DocumentBuilderEntityResolverTest
   private static Document _parse (@NonNull final DocumentBuilder aDB, @NonNull final String sXml) throws SAXException,
                                                                                                      IOException
   {
-    return aDB.parse (new InputSource (new StringReader (sXml)));
+    return aDB.parse (new InputSource (new NonBlockingStringReader (sXml)));
   }
 
   private static void _assertReusable (@NonNull final DocumentBuilder aDB) throws Exception

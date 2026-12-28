@@ -25,6 +25,7 @@ import javax.xml.stream.events.NotationDeclaration;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -83,7 +84,7 @@ public final class StaxNotationDeclaration extends AbstractStaxEvent implements 
   }
 
   @Override
-  protected void writeTo (@NonNull final Writer aWriter) throws IOException
+  protected void writeTo (@NonNull @WillNotClose final Writer aWriter) throws IOException
   {
     aWriter.write ("<!NOTATION " + m_sName);
     if (m_sPublicID != null)

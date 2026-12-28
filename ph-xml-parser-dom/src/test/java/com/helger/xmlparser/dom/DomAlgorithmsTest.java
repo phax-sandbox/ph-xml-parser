@@ -22,7 +22,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
-import java.io.StringReader;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,6 +36,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.Text;
 import org.xml.sax.InputSource;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.dom.fast.FastDOMImplementation;
 import com.helger.xmlparser.dom.fast.FastDocument;
 
@@ -59,7 +59,7 @@ public final class DomAlgorithmsTest
     final DocumentBuilderFactory aDBF = DocumentBuilderFactory.newDefaultInstance ();
     aDBF.setNamespaceAware (true);
     aDBF.setFeature ("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-    return aDBF.newDocumentBuilder ().parse (new InputSource (new StringReader (sXml)));
+    return aDBF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (sXml)));
   }
 
   private static void _checkPositions (final Document aDoc)
@@ -212,7 +212,7 @@ public final class DomAlgorithmsTest
     final DocumentBuilderFactory aDBF = DocumentBuilderFactory.newDefaultInstance ();
     aDBF.setExpandEntityReferences (false);
     final Document aDoc = aDBF.newDocumentBuilder ()
-                              .parse (new InputSource (new StringReader ("<r>a<b>b<!--c--><?p d?></b><![CDATA[e]]>f</r>")));
+                              .parse (new InputSource (new NonBlockingStringReader ("<r>a<b>b<!--c--><?p d?></b><![CDATA[e]]>f</r>")));
     final Element aRoot = aDoc.getDocumentElement ();
     assertEquals ("abef", DomAlgorithms.getTextContent (aRoot));
     assertNull (DomAlgorithms.getTextContent (aDoc));

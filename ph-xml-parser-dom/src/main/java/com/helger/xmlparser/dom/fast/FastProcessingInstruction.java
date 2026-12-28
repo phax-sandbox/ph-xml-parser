@@ -28,7 +28,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastProcessingInstruction extends FastNode implements ProcessingInstruction
+public class FastProcessingInstruction extends AbstractFastNode implements ProcessingInstruction
 {
   private final String m_sTarget;
   private String m_sData;

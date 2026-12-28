@@ -60,7 +60,7 @@ final class FastNodeCopier
                                     sLocalName);
   }
 
-  private static void _notify (@NonNull final Node aSrc, @NonNull final FastNode aDst, final short nOperation)
+  private static void _notify (@NonNull final Node aSrc, @NonNull final AbstractFastNode aDst, final short nOperation)
   {
     // the source may be of the other flavour (a compact node imported into a fast document)
     if (nOperation != 0 && aSrc instanceof final IUserDataHandlerSource aHandlerSrc)
@@ -80,15 +80,15 @@ final class FastNodeCopier
                                      final short nOperation)
   {
     final FastAttr ret = new FastAttr (aTarget, _copyName (aSrc, aTarget), _nonNull (aSrc.getValue ()));
-    int nFlags = bSpecified ? FastNode.F_SPECIFIED : 0;
+    int nFlags = bSpecified ? AbstractFastNode.F_SPECIFIED : 0;
     // The ID property and the DTD type belong to the source document and are not imported
     if (nOperation != UserDataHandler.NODE_IMPORTED)
     {
       if (aSrc instanceof final FastAttr aFastSrc)
-        nFlags |= aFastSrc.m_nFlags & (FastNode.F_ID | FastNode.ATTR_TYPE_MASK);
+        nFlags |= aFastSrc.m_nFlags & (AbstractFastNode.F_ID | AbstractFastNode.ATTR_TYPE_MASK);
       else
         if (aSrc.isId ())
-          nFlags |= FastNode.F_ID;
+          nFlags |= AbstractFastNode.F_ID;
     }
     ret.m_nFlags = (short) nFlags;
     _notify (aSrc, ret, nOperation);
@@ -96,12 +96,12 @@ final class FastNodeCopier
   }
 
   @NonNull
-  private static FastNode _shallowCopy (@NonNull final Node aSrc,
-                                        @Nullable final FastDocument aTarget,
-                                        final short nOperation)
+  private static AbstractFastNode _shallowCopy (@NonNull final Node aSrc,
+                                                @Nullable final FastDocument aTarget,
+                                                final short nOperation)
   {
     final boolean bImport = nOperation == UserDataHandler.NODE_IMPORTED;
-    final FastNode ret;
+    final AbstractFastNode ret;
     switch (aSrc.getNodeType ())
     {
       case Node.ELEMENT_NODE:
@@ -225,30 +225,30 @@ final class FastNodeCopier
    * @return The copy. Never <code>null</code>.
    */
   @NonNull
-  static FastNode copy (@NonNull final Node aSrc,
-                        @Nullable final FastDocument aTarget,
-                        final boolean bDeep,
-                        final short nOperation)
+  static AbstractFastNode copy (@NonNull final Node aSrc,
+                                @Nullable final FastDocument aTarget,
+                                final boolean bDeep,
+                                final short nOperation)
   {
-    final FastNode aRoot = _shallowCopy (aSrc, aTarget, nOperation);
+    final AbstractFastNode aRoot = _shallowCopy (aSrc, aTarget, nOperation);
     final short nType = aSrc.getNodeType ();
     // Attributes are copied by value and entity references are filled in _shallowCopy: neither
     // has children to walk here
-    if (bDeep && aRoot instanceof FastParentNode && nType != Node.ATTRIBUTE_NODE && nType != Node.ENTITY_REFERENCE_NODE)
+    if (bDeep && aRoot instanceof AbstractFastParentNode && nType != Node.ATTRIBUTE_NODE && nType != Node.ENTITY_REFERENCE_NODE)
     {
       // Iterative walk over the source; aTargetParent follows it in the copy
-      FastParentNode aTargetParent = (FastParentNode) aRoot;
+      AbstractFastParentNode aTargetParent = (AbstractFastParentNode) aRoot;
       Node aCur = aSrc.getFirstChild ();
       while (aCur != null)
       {
-        final FastNode aCopy = _shallowCopy (aCur, aTarget, nOperation);
+        final AbstractFastNode aCopy = _shallowCopy (aCur, aTarget, nOperation);
         aTargetParent.linkBefore (aCopy, null);
         if (aCur.getNodeType () != Node.ENTITY_REFERENCE_NODE)
         {
           final Node aChild = aCur.getFirstChild ();
           if (aChild != null)
           {
-            aTargetParent = (FastParentNode) aCopy;
+            aTargetParent = (AbstractFastParentNode) aCopy;
             aCur = aChild;
             continue;
           }

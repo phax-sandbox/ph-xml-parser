@@ -29,6 +29,7 @@ import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.IsSPIImplementation;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -38,6 +39,7 @@ import com.helger.xmlparser.parser.EParserFlavour;
  * @author Philip Helger
  */
 @NotThreadSafe
+@IsSPIImplementation
 public class PhXmlSAXParserFactory extends SAXParserFactory
 {
   private final EParserFlavour m_eFlavour;

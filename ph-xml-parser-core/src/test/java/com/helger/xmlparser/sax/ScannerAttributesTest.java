@@ -22,7 +22,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +31,8 @@ import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.ext.Attributes2;
 import org.xml.sax.ext.DefaultHandler2;
+
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 
 /**
  * Tests of {@link ScannerAttributes}, the {@link Attributes2} implementation of the SAX reader.
@@ -71,7 +72,7 @@ public final class ScannerAttributesTest
         aSeen.add (sQName);
       }
     });
-    aReader.parse (new InputSource (new StringReader (sXml)));
+    aReader.parse (new InputSource (new NonBlockingStringReader (sXml)));
     assertFalse (aSeen.isEmpty ());
   }
 
@@ -275,7 +276,7 @@ public final class ScannerAttributesTest
           aOut.add ("@{" + aAttrs.getURI (i) + "}" + aAttrs.getLocalName (i) + "=" + aAttrs.getValue (i));
       }
     });
-    aReader.parse (new InputSource (new StringReader ("<!DOCTYPE p:a [<!ATTLIST p:a xmlns:p CDATA #FIXED 'urn:p' p:d CDATA 'v'>]><p:a/>")));
+    aReader.parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE p:a [<!ATTLIST p:a xmlns:p CDATA #FIXED 'urn:p' p:d CDATA 'v'>]><p:a/>")));
     assertEquals ("[{urn:p}a, @{urn:p}d=v]", aOut.toString ());
   }
 

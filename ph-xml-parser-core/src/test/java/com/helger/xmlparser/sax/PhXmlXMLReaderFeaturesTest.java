@@ -24,7 +24,6 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,6 +39,7 @@ import org.xml.sax.SAXNotSupportedException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.ext.DefaultHandler2;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.parser.XmlParserSettings;
 
@@ -76,7 +76,7 @@ public final class PhXmlXMLReaderFeaturesTest
   @NonNull
   private static InputSource _src (@NonNull final String s)
   {
-    return new InputSource (new StringReader (s));
+    return new InputSource (new NonBlockingStringReader (s));
   }
 
   @NonNull

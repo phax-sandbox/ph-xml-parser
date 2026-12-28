@@ -23,8 +23,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
-
 import javax.xml.XMLConstants;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
@@ -40,6 +38,7 @@ import org.xml.sax.SAXParseException;
 import org.xml.sax.XMLReader;
 import org.xml.sax.ext.DefaultHandler2;
 
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -180,10 +179,10 @@ public final class PhXmlSAXParserFactoryTest
       aSB.append ("<!ENTITY lol").append (i).append (" \"").append (("&lol" + (i - 1) + ";").repeat (10)).append ("\">");
     aSB.append ("]><lolz>&lol5;</lolz>");
     // 111111 expansions: more than the default limit, but no limit is set
-    aReader.parse (new InputSource (new StringReader (aSB.toString ())));
+    aReader.parse (new InputSource (new NonBlockingStringReader (aSB.toString ())));
     try
     {
-      new PhXmlSAXParserFactory ().newSAXParser ().getXMLReader ().parse (new InputSource (new StringReader (aSB.toString ())));
+      new PhXmlSAXParserFactory ().newSAXParser ().getXMLReader ().parse (new InputSource (new NonBlockingStringReader (aSB.toString ())));
       fail ();
     }
     catch (final SAXParseException ex)
@@ -264,7 +263,7 @@ public final class PhXmlSAXParserFactoryTest
   public void testSchema () throws Exception
   {
     final String sXsd = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'><xs:element name='root' type='xs:int'/></xs:schema>";
-    final Schema aSchema = SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new StringReader (sXsd)));
+    final Schema aSchema = SchemaFactory.newDefaultInstance ().newSchema (new StreamSource (new NonBlockingStringReader (sXsd)));
     final PhXmlSAXParserFactory aSPF = new PhXmlSAXParserFactory ();
     aSPF.setSchema (aSchema);
     assertSame (aSchema, aSPF.getSchema ());
@@ -272,9 +271,9 @@ public final class PhXmlSAXParserFactoryTest
     assertSame (aSchema, aParser.getSchema ());
     assertTrue (aParser.getXMLReader () instanceof SchemaValidatingXMLReader);
     final ErrorCounter aHandler = new ErrorCounter ();
-    aParser.parse (new InputSource (new StringReader ("<root>42</root>")), aHandler);
+    aParser.parse (new InputSource (new NonBlockingStringReader ("<root>42</root>")), aHandler);
     assertEquals (0, aHandler.m_nErrors);
-    aParser.parse (new InputSource (new StringReader ("<root>x</root>")), aHandler);
+    aParser.parse (new InputSource (new NonBlockingStringReader ("<root>x</root>")), aHandler);
     assertTrue (aHandler.m_nErrors > 0);
 
     // removed again
@@ -292,10 +291,10 @@ public final class PhXmlSAXParserFactoryTest
     aSPF.setFeature (PhXmlXMLReader.FEATURE_DISALLOW_DOCTYPE, true);
     assertFalse (aParser.isNamespaceAware ());
     assertFalse (aParser.getXMLReader ().getFeature (PhXmlXMLReader.FEATURE_DISALLOW_DOCTYPE));
-    aParser.parse (new InputSource (new StringReader ("<!DOCTYPE a><a/>")), new DefaultHandler2 ());
+    aParser.parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE a><a/>")), new DefaultHandler2 ());
     try
     {
-      aSPF.newSAXParser ().parse (new InputSource (new StringReader ("<!DOCTYPE a><a/>")), new DefaultHandler2 ());
+      aSPF.newSAXParser ().parse (new InputSource (new NonBlockingStringReader ("<!DOCTYPE a><a/>")), new DefaultHandler2 ());
       fail ();
     }
     catch (final SAXParseException ex)

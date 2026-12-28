@@ -19,13 +19,12 @@ package com.helger.xmlparser.dom.fast;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
-import java.io.StringReader;
-
 import org.jspecify.annotations.NonNull;
 import org.w3c.dom.DOMException;
 import org.xml.sax.InputSource;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.xmlparser.dom.DomBuildOptions;
 import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlParserSettings;
@@ -52,7 +51,7 @@ final class FastDomTestHelper
                                                                 .setReportEntityBoundaries (true)
                                                                 .setReportCDataBoundaries (true);
     final XmlScanner aScanner = new XmlScanner (aSettings, new SymbolTable (64, 1024));
-    aScanner.setInput (new InputSource (new StringReader (sXml)));
+    aScanner.setInput (new InputSource (new NonBlockingStringReader (sXml)));
     return aScanner;
   }
 

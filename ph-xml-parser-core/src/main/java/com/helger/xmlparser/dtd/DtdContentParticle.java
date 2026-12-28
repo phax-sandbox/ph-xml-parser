@@ -23,6 +23,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.ReturnsMutableObject;
 import com.helger.xmlparser.parser.XmlName;
 
 /**
@@ -80,6 +81,7 @@ public final class DtdContentParticle
    * @return The children of a sequence or choice. <code>null</code> for a name.
    */
   @Nullable
+  @ReturnsMutableObject
   public List <DtdContentParticle> getChildren ()
   {
     return m_aChildren;

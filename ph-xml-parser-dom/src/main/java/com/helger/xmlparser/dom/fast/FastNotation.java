@@ -29,7 +29,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * @author Philip Helger
  */
 @NotThreadSafe
-public class FastNotation extends FastNode implements Notation
+public class FastNotation extends AbstractFastNode implements Notation
 {
   private final String m_sName;
   private final String m_sPublicId;

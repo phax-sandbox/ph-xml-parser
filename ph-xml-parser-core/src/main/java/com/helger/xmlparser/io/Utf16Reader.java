@@ -22,6 +22,7 @@ import java.io.InputStream;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonnegative;
+import com.helger.annotation.WillCloseWhenClosed;
 import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
@@ -48,7 +49,7 @@ public final class Utf16Reader extends AbstractByteDecodingReader
    * @param bBigEndian
    *        <code>true</code> for big endian, <code>false</code> for little endian
    */
-  public Utf16Reader (@NonNull final InputStream aIS,
+  public Utf16Reader (@NonNull @WillCloseWhenClosed final InputStream aIS,
                       final byte @NonNull [] aBuffer,
                       @Nonnegative final int nPos,
                       @Nonnegative final int nEnd,
