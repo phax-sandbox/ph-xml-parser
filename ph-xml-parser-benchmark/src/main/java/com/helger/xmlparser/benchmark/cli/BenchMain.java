@@ -53,7 +53,6 @@ import org.openjdk.jmh.runner.options.VerboseMode;
 
 import com.helger.xmlparser.CXmlParserVersion;
 import com.helger.xmlparser.benchmark.EParseApi;
-import com.helger.xmlparser.benchmark.ParseCounts;
 import com.helger.xmlparser.benchmark.ParseTargets;
 import com.helger.xmlparser.benchmark.ParseTargets.IParseWorker;
 import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
@@ -70,9 +69,8 @@ import com.helger.xmlparser.stax.PhXmlFastXMLInputFactory;
  * <p>
  * Steps per file: detect the encoding and DOCTYPE, parse once with every target in this JVM (errors
  * are reported and failing targets are not measured; counts that differ from the majority of the
- * same API are reported as a mismatch), then one JMH run of
- * {@link UserFileBenchmark} per target (forked JVMs), and optionally the retained heap in another
- * JVM ({@link RetainedHeapMain}).
+ * same API are reported as a mismatch), then one JMH run of {@link UserFileBenchmark} per target
+ * (forked JVMs), and optionally the retained heap in another JVM ({@link RetainedHeapMain}).
  *
  * @author Philip Helger
  */
@@ -141,8 +139,9 @@ public final class BenchMain
     {
       final XMLInputFactory aFactory = new PhXmlFastXMLInputFactory ();
       // only the prolog is read: no need for external content
-      aFactory.setXMLResolver ( (sPublicID, sSystemID, sBaseURI, sNamespace) -> new ByteArrayInputStream (new byte [0]));
-      final XMLStreamReader aReader = aFactory.createXMLStreamReader (aPath.toUri ().toString (), new ByteArrayInputStream (aBytes));
+      aFactory.setXMLResolver ((sPublicID, sSystemID, sBaseURI, sNamespace) -> new ByteArrayInputStream (new byte [0]));
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (aPath.toUri ().toString (),
+                                                                      new ByteArrayInputStream (aBytes));
       try
       {
         boolean bDoctype = false;
@@ -224,12 +223,17 @@ public final class BenchMain
     }
   }
 
-  private static void _measure (@NonNull final BenchOptions aOptions, @NonNull final Path aPath, @NonNull final TargetResult aResult)
+  private static void _measure (@NonNull final BenchOptions aOptions,
+                                @NonNull final Path aPath,
+                                @NonNull final TargetResult aResult)
   {
-    final ChainedOptionsBuilder aOB = new OptionsBuilder ().include ("^" + Pattern.quote (UserFileBenchmark.class.getName ()) + "\\.parse$")
+    final ChainedOptionsBuilder aOB = new OptionsBuilder ().include ("^" +
+                                                                     Pattern.quote (UserFileBenchmark.class.getName ()) +
+                                                                     "\\.parse$")
                                                            .param ("target", aResult.getTarget ().getID ())
                                                            .param ("file", aPath.toString ())
-                                                           .param ("blockExternal", Boolean.toString (aOptions.isBlockExternal ()))
+                                                           .param ("blockExternal",
+                                                                   Boolean.toString (aOptions.isBlockExternal ()))
                                                            .mode (Mode.AverageTime)
                                                            .timeUnit (TimeUnit.NANOSECONDS)
                                                            .forks (aOptions.getForks ())
@@ -245,7 +249,9 @@ public final class BenchMain
     aOB.verbosity (eVerbose);
     try
     {
-      final RunResult aRunResult = new Runner (aOB.build (), OutputFormatFactory.createFormatInstance (System.err, eVerbose)).runSingle ();
+      final RunResult aRunResult = new Runner (aOB.build (),
+                                               OutputFormatFactory.createFormatInstance (System.err, eVerbose))
+                                                                                                               .runSingle ();
       final Result <?> aPrimary = aRunResult.getPrimaryResult ();
       final double dError = aPrimary.getScoreError ();
       aResult.setTime (Double.valueOf (aPrimary.getScore ()), Double.isNaN (dError) ? null : Double.valueOf (dError));
@@ -298,11 +304,22 @@ public final class BenchMain
 
   private static void _fillEnvironment (@NonNull final Map <String, String> aEnv)
   {
-    aEnv.put ("Tool", "ph-xml-parser-bench " + CXmlParserVersion.BUILD_VERSION + " (built " + CXmlParserVersion.BUILD_TIMESTAMP + ")");
+    aEnv.put ("Tool",
+              "ph-xml-parser-bench " +
+                      CXmlParserVersion.BUILD_VERSION +
+                      " (built " +
+                      CXmlParserVersion.BUILD_TIMESTAMP +
+                      ")");
     aEnv.put ("Date", Instant.now ().truncatedTo (ChronoUnit.SECONDS).toString ());
-    aEnv.put ("Java", System.getProperty ("java.vendor") + " " + System.getProperty ("java.runtime.version"));
+    aEnv.put ("Java", System.getProperty ("java.vendor") + " " + Runtime.version().toString());
     aEnv.put ("JVM", System.getProperty ("java.vm.name") + " " + System.getProperty ("java.vm.version"));
-    aEnv.put ("OS", System.getProperty ("os.name") + " " + System.getProperty ("os.version") + " (" + System.getProperty ("os.arch") + ")");
+    aEnv.put ("OS",
+              System.getProperty ("os.name") +
+                    " " +
+                    System.getProperty ("os.version") +
+                    " (" +
+                    System.getProperty ("os.arch") +
+                    ")");
     aEnv.put ("CPUs", Integer.toString (Runtime.getRuntime ().availableProcessors ()));
     aEnv.put ("JMH", ParseTargets.getMavenVersion ("org.openjdk.jmh:jmh-core", "org.openjdk.jmh.runner.Runner"));
   }
@@ -318,11 +335,14 @@ public final class BenchMain
     aSettings.put ("Iteration time", aOptions.getSecondsPerIteration () + " s");
     aSettings.put ("JVM arguments", String.join (" ", aOptions.getJvmArgs ()));
     aSettings.put ("External DTDs and entities",
-                   aOptions.isBlockExternal () ? "off (resolved to empty content)" : "on (default behaviour of each parser)");
+                   aOptions.isBlockExternal () ? "off (resolved to empty content)"
+                                               : "on (default behaviour of each parser)");
     aSettings.put ("Allocation profiler", aOptions.isAlloc () ? "on" : "off");
     aSettings.put ("Retained heap", aOptions.isMemory () ? "on" : "off");
-    aSettings.put ("Parse settings", "namespace aware, not validating; StAX not coalescing, entity references replaced");
-    aSettings.put ("Workload", "SAX/StAX: read every element name, attribute and text length; DOM: build plus a full traversal");
+    aSettings.put ("Parse settings",
+                   "namespace aware, not validating; StAX not coalescing, entity references replaced");
+    aSettings.put ("Workload",
+                   "SAX/StAX: read every element name, attribute and text length; DOM: build plus a full traversal");
     if (!aUnavailable.isEmpty ())
       aSettings.put ("Not on the class path", String.join (", ", aUnavailable));
   }
@@ -335,7 +355,8 @@ public final class BenchMain
     return (nSeconds + 30) / 60 + " min";
   }
 
-  private static void _writeReport (@NonNull final BenchOptions aOptions, @NonNull final BenchReport aReport) throws IOException
+  private static void _writeReport (@NonNull final BenchOptions aOptions,
+                                    @NonNull final BenchReport aReport) throws IOException
   {
     final String sOutput = aOptions.getOutput ();
     if (sOutput == null)
@@ -435,7 +456,8 @@ public final class BenchMain
       final FileResult aFile = _createFileResult (aPath, aBytes);
       for (final ParseTarget aTarget : aTargets)
       {
-        final TargetResult aResult = new TargetResult (aTarget, aTarget.isAvailable () ? aTarget.getLibraryVersion () : "-");
+        final TargetResult aResult = new TargetResult (aTarget,
+                                                       aTarget.isAvailable () ? aTarget.getLibraryVersion () : "-");
         if (!aTarget.isAvailable ())
           aResult.setStatus (ETargetStatus.NOT_AVAILABLE, "Not on the class path");
         aFile.addResult (aResult);
@@ -452,7 +474,8 @@ public final class BenchMain
 
     // about 2 s per fork for JVM start and setup
     final long nSecondsPerRun = aOptions.getForks () *
-                                ((long) (aOptions.getWarmupIterations () + aOptions.getIterations ()) * aOptions.getSecondsPerIteration () +
+                                ((long) (aOptions.getWarmupIterations () + aOptions.getIterations ()) *
+                                 aOptions.getSecondsPerIteration () +
                                  2);
     _progress ("Running " + nRuns + " measurements, estimated " + _getDuration (nRuns * nSecondsPerRun));
 

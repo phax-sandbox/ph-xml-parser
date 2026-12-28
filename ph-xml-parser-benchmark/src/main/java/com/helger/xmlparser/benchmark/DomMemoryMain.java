@@ -28,11 +28,11 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
 /**
  * Measures the retained heap of parsed trees:
  * <code>java DomMemoryMain [traverse] [document...]</code>. Each measurement keeps several copies
- * of the document alive (as many as fit in about 10 MB of input, at least one) and divides the
- * heap growth after full GCs. With "traverse", every node is read once before measuring (the JDK
- * DOM is deferred and creates its node objects on access; the compact DOM caches the node objects
- * it hands out). The time column is the wall clock time of the first (cold) parse of each model and
- * is only a rough hint; use {@link DomParseBenchmark} for speed.
+ * of the document alive (as many as fit in about 10 MB of input, at least one) and divides the heap
+ * growth after full GCs. With "traverse", every node is read once before measuring (the JDK DOM is
+ * deferred and creates its node objects on access; the compact DOM caches the node objects it hands
+ * out). The time column is the wall clock time of the first (cold) parse of each model and is only
+ * a rough hint; use {@link DomParseBenchmark} for speed.
  *
  * @author Philip Helger
  */
@@ -60,8 +60,13 @@ public final class DomMemoryMain
   {
     final List <String> aArgList = new ArrayList <> (Arrays.asList (aArgs));
     final boolean bTraverse = aArgList.remove ("traverse");
-    final List <String> aDocs = aArgList.isEmpty () ? List.of ("invoice", "records", "prose", "attributes", "cjk", "invoice-20mb", "nested-50mb")
-                                                    : aArgList;
+    final List <String> aDocs = aArgList.isEmpty () ? List.of ("invoice",
+                                                               "records",
+                                                               "prose",
+                                                               "attributes",
+                                                               "cjk",
+                                                               "invoice-20mb",
+                                                               "nested-50mb") : aArgList;
     final StringBuilder aOut = new StringBuilder ();
     aOut.append ("| Document | Size |");
     for (final String sModel : TreeModels.ALL)
@@ -71,7 +76,11 @@ public final class DomMemoryMain
     {
       final byte [] aBytes = BenchData.getBytes (sDoc);
       final int nCopies = Math.max (1, INPUT_PER_MEASUREMENT / aBytes.length);
-      aOut.append ("| ").append (sDoc).append (" | ").append (String.format (Locale.ROOT, "%.2f MB", aBytes.length / 1048576.0)).append (" |");
+      aOut.append ("| ")
+          .append (sDoc)
+          .append (" | ")
+          .append (String.format (Locale.ROOT, "%.2f MB", Double.valueOf (aBytes.length / 1048576.0)))
+          .append (" |");
       for (final String sModel : TreeModels.ALL)
       {
         final ITreeModel aModel = TreeModels.create (sModel);
