@@ -22,7 +22,7 @@
   <parent>
     <groupId>com.helger.xmlparser</groupId>
     <artifactId>ph-xml-parser-parent-pom</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1-SNAPSHOT</version>
   </parent>
   <artifactId>ph-xml-parser-dom</artifactId>
   <packaging>jar</packaging>
