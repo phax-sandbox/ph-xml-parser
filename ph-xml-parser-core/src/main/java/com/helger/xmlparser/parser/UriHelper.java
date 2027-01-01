@@ -42,15 +42,15 @@ public final class UriHelper
 {
   /** RFC 3986 appendix B */
   private static final Pattern URI_REFERENCE = Pattern.compile ("^(([^:/?#]+):)?(//([^/?#]*))?([^?#]*)(\\?([^#]*))?(#(.*))?$",
-                                                                 Pattern.DOTALL);
+                                                                Pattern.DOTALL);
 
   private UriHelper ()
   {}
 
   /**
    * Escapes the characters a URI may not contain (XML 1.0 4.2.2): everything outside the ASCII
-   * range, space, control characters and the characters <code>&lt;&gt;"{}|\^`</code> are written
-   * as %HH of their UTF-8 bytes.
+   * range, space, control characters and the characters <code>&lt;&gt;"{}|\^`</code> are written as
+   * %HH of their UTF-8 bytes.
    *
    * @param s
    *        The system identifier
@@ -88,7 +88,10 @@ public final class UriHelper
     return aSB == null ? s : aSB.toString ();
   }
 
-  /** The components of a URI reference (RFC 3986 appendix B); absent components are <code>null</code> */
+  /**
+   * The components of a URI reference (RFC 3986 appendix B); absent components are
+   * <code>null</code>
+   */
   private static final class Components
   {
     private final String m_sScheme;
@@ -116,7 +119,11 @@ public final class UriHelper
       final Matcher aMatcher = URI_REFERENCE.matcher (s);
       // the pattern matches every string
       aMatcher.matches ();
-      return new Components (aMatcher.group (2), aMatcher.group (4), aMatcher.group (5), aMatcher.group (7), aMatcher.group (9));
+      return new Components (aMatcher.group (2),
+                             aMatcher.group (4),
+                             aMatcher.group (5),
+                             aMatcher.group (7),
+                             aMatcher.group (9));
     }
 
     /**
@@ -196,12 +203,14 @@ public final class UriHelper
                              _removeDotSegments (aRef.m_sPath),
                              aRef.m_sQuery,
                              aRef.m_sFragment);
+
     if (aRef.m_sAuthority != null)
       return new Components (aBase.m_sScheme,
                              aRef.m_sAuthority,
                              _removeDotSegments (aRef.m_sPath),
                              aRef.m_sQuery,
                              aRef.m_sFragment);
+
     final String sPath;
     final String sQuery;
     if (aRef.m_sPath.isEmpty ())
@@ -270,7 +279,11 @@ public final class UriHelper
         final int nSep = aBase.m_sPath.lastIndexOf ("!/");
         if (nSep < 0)
           return sEscaped;
-        final Components aInner = new Components ("file", null, aBase.m_sPath.substring (nSep + 1), aBase.m_sQuery, null);
+        final Components aInner = new Components ("file",
+                                                  null,
+                                                  aBase.m_sPath.substring (nSep + 1),
+                                                  aBase.m_sQuery,
+                                                  null);
         final Components aResolved = _resolve (Components.parse (sEscaped), aInner);
         return aBase.m_sScheme +
                ":" +
@@ -294,16 +307,16 @@ public final class UriHelper
   }
 
   /**
-   * Makes an absolute URI relative to a base URI, as far as both share scheme and authority and have
-   * hierarchical paths: the inverse of {@link #resolve(String, String)} (XInclude uses it for the
-   * xml:base fix-up).
+   * Makes an absolute URI relative to a base URI, as far as both share scheme and authority and
+   * have hierarchical paths: the inverse of {@link #resolve(String, String)} (XInclude uses it for
+   * the xml:base fix-up).
    *
    * @param sURI
    *        The absolute URI. May not be <code>null</code>.
    * @param sBaseURI
    *        The base URI. May be <code>null</code>.
-   * @return A relative reference that resolves against the base to the URI, or the URI unchanged
-   *         if there is none
+   * @return A relative reference that resolves against the base to the URI, or the URI unchanged if
+   *         there is none
    */
   @NonNull
   public static String relativize (@NonNull final String sURI, @Nullable final String sBaseURI)

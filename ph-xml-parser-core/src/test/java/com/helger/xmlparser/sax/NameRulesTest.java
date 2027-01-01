@@ -53,8 +53,7 @@ public final class NameRulesTest
   private static final String NAME_RULES = PhXmlXMLReader.PROPERTY_NAME_RULES;
 
   @NonNull
-  private static SAXParser _createJdkParser (final boolean bNamespaceAware) throws ParserConfigurationException,
-                                                                                  SAXException
+  private static SAXParser _createJdkParser (final boolean bNamespaceAware) throws ParserConfigurationException, SAXException
   {
     final SAXParserFactory aFactory = SAXParserFactory.newDefaultInstance ();
     aFactory.setNamespaceAware (bNamespaceAware);

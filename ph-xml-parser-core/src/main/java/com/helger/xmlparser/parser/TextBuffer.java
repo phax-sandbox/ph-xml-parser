@@ -62,7 +62,8 @@ public final class TextBuffer
   }
 
   /**
-   * Sets the number of characters in the buffer, e.g. to truncate it. The array is neither cleared nor grown.
+   * Sets the number of characters in the buffer, e.g. to truncate it. The array is neither cleared
+   * nor grown.
    *
    * @param nLen
    *        The new length. Must not exceed the capacity of the internal array.
@@ -110,10 +111,18 @@ public final class TextBuffer
   }
 
   /**
-   * Appends a code point: one character in the Basic Multilingual Plane, otherwise a surrogate pair.
+   * Appends a code point: one character in the Basic Multilingual Plane, otherwise a surrogate
+   * pair.
+   * <p>
+   * The code point is not checked, on purpose: this is on the hot path of attribute and entity
+   * values, and every caller has already checked it as an XML <code>Char</code> (through
+   * <code>readCheckedCodePoint</code> or <code>XmlChars.isXmlChar</code> for character references),
+   * which excludes negative values, lone surrogates and values above U+10FFFF. An unchecked
+   * surrogate code unit would be appended unchanged, and a value above U+10FFFF would be turned into
+   * a wrong surrogate pair.
    *
    * @param nCP
-   *        The code point to append. Must be a valid code point.
+   *        The code point to append. Must be a valid XML character (checked by the caller).
    */
   public void appendCodePoint (final int nCP)
   {

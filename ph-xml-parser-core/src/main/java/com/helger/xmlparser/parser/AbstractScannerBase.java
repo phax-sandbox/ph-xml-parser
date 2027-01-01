@@ -710,7 +710,8 @@ public abstract class AbstractScannerBase implements Locator2
           }
           else
           {
-            if (bFirst && !bNmtoken ? !XmlChars.isNCNameStartChar (c, m_eNameRules) : !XmlChars.isNCNameChar (c, m_eNameRules))
+            if (bFirst && !bNmtoken ? !XmlChars.isNCNameStartChar (c, m_eNameRules)
+                                    : !XmlChars.isNCNameChar (c, m_eNameRules))
               break;
             h = SymbolTable.hashStep (h, c);
             m_nPos++;
@@ -1387,8 +1388,7 @@ public abstract class AbstractScannerBase implements Locator2
                                                        @Nullable final String sPublicID,
                                                        @NonNull final String sSystemID,
                                                        @Nullable final String sBaseURI,
-                                                       @NonNull final String sAbsolute) throws IOException,
-                                                                                        SAXException
+                                                       @NonNull final String sAbsolute) throws IOException, SAXException
   {
     InputSource aSrc = null;
     final EntityResolver aResolver = m_aSettings.getEntityResolver ();
@@ -1454,6 +1454,7 @@ public abstract class AbstractScannerBase implements Locator2
       throw fatal ("External access to '" +
                    sAbsolute +
                    "' is not allowed due to the restriction set by the accessExternalDTD property");
+
     final InputSource ret = new InputSource (sAbsolute);
     ret.setPublicId (sPublicID);
     return ret;
@@ -1484,10 +1485,10 @@ public abstract class AbstractScannerBase implements Locator2
                                            @Nullable final String sBaseURI) throws IOException, SAXException
   {
     final InputSource aSrc = _resolveExternal (sName,
-                                              sPublicID,
-                                              sSystemID,
-                                              sBaseURI,
-                                              m_aSettings.getAccessExternalDtd ());
+                                               sPublicID,
+                                               sSystemID,
+                                               sBaseURI,
+                                               m_aSettings.getAccessExternalDtd ());
     return openInputSource (aSrc, null, false);
   }
 

@@ -75,7 +75,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
    * Constructor.
    *
    * @param aSettings
-   *        The parser settings to use, also deciding whether validating. May not be <code>null</code>.
+   *        The parser settings to use, also deciding whether validating. May not be
+   *        <code>null</code>.
    * @param aSymbols
    *        The symbol table to intern names in. May not be <code>null</code>.
    */
@@ -189,8 +190,10 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       m_bSkipDecls = true;
       return false;
     }
+
     if (aEntity.isInUse ())
       throw fatal ("Recursive reference to parameter entity '%" + sName + ";'");
+
     final InputFrame aFrame;
     if (aEntity.isInternal ())
     {
@@ -209,6 +212,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       aFrame.m_aEntity = aEntity;
       aFrame.m_sReportName = "%" + sName;
     }
+
     // The restrictions of the internal subset (WFC: PEs in Internal Subset) do not apply inside
     // external parameter entities
     aFrame.m_bInExternalSubset = m_aFrame.m_bInExternalSubset || aEntity.isExternal ();
@@ -292,8 +296,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   /**
    * Checks the end of a declaration: the '>' must be in the same entity as the start.
    */
-  private void _endDecl (@NonNull final InputFrame aStartFrame, @NonNull final String sWhat) throws IOException,
-                                                                                            SAXException
+  private void _endDecl (@NonNull final InputFrame aStartFrame,
+                         @NonNull final String sWhat) throws IOException, SAXException
   {
     _skipDeclWS ();
     if (read () != '>')
@@ -457,7 +461,11 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         error ("The notation '" + aRef[0] + "' used in " + aRef[1] + " is not declared");
     for (final DtdEntityDecl aEntity : m_aDtd.getGeneralEntities ())
       if (aEntity.isUnparsed () && m_aDtd.getNotation (aEntity.getNotation ()) == null)
-        error ("The notation '" + aEntity.getNotation () + "' of the unparsed entity '" + aEntity.getName () + "' is not declared");
+        error ("The notation '" +
+               aEntity.getNotation () +
+               "' of the unparsed entity '" +
+               aEntity.getName () +
+               "' is not declared");
     for (final DtdElementDecl aElement : m_aDtd.getElements ().values ())
       if (aElement.getNotationAttribute () != null && aElement.getContentType () == EDtdContentType.EMPTY)
         error ("The NOTATION attribute '" +
@@ -466,6 +474,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
                aElement.getName () +
                "'");
   }
+
   /**
    * For a document without document type declaration: asks an {@link EntityResolver2} for an
    * external subset when the root element is found ({@link EntityResolver2#getExternalSubset}) and
@@ -497,7 +506,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     if (m_aDtdListener != null)
       m_aDtdListener.endDTD ();
   }
-
 
   /**
    * Scans an external ID (or a public ID only, for notations).
@@ -714,7 +722,9 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
             if (c == ')')
             {
               if (m_aFrame != aGroupFrame)
-                vc ("The group of element type '" + aName + "' is not properly nested in parameter entities (Proper Group/PE Nesting)");
+                vc ("The group of element type '" +
+                    aName +
+                    "' is not properly nested in parameter entities (Proper Group/PE Nesting)");
               aSB.append (')');
               if (peek () == '*')
               {
@@ -731,7 +741,11 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
             _skipDeclWS ();
             final XmlName aChild = requireName ("in the mixed content model");
             if (aNames.contains (aChild))
-              vc ("The element type '" + aChild + "' occurs more than once in the mixed content model of '" + aName + "'");
+              vc ("The element type '" +
+                  aChild +
+                  "' occurs more than once in the mixed content model of '" +
+                  aName +
+                  "'");
             aNames.add (aChild);
             aSB.append ('|').append (aChild.getQName ());
           }
@@ -786,9 +800,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       {
         if (lookingAt ("#PCDATA"))
           throw fatal ("'#PCDATA' must come first in a mixed content model");
-        aItem = new DtdContentParticle (DtdContentParticle.KIND_NAME, requireName ("in the content model of '" +
-                                                                                   aElement +
-                                                                                   "'"));
+        aItem = new DtdContentParticle (DtdContentParticle.KIND_NAME,
+                                        requireName ("in the content model of '" + aElement + "'"));
         aItem.setOccurrence (_scanOccurrence ());
       }
       aItems.add (aItem);
@@ -797,13 +810,20 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       if (c == ')')
       {
         if (m_aFrame != aGroupFrame)
-          vc ("The group in the content model of '" + aElement + "' is not properly nested in parameter entities (Proper Group/PE Nesting)");
+          vc ("The group in the content model of '" +
+              aElement +
+              "' is not properly nested in parameter entities (Proper Group/PE Nesting)");
         break;
       }
       if (c != ',' && c != '|')
-        throw fatal ("',', '|' or ')' expected in the content model of element type '" + aElement + "' but found " + charDesc (c));
+        throw fatal ("',', '|' or ')' expected in the content model of element type '" +
+                     aElement +
+                     "' but found " +
+                     charDesc (c));
       if (nSep != 0 && nSep != c)
-        throw fatal ("',' and '|' must not be mixed in one group of the content model of element type '" + aElement + "'");
+        throw fatal ("',' and '|' must not be mixed in one group of the content model of element type '" +
+                     aElement +
+                     "'");
       nSep = c;
     }
     final DtdContentParticle ret = new DtdContentParticle (nSep == '|' ? DtdContentParticle.KIND_CHOICE
@@ -923,13 +943,17 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
             else
               aElement.setIDAttribute (aDecl);
             if (eDefault != EDtdDefaultType.IMPLIED && eDefault != EDtdDefaultType.REQUIRED)
-              vc ("The ID attribute '" + aAttrName + "' must have a declared default of #IMPLIED or #REQUIRED (ID Attribute Default)");
+              vc ("The ID attribute '" +
+                  aAttrName +
+                  "' must have a declared default of #IMPLIED or #REQUIRED (ID Attribute Default)");
           }
           else
             if (eType == EDtdAttributeType.NOTATION)
             {
               if (aElement.getNotationAttribute () != null)
-                vc ("The element type '" + aElementName + "' has more than one NOTATION attribute (One Notation Per Element Type)");
+                vc ("The element type '" +
+                    aElementName +
+                    "' has more than one NOTATION attribute (One Notation Per Element Type)");
               else
                 aElement.setNotationAttribute (aDecl);
               for (final String sNotation : aEnum)
@@ -996,8 +1020,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     }
   }
 
-  private String @NonNull [] _scanEnumeration (final boolean bNotation, @NonNull final XmlName aAttrName) throws IOException,
-                                                                                                         SAXException
+  private String @NonNull [] _scanEnumeration (final boolean bNotation,
+                                               @NonNull final XmlName aAttrName) throws IOException, SAXException
   {
     // at '('
     final InputFrame aGroupFrame = m_aFrame;
@@ -1010,7 +1034,11 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       if (aValue == null)
         throw fatal ("A name token is expected in the enumeration of attribute '" + aAttrName + "'");
       if (aValues.contains (aValue.getQName ()))
-        vc ("The value '" + aValue + "' occurs more than once in the enumeration of attribute '" + aAttrName + "' (No Duplicate Tokens)");
+        vc ("The value '" +
+            aValue +
+            "' occurs more than once in the enumeration of attribute '" +
+            aAttrName +
+            "' (No Duplicate Tokens)");
       aValues.add (aValue.getQName ());
       _skipDeclWS ();
       final int c = read ();
@@ -1063,8 +1091,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
    *        The name (not a predefined one)
    * @return The entity or <code>null</code> if it is undeclared and that is only a validity error
    * @throws SAXException
-   *         if the entity is undeclared (and that is a well-formedness error) or external, or if the
-   *         error handler throws
+   *         if the entity is undeclared (and that is a well-formedness error) or external, or if
+   *         the error handler throws
    */
   @Nullable
   protected final DtdEntityDecl resolveEntityInAttrValue (@NonNull final XmlName aName) throws SAXException
@@ -1127,7 +1155,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
           }
           final int nSemi = _indexOf (aValue, ';', i + 1);
           // A '&' in the replacement text came from an escaped "&#38;" in the entity value and must
-          // start a well-formed reference (section 4.3.2); checked before the lookup, as an undeclared
+          // start a well-formed reference (section 4.3.2); checked before the lookup, as an
+          // undeclared
           // name may only be a validity error
           if (nSemi < 0 || !XmlChars.isName (new String (aValue, i + 1, nSemi - i - 1), m_eNameRules))
             throw fatal ("Invalid entity reference in the replacement text of entity '" + aEntity.getName () + "'");
@@ -1147,7 +1176,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
           i = nSemi + 1;
           continue;
         }
-        // Section 3.3.3: white space in replacement text becomes a space, even a #xD or #xA that came
+        // Section 3.3.3: white space in replacement text becomes a space, even a #xD or #xA that
+        // came
         // from a character reference in the entity value
         if (c == '\t' || c == '\n' || c == '\r')
           aTarget.append (' ');
@@ -1266,8 +1296,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   }
 
   /**
-   * Scans an entity value literal: parameter entity references are included (external subset
-   * only), character references expanded, general entity references kept.
+   * Scans an entity value literal: parameter entity references are included (external subset only),
+   * character references expanded, general entity references kept.
    */
   private char @NonNull [] _scanEntityValue () throws IOException, SAXException
   {
@@ -1453,8 +1483,6 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       vc ("The notation '" + aName + "' is declared more than once (Unique Notation Name)");
     else
       if (m_aDtdListener != null)
-        m_aDtdListener.notationDecl (aName.getQName (),
-                                     aIDs[0],
-                                     _getReportedSystemID (aIDs[1], sBaseURI));
+        m_aDtdListener.notationDecl (aName.getQName (), aIDs[0], _getReportedSystemID (aIDs[1], sBaseURI));
   }
 }
