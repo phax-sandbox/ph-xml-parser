@@ -35,7 +35,7 @@ only), ph-commons is used in tests only.
   the filtered `ph-xml-parser-version.properties` with plain JDK means (the core has no runtime dependencies).
 - Names: project `ph-xml-parser` (formerly "phexp"), groupId and base package `com.helger.xmlparser`, modules
   `ph-xml-parser-*` (directory = artifactId), public classes prefixed `PhXml`. Upstream:
-  https://github.com/phax-sandbox/ph-xml-parser
+  https://github.com/phax/ph-xml-parser
 
 ## Modules and packages
 

@@ -31,7 +31,7 @@
   <packaging>pom</packaging>
   <name>ph-xml-parser-bom</name>
   <description>Bill of Materials for all ph-xml-parser artifacts</description>
-  <url>https://github.com/phax-sandbox/ph-xml-parser</url>
+  <url>https://github.com/phax/ph-xml-parser</url>
   <inceptionYear>2026</inceptionYear>
   <licenses>
     <license>
