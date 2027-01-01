@@ -20,6 +20,7 @@ import static com.helger.xmlparser.stax.StaxTestHelper.factories;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -30,8 +31,8 @@ import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.events.XMLEvent;
+import javax.xml.stream.util.EventReaderDelegate;
 
-import org.junit.Ignore;
 import org.junit.Test;
 
 import com.helger.base.io.nonblocking.NonBlockingStringReader;
@@ -102,8 +103,6 @@ public final class StaxFilteredEventReaderTest
   }
 
   @Test
-  @Ignore ("StaxFilteredEventReader.hasNext swallows the parse error and answers true, as the comment says 'the error is thrown by the following nextEvent'; " +
-           "but the underlying reader is already released, so the following nextEvent throws NoSuchElementException and the error is lost")
   public void testHasNextKeepsTheError () throws Exception
   {
     for (final XMLInputFactory aFactory : factories ())
@@ -113,6 +112,19 @@ public final class StaxFilteredEventReaderTest
       for (int i = 0; i < 3; i++)
         aReader.nextEvent ();
       assertTrue (aReader.hasNext ());
+      assertTrue (aReader.hasNext ());
+      XMLStreamException aFailure = null;
+      try
+      {
+        aReader.peek ();
+        fail ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        aFailure = ex;
+        assertEquals (1, ex.getLocation ().getLineNumber ());
+      }
+      assertTrue (aReader.hasNext ());
       try
       {
         aReader.nextEvent ();
@@ -120,8 +132,54 @@ public final class StaxFilteredEventReaderTest
       }
       catch (final XMLStreamException ex)
       {
-        // expected: the well-formedness error
+        assertSame (aFailure, ex);
       }
+      assertFalse (aReader.hasNext ());
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testHasNextKeepsTheErrorForIterator () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      // Even if no event is accepted, the parse error must not be lost.
+      final XMLEventReader aReader = aFactory.createFilteredReader (aFactory.createXMLEventReader (new NonBlockingStringReader (MALFORMED)),
+                                                                    e -> false);
+      assertTrue (aReader.hasNext ());
+      try
+      {
+        aReader.next ();
+        fail ();
+      }
+      catch (final NoSuchElementException ex)
+      {
+        assertTrue (ex.getCause () instanceof XMLStreamException);
+      }
+      assertFalse (aReader.hasNext ());
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testPendingErrorIsClearedOnCloseAndParentChange () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLEventReader aParent = aFactory.createXMLEventReader (new NonBlockingStringReader (MALFORMED));
+      final EventReaderDelegate aReader = (EventReaderDelegate) aFactory.createFilteredReader (aParent, e -> false);
+      assertTrue (aReader.hasNext ());
+      aReader.close ();
+      assertFalse (aReader.hasNext ());
+
+      final XMLEventReader aSecondParent = aFactory.createXMLEventReader (new NonBlockingStringReader (MALFORMED));
+      aReader.setParent (aSecondParent);
+      assertTrue (aReader.hasNext ());
+      aSecondParent.close ();
+      aReader.setParent (aFactory.createXMLEventReader (new NonBlockingStringReader ("<a/>")));
+      assertFalse (aReader.hasNext ());
+      aReader.close ();
     }
   }
 
