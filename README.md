@@ -3,9 +3,9 @@
 A JAXP compliant XML 1.0 and 1.1 parser in pure Java 21 - SAX, DOM and StAX, in a **fast** and a **compact** (memory saving)
 flavour, with no runtime dependencies.
 
-> **Experimental.**
-> This project is at an early stage.
-> APIs and module layout may change without notice.
+> **Feature complete, not yet 1.0.**
+> The JAXP, SAX, DOM and StAX APIs are those of the standards.
+> The project's own API (settings, property and feature names, `PhXml*` classes) and the module layout may still change before 1.0.
 
 Status:
 * Passes **all 2,272 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923), XML 1.1 and
@@ -73,7 +73,7 @@ As JAXP default: add `ph-xml-parser-jaxp-services`.
 <dependency>
   <groupId>com.helger.xmlparser</groupId>
   <artifactId>ph-xml-parser-dom</artifactId>  <!-- or ph-xml-parser-core for SAX only -->
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.9.0-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -183,7 +183,7 @@ the tool with the given file.
 
 # News and noteworthy
 
-v0.1.0 - work in progress
+v0.9.0 - work in progress
 * Initial version: pull scanner, SAX and DOM in a fast and a compact flavour, DTD validation, JAXP factories, W3C XML
   test suite at 100 % of the applicable tests
 * Benchmarks with a 50 MB nested document and a 20 MB UBL invoice; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
