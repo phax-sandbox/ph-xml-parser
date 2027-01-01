@@ -41,6 +41,7 @@ import org.xml.sax.helpers.DefaultHandler;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.parser.EParserFlavour;
+import com.helger.xmlparser.parser.EXmlNameRules;
 import com.helger.xmlparser.parser.IDtdListener;
 import com.helger.xmlparser.parser.SymbolTable;
 import com.helger.xmlparser.parser.XmlName;
@@ -58,7 +59,7 @@ import com.helger.xmlparser.xinclude.XIncludeScanner;
  * resolve-dtd-uris, is-standalone, xml-1.1, unicode-normalization-checking), secure processing,
  * and the Apache features disallow-doctype-decl and nonvalidating/load-external-dtd. Supported
  * properties: lexical-handler, declaration-handler, document-xml-version, the JAXP access
- * properties and the JDK entity limits.
+ * properties, the JDK entity limits, {@value #PROPERTY_FLAVOUR} and {@value #PROPERTY_NAME_RULES}.
  *
  * @author Philip Helger
  */
@@ -79,6 +80,12 @@ public class PhXmlXMLReader implements XMLReader
   public static final String FEATURE_XINCLUDE_FIXUP_LANGUAGE = "http://apache.org/xml/features/xinclude/fixup-language";
   /** Property for the parser flavour (value: {@link EParserFlavour} or its name) */
   public static final String PROPERTY_FLAVOUR = "http://helger.com/ph-xml-parser/properties/flavour";
+  /**
+   * Property for the rules for the characters of names (value: {@link EXmlNameRules} or its name).
+   * Default is {@link EXmlNameRules#FIFTH_EDITION}; {@link EXmlNameRules#FOURTH_EDITION} accepts
+   * exactly the names the JDK parser accepts.
+   */
+  public static final String PROPERTY_NAME_RULES = "http://helger.com/ph-xml-parser/properties/name-rules";
 
   private static final String JDK_PROPERTY_PREFIX = "jdk.xml.";
   private static final String ORACLE_PROPERTY_PREFIX = "http://www.oracle.com/xml/jaxp/properties/";
@@ -327,6 +334,8 @@ public class PhXmlXMLReader implements XMLReader
         return m_sAccessExternalSchema;
       case PROPERTY_FLAVOUR:
         return m_aSettings.getFlavour ();
+      case PROPERTY_NAME_RULES:
+        return m_aSettings.getNameRules ();
       default:
         final String sLimit = _getLimitName (sName);
         if (sLimit != null)
@@ -400,6 +409,20 @@ public class PhXmlXMLReader implements XMLReader
           }
         // the symbol table capacity and retained size depend on the flavour
         m_aSymbols = null;
+        break;
+      case PROPERTY_NAME_RULES:
+        _changed ();
+        if (aValue instanceof final EXmlNameRules eRules)
+          m_aSettings.setNameRules (eRules);
+        else
+          try
+          {
+            m_aSettings.setNameRules (EXmlNameRules.valueOf (String.valueOf (aValue).toUpperCase (Locale.ROOT)));
+          }
+          catch (final IllegalArgumentException ex)
+          {
+            throw new SAXNotSupportedException ("Unknown name rules '" + aValue + "'");
+          }
         break;
       default:
         final String sLimit = _getLimitName (sName);

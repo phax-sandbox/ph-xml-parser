@@ -30,6 +30,7 @@ import java.io.File;
 import java.io.FilterInputStream;
 import java.io.FilterReader;
 import java.io.InputStream;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -38,11 +39,15 @@ import java.util.function.Function;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLReporter;
 import javax.xml.stream.XMLResolver;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
+import javax.xml.stream.util.XMLEventAllocator;
+import javax.xml.transform.Source;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamSource;
 
@@ -601,6 +606,139 @@ public final class PhXmlXMLInputFactoryTest
       aFactory.setProperty (XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
       assertEquals (5,
                     events (aFactory, "<!DOCTYPE a SYSTEM 'file:/nonexistent-ph-xml-parser-test/a.dtd'><a/>").size ());
+    }
+  }
+
+  @Test
+  public void testPropertyEdgeCases ()
+  {
+    final XMLInputFactory aFactory = new PhXmlXMLInputFactory ();
+    // boolean strings are case insensitive
+    aFactory.setProperty (XMLInputFactory.IS_COALESCING, "TRUE");
+    aFactory.setProperty (XMLInputFactory.IS_COALESCING, "False");
+    assertEquals (Boolean.FALSE, aFactory.getProperty (XMLInputFactory.IS_COALESCING));
+    try
+    {
+      aFactory.getProperty (null);
+      fail ();
+    }
+    catch (final IllegalArgumentException ex)
+    {
+      // expected
+    }
+    try
+    {
+      aFactory.setProperty (null, Boolean.TRUE);
+      fail ();
+    }
+    catch (final IllegalArgumentException ex)
+    {
+      // expected
+    }
+
+    final XMLReporter aReporter = (sMsg, sType, aInfo, aLoc) -> {};
+    aFactory.setProperty (XMLInputFactory.REPORTER, aReporter);
+    assertSame (aReporter, aFactory.getXMLReporter ());
+    assertSame (aReporter, aFactory.getProperty (XMLInputFactory.REPORTER));
+    aFactory.setXMLReporter (null);
+    assertNull (aFactory.getProperty (XMLInputFactory.REPORTER));
+
+    for (final String sName : new String [] { XMLInputFactory.RESOLVER, XMLInputFactory.ALLOCATOR })
+      try
+      {
+        aFactory.setProperty (sName, "wrong type");
+        fail (sName);
+      }
+      catch (final IllegalArgumentException ex)
+      {
+        // expected
+      }
+    final XMLEventAllocator aAllocator = new PhXmlXMLEventAllocator ();
+    aFactory.setProperty (XMLInputFactory.ALLOCATOR, aAllocator);
+    assertSame (aAllocator, aFactory.getEventAllocator ());
+    aFactory.setProperty (XMLInputFactory.ALLOCATOR, null);
+    assertNull (aFactory.getEventAllocator ());
+
+    // a jdk.xml name with a valid value that is no known limit
+    try
+    {
+      aFactory.setProperty ("jdk.xml.unknownLimit", Integer.valueOf (1));
+      fail ();
+    }
+    catch (final IllegalArgumentException ex)
+    {
+      assertTrue (ex.getMessage (), ex.getMessage ().contains ("not supported"));
+    }
+  }
+
+  @Test
+  public void testAllCreateMethods () throws Exception
+  {
+    final File aFile = m_aTempFolder.newFile ("doc2.xml");
+    Files.writeString (aFile.toPath (), "<a>\u00e4</a>");
+    final String sURI = aFile.toURI ().toString ();
+    final byte [] aUTF8 = "<a>\u00e4</a>".getBytes (StandardCharsets.UTF_8);
+    final byte [] aLatin1 = "<a>\u00e4</a>".getBytes (StandardCharsets.ISO_8859_1);
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final List <XMLEventReader> aReaders = new ArrayList <> ();
+      aReaders.add (aFactory.createXMLEventReader (new StreamSource (sURI)));
+      aReaders.add (aFactory.createXMLEventReader (new NonBlockingByteArrayInputStream (aUTF8)));
+      aReaders.add (aFactory.createXMLEventReader (new NonBlockingByteArrayInputStream (aLatin1), "ISO-8859-1"));
+      aReaders.add (aFactory.createXMLEventReader (sURI, new NonBlockingByteArrayInputStream (aUTF8)));
+      aReaders.add (aFactory.createXMLEventReader (sURI, new NonBlockingStringReader ("<a>\u00e4</a>")));
+      for (final XMLEventReader aReader : aReaders)
+      {
+        aReader.nextTag ();
+        assertEquals ("\u00e4", aReader.getElementText ());
+        aReader.close ();
+      }
+
+      // the system ID of the stream is the one of the locations
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (sURI, new NonBlockingByteArrayInputStream (aUTF8));
+      aReader.nextTag ();
+      assertEquals (sURI, aReader.getLocation ().getSystemId ());
+      assertEquals ("\u00e4", aReader.getElementText ());
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testNullInputs ()
+  {
+    final XMLInputFactory aFactory = new PhXmlXMLInputFactory ();
+    final List <IStaxCreator> aCreators = new ArrayList <> ();
+    aCreators.add ( () -> aFactory.createXMLStreamReader ((Reader) null));
+    aCreators.add ( () -> aFactory.createXMLStreamReader ("urn:x", (Reader) null));
+    aCreators.add ( () -> aFactory.createXMLStreamReader ((Source) null));
+    aCreators.add ( () -> aFactory.createXMLStreamReader ("urn:x", (InputStream) null));
+    for (final IStaxCreator aCreator : aCreators)
+      try
+      {
+        aCreator.create ();
+        fail ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        // expected
+      }
+    try
+    {
+      aFactory.createXMLEventReader ((XMLStreamReader) null);
+      fail ();
+    }
+    catch (final XMLStreamException ex)
+    {
+      // expected
+    }
+    try
+    {
+      aFactory.createFilteredReader ((XMLEventReader) null, e -> true);
+      fail ();
+    }
+    catch (final XMLStreamException ex)
+    {
+      // expected
     }
   }
 }

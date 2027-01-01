@@ -265,7 +265,9 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
         final char c2 = m_aBuf[m_nPos + 1];
         // Only '%' followed by a name is a reference; '%' and white space starts a parameter entity
         // declaration
-        if (!(c2 < 0x80 ? NAME_START_ASCII[c2] : XmlChars.isNCNameStartChar (c2) || Character.isHighSurrogate (c2)))
+        if (!(c2 < 0x80 ? NAME_START_ASCII[c2]
+                        : XmlChars.isNCNameStartChar (c2, m_eNameRules) ||
+                          (Character.isHighSurrogate (c2) && m_eNameRules.isSupplementaryNameCharAllowed ())))
           return bSkipped;
         if (!_isInExternalSubset ())
           throw fatal ("Parameter entity references are not allowed within markup declarations in the internal subset");
@@ -959,23 +961,23 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
       case ID:
       case IDREF:
       case ENTITY:
-        if (!XmlChars.isName (sValue))
+        if (!XmlChars.isName (sValue, m_eNameRules))
           error (sWhat + " is not a valid name (Attribute Default Value Syntactically Correct)");
         break;
       case IDREFS:
       case ENTITIES:
         // The value of a tokenized type is already normalised to single spaces
         for (final String s : StringSplitHelper.getExploded (' ', sValue))
-          if (!XmlChars.isName (s))
+          if (!XmlChars.isName (s, m_eNameRules))
             error (sWhat + " is not a list of names (Attribute Default Value Syntactically Correct)");
         break;
       case NMTOKEN:
-        if (!XmlChars.isNmtoken (sValue))
+        if (!XmlChars.isNmtoken (sValue, m_eNameRules))
           error (sWhat + " is not a valid name token (Attribute Default Value Syntactically Correct)");
         break;
       case NMTOKENS:
         for (final String s : StringSplitHelper.getExploded (' ', sValue))
-          if (!XmlChars.isNmtoken (s))
+          if (!XmlChars.isNmtoken (s, m_eNameRules))
             error (sWhat + " is not a list of name tokens (Attribute Default Value Syntactically Correct)");
         break;
       case NOTATION:
@@ -1127,7 +1129,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
           // A '&' in the replacement text came from an escaped "&#38;" in the entity value and must
           // start a well-formed reference (section 4.3.2); checked before the lookup, as an undeclared
           // name may only be a validity error
-          if (nSemi < 0 || !XmlChars.isName (new String (aValue, i + 1, nSemi - i - 1)))
+          if (nSemi < 0 || !XmlChars.isName (new String (aValue, i + 1, nSemi - i - 1), m_eNameRules))
             throw fatal ("Invalid entity reference in the replacement text of entity '" + aEntity.getName () + "'");
           final XmlName aRefName = m_aSymbols.lookup (aValue,
                                                       i + 1,

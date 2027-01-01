@@ -50,6 +50,7 @@ import javax.xml.stream.events.ProcessingInstruction;
 import javax.xml.stream.events.StartDocument;
 import javax.xml.stream.events.StartElement;
 import javax.xml.stream.events.XMLEvent;
+import javax.xml.stream.util.StreamReaderDelegate;
 import javax.xml.stream.util.XMLEventAllocator;
 import javax.xml.stream.util.XMLEventConsumer;
 
@@ -455,6 +456,114 @@ public final class PhXmlXMLEventReaderTest
       assertEquals ("b", aReader2.nextTag ().asStartElement ().getName ().getLocalPart ());
       assertTrue (aReader2.peek ().isEndElement ());
       aReader2.close ();
+    }
+  }
+
+  @NonNull
+  private static String _getElementTextOfA (@NonNull final XMLInputFactory aFactory, @NonNull final String sXml) throws XMLStreamException
+  {
+    aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.FALSE);
+    aFactory.setProperty (XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
+    final XMLEventReader aReader = aFactory.createXMLEventReader ("file:/dir/doc.xml", new NonBlockingStringReader (sXml));
+    assertTrue (aReader.nextEvent ().isStartDocument ());
+    // DTD is no tag
+    assertEquals (XMLStreamConstants.DTD, aReader.nextEvent ().getEventType ());
+    aReader.nextTag ();
+    final String ret = aReader.getElementText ();
+    aReader.close ();
+    return ret;
+  }
+
+  @Test
+  public void testGetElementTextWithEntityReferences () throws Exception
+  {
+    // not replacing: the replacement text of an internal entity is part of the element text, as
+    // with the JDK
+    final String sXml = "<!DOCTYPE a [<!ENTITY e 'ev'>]><a>x&e;y</a>";
+    final String sJdk = _getElementTextOfA (XMLInputFactory.newDefaultFactory (), sXml);
+    assertEquals ("xevy", sJdk);
+    for (final XMLInputFactory aFactory : factories ())
+      assertEquals (sJdk, _getElementTextOfA (aFactory, sXml));
+  }
+
+  @Test
+  public void testGetElementTextWithSkippedExternalEntity () throws Exception
+  {
+    // A deviation listed in docs/jdk-differences.md: a skipped external entity has no replacement
+    // text, the JDK takes its absolute system ID instead
+    final String sXml = "<!DOCTYPE a [<!ENTITY e 'ev'><!ENTITY ext SYSTEM 'ext.xml'>]><a>x&e;y&ext;z</a>";
+    assertEquals ("xevyfile:/dir/ext.xmlz", _getElementTextOfA (XMLInputFactory.newDefaultFactory (), sXml));
+    for (final XMLInputFactory aFactory : factories ())
+      assertEquals ("xevyz", _getElementTextOfA (aFactory, sXml));
+  }
+
+  @Test
+  public void testGetElementTextAfterEndElement () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<a><b/></a>"));
+      aReader.nextTag ();
+      aReader.nextTag ();
+      assertTrue (aReader.nextTag ().isEndElement ());
+      try
+      {
+        // the precondition of getElementText is START_ELEMENT
+        aReader.getElementText ();
+        fail ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        assertNotNull (ex.getLocation ());
+      }
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testNextTagRefusesOtherEvents () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader ("<!DOCTYPE a><a/>"));
+      try
+      {
+        // START_DOCUMENT is skipped, the DTD is neither white space, a comment nor a PI
+        aReader.nextTag ();
+        fail ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        assertTrue (ex.getMessage (), ex.getMessage ().contains ("DTD"));
+      }
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testHasNextWithFailingStreamReader () throws Exception
+  {
+    final XMLStreamException aError = new XMLStreamException ("broken");
+    final XMLStreamReader aSR = new StreamReaderDelegate (new PhXmlXMLInputFactory ().createXMLStreamReader (new NonBlockingStringReader ("<a/>")))
+    {
+      @Override
+      public boolean hasNext () throws XMLStreamException
+      {
+        throw aError;
+      }
+    };
+    final XMLEventReader aReader = new PhXmlXMLEventReader (aSR, new PhXmlXMLEventAllocator ());
+    assertTrue (aReader.nextEvent ().isStartDocument ());
+    // hasNext cannot throw: it answers true and the following nextEvent throws the error
+    assertTrue (aReader.hasNext ());
+    try
+    {
+      aReader.nextEvent ();
+      fail ();
+    }
+    catch (final XMLStreamException ex)
+    {
+      assertSame (aError, ex);
     }
   }
 }

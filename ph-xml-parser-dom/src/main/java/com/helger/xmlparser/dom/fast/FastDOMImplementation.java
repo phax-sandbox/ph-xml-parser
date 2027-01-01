@@ -23,6 +23,7 @@ import org.w3c.dom.DocumentType;
 import org.w3c.dom.Element;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.xmlparser.parser.EXmlNameRules;
 import com.helger.xmlparser.parser.XmlChars;
 
 /**
@@ -63,9 +64,9 @@ public final class FastDOMImplementation implements DOMImplementation
 
   public DocumentType createDocumentType (final String sQualifiedName, final String sPublicId, final String sSystemId)
   {
-    if (!XmlChars.isName (sQualifiedName))
+    if (!XmlChars.isName (sQualifiedName, EXmlNameRules.FIFTH_EDITION))
       throw FastDomHelper.invalidCharacter (sQualifiedName);
-    if (!XmlChars.isQName (sQualifiedName))
+    if (!XmlChars.isQName (sQualifiedName, EXmlNameRules.FIFTH_EDITION))
       throw FastDomHelper.namespace ("The qualified name '" + sQualifiedName + "' is malformed");
     return new FastDocumentType (null, sQualifiedName, sPublicId, sSystemId, null);
   }

@@ -1095,4 +1095,200 @@ public final class PhXmlXMLStreamReaderTest
     assertEquals ("99", PhXmlXMLStreamReader.getEventTypeName (99));
     aReader.close ();
   }
+
+  @Test
+  public void testWarningsGoToReporter () throws Exception
+  {
+    // a second declaration of an entity is no error; the first one is binding (XML 1.0 section 4.2)
+    final String sXml = "<!DOCTYPE a [<!ENTITY e 'x'><!ENTITY e 'y'>]><a>&e;</a>";
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      // without reporter the warning is dropped
+      assertEquals (list ("SD", "DTD:<!DOCTYPE a [<!ENTITY e 'x'><!ENTITY e 'y'>]>", "SE:a", "C:x", "EE:a", "ED"),
+                    events (aFactory, sXml));
+
+      final List <String> aReports = new ArrayList <> ();
+      aFactory.setXMLReporter ((sMsg, sType, aInfo, aLoc) -> aReports.add (sType));
+      assertEquals (6, events (aFactory, sXml).size ());
+      assertEquals (list ("WARNING"), aReports);
+    }
+  }
+
+  @Test
+  public void testSkippedExternalEntity () throws Exception
+  {
+    // not replacing and no external entities: the text of the reference is the absolute system ID,
+    // as with the JDK
+    final String sXml = "<!DOCTYPE a [<!ENTITY ext SYSTEM 'ext.xml'>]><a>&ext;</a>";
+    final List <XMLInputFactory> aFactories = new ArrayList <> (factories ());
+    aFactories.add (XMLInputFactory.newDefaultFactory ());
+    for (final XMLInputFactory aFactory : aFactories)
+    {
+      aFactory.setProperty (XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, Boolean.FALSE);
+      aFactory.setProperty (XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader ("file:/dir/doc.xml", new NonBlockingStringReader (sXml));
+      assertEquals (XMLStreamConstants.DTD, aReader.next ());
+      aReader.nextTag ();
+      assertEquals (XMLStreamConstants.ENTITY_REFERENCE, aReader.next ());
+      assertEquals ("ext", aReader.getLocalName ());
+      assertEquals ("file:/dir/ext.xml", aReader.getText ());
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testRequireNamespaceMismatch () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<p:a xmlns:p='urn:1'><b/></p:a>"));
+      aReader.nextTag ();
+      aReader.require (XMLStreamConstants.START_ELEMENT, "urn:1", "a");
+      try
+      {
+        aReader.require (XMLStreamConstants.START_ELEMENT, "urn:2", null);
+        fail ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        assertTrue (ex.getMessage (), ex.getMessage ().contains ("urn:2"));
+      }
+      aReader.nextTag ();
+      // no namespace is the empty string
+      aReader.require (XMLStreamConstants.START_ELEMENT, "", "b");
+      try
+      {
+        aReader.require (XMLStreamConstants.START_ELEMENT, "urn:1", "b");
+        fail ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        // expected
+      }
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testNextTagSkipsWhiteSpaceEvents () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      aFactory.setProperty (PhXmlXMLInputFactory.PROPERTY_REPORT_CDATA_EVENT, Boolean.TRUE);
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a><![CDATA[ \n]]><b/></a>"));
+      aReader.nextTag ();
+      // a CDATA section of only white space is white space as well
+      assertEquals (XMLStreamConstants.START_ELEMENT, aReader.nextTag ());
+      assertEquals ("b", aReader.getLocalName ());
+      aReader.close ();
+
+      final XMLStreamReader aReader2 = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_SPACE));
+      assertEquals (XMLStreamConstants.DTD, aReader2.next ());
+      aReader2.nextTag ();
+      // the ignorable white space (SPACE) before b is skipped
+      assertEquals (XMLStreamConstants.START_ELEMENT, aReader2.nextTag ());
+      assertEquals ("b", aReader2.getLocalName ());
+      aReader2.close ();
+    }
+  }
+
+  @Test
+  public void testEventTypeTests () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (DOC_SPACE));
+      // DTD
+      aReader.next ();
+      assertFalse (aReader.isWhiteSpace ());
+      aReader.next ();
+      assertTrue (aReader.isStartElement ());
+      assertFalse (aReader.isCharacters ());
+      assertFalse (aReader.isWhiteSpace ());
+      assertEquals (XMLStreamConstants.SPACE, aReader.next ());
+      // SPACE is white space, but no CHARACTERS event
+      assertTrue (aReader.isWhiteSpace ());
+      assertFalse (aReader.isCharacters ());
+      aReader.close ();
+
+      final XMLStreamReader aReader2 = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a> x</a>"));
+      aReader2.nextTag ();
+      assertEquals (XMLStreamConstants.CHARACTERS, aReader2.next ());
+      assertTrue (aReader2.isCharacters ());
+      assertFalse (aReader2.isWhiteSpace ());
+      aReader2.close ();
+    }
+  }
+
+  @Test
+  public void testNamespaceURIByPrefix () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a xmlns:p='urn:1'/>"));
+      aReader.nextTag ();
+      assertEquals ("urn:1", aReader.getNamespaceURI ("p"));
+      assertEquals (XMLConstants.XML_NS_URI, aReader.getNamespaceURI (XMLConstants.XML_NS_PREFIX));
+      assertEquals (XMLConstants.XMLNS_ATTRIBUTE_NS_URI, aReader.getNamespaceURI (XMLConstants.XMLNS_ATTRIBUTE));
+      try
+      {
+        aReader.getNamespaceURI ((String) null);
+        fail ();
+      }
+      catch (final IllegalArgumentException ex)
+      {
+        // expected
+      }
+      while (aReader.hasNext ())
+        aReader.next ();
+      // at the end, as with the JDK: no bindings but xml and xmlns
+      assertNull (aReader.getNamespaceURI ("p"));
+      assertEquals (XMLConstants.XML_NS_URI, aReader.getNamespaceURI (XMLConstants.XML_NS_PREFIX));
+      aReader.close ();
+    }
+  }
+
+  @Test
+  public void testIndexesOutOfRange () throws Exception
+  {
+    // as with the JDK: null for an index that does not exist
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader ("<a x='1' xmlns:p='urn:1'><?pi d?>text</a>"));
+      aReader.nextTag ();
+      for (final int nIndex : new int [] { -1, 5 })
+      {
+        assertNull (aReader.getAttributeNamespace (nIndex));
+        assertNull (aReader.getAttributeLocalName (nIndex));
+        assertNull (aReader.getAttributePrefix (nIndex));
+        assertNull (aReader.getAttributeType (nIndex));
+        assertNull (aReader.getNamespaceURI (nIndex));
+      }
+      assertEquals ("CDATA", aReader.getAttributeType (0));
+      assertEquals ("urn:1", aReader.getNamespaceURI (0));
+      try
+      {
+        aReader.getPIData ();
+        fail ();
+      }
+      catch (final IllegalStateException ex)
+      {
+        // expected
+      }
+      assertEquals (XMLStreamConstants.PROCESSING_INSTRUCTION, aReader.next ());
+      assertEquals ("d", aReader.getPIData ());
+      assertEquals (XMLStreamConstants.CHARACTERS, aReader.next ());
+      try
+      {
+        // the source start is behind the text
+        aReader.getTextCharacters (50, new char [10], 0, 2);
+        fail ();
+      }
+      catch (final IndexOutOfBoundsException ex)
+      {
+        // expected
+      }
+      aReader.close ();
+    }
+  }
 }

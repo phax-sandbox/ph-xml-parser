@@ -26,6 +26,7 @@ import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.annotation.style.ReturnsImmutableObject;
 import com.helger.xmlparser.parser.StringSplitHelper;
+import com.helger.xmlparser.parser.EXmlNameRules;
 import com.helger.xmlparser.parser.XmlChars;
 
 /**
@@ -126,7 +127,7 @@ final class XPointer
   {
     final int nSlash = sData.indexOf ('/');
     final String sID = nSlash < 0 ? sData : sData.substring (0, nSlash);
-    if (!sID.isEmpty () && !XmlChars.isNCName (sID))
+    if (!sID.isEmpty () && !XmlChars.isNCName (sID, EXmlNameRules.FIFTH_EDITION))
       return null;
     if (nSlash < 0)
       return sID.isEmpty () ? null : new Part (sID, new int [0]);
@@ -162,7 +163,7 @@ final class XPointer
   {
     final List <Part> aParts = new ArrayList <> ();
     final List <String> aUnsupported = new ArrayList <> ();
-    if (XmlChars.isNCName (sPointer))
+    if (XmlChars.isNCName (sPointer, EXmlNameRules.FIFTH_EDITION))
     {
       // shorthand pointer: the element with this ID
       aParts.add (new Part (sPointer, new int [0]));
@@ -177,7 +178,7 @@ final class XPointer
       if (nOpen < 0)
         return null;
       final String sScheme = sPointer.substring (i, nOpen);
-      if (!XmlChars.isQName (sScheme))
+      if (!XmlChars.isQName (sScheme, EXmlNameRules.FIFTH_EDITION))
         return null;
       // SchemeData: balanced parentheses, with ^ escaping ( ) and ^
       final StringBuilder aData = new StringBuilder ();

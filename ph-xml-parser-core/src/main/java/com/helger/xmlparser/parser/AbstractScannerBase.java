@@ -78,6 +78,8 @@ public abstract class AbstractScannerBase implements Locator2
   protected final XmlParserSettings m_aSettings;
   /** The symbol table that interns all names */
   protected final SymbolTable m_aSymbols;
+  /** The name rules of the settings (fixed for the life of the scanner, as are the settings) */
+  protected final EXmlNameRules m_eNameRules;
   /** The receiver of warnings, errors and fatal errors, may be <code>null</code> */
   protected ErrorHandler m_aErrorHandler;
 
@@ -145,6 +147,7 @@ public abstract class AbstractScannerBase implements Locator2
   protected AbstractScannerBase (@NonNull final XmlParserSettings aSettings, @NonNull final SymbolTable aSymbols)
   {
     m_aSettings = aSettings;
+    m_eNameRules = aSettings.getNameRules ();
     m_aSymbols = aSymbols;
   }
 
@@ -698,15 +701,16 @@ public abstract class AbstractScannerBase implements Locator2
                            charDesc (c2) +
                            ")");
             final int nCP = Character.toCodePoint (c, c2);
-            // NameStartChar and NameChar end at #xEFFFF (productions [4] and [4a])
-            if (nCP > 0xEFFFF)
+            // NameStartChar and NameChar end at #xEFFFF (productions [4] and [4a]); the fourth
+            // edition has no supplementary name characters at all
+            if (!XmlChars.isNameCodePoint (nCP, m_eNameRules))
               break;
             h = SymbolTable.hashStep (SymbolTable.hashStep (h, c), c2);
             m_nPos += 2;
           }
           else
           {
-            if (bFirst && !bNmtoken ? !XmlChars.isNCNameStartChar (c) : !XmlChars.isNCNameChar (c))
+            if (bFirst && !bNmtoken ? !XmlChars.isNCNameStartChar (c, m_eNameRules) : !XmlChars.isNCNameChar (c, m_eNameRules))
               break;
             h = SymbolTable.hashStep (h, c);
             m_nPos++;

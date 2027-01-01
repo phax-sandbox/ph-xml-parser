@@ -54,7 +54,8 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * Supported properties: all standard ones ({@link #IS_VALIDATING} is DTD validation, with validity
  * errors going to the {@link XMLReporter}), the JDK property {@value #PROPERTY_REPORT_CDATA_EVENT},
  * {@link XMLConstants#ACCESS_EXTERNAL_DTD}, the JDK limit properties (<code>jdk.xml.*</code> and
- * their Oracle names, as for the SAX reader) and {@value PhXmlXMLReader#PROPERTY_FLAVOUR}. Boolean
+ * their Oracle names, as for the SAX reader), {@value PhXmlXMLReader#PROPERTY_FLAVOUR} and
+ * {@value PhXmlXMLReader#PROPERTY_NAME_RULES}. Boolean
  * properties also accept the strings "true" and "false".
  * <p>
  * Each reader gets a copy of the configuration when it is created. Streams and readers given by the
@@ -170,12 +171,13 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   /**
    * @param sName
    *        A property name. May not be <code>null</code>.
-   * @return <code>true</code> if the property is one of those the SAX reader maps (flavour,
-   *         external DTD access, JDK limits)
+   * @return <code>true</code> if the property is one of those the SAX reader maps (flavour, name
+   *         rules, external DTD access, JDK limits)
    */
   private static boolean _isSinkProperty (@NonNull final String sName)
   {
     return sName.equals (PhXmlXMLReader.PROPERTY_FLAVOUR) ||
+           sName.equals (PhXmlXMLReader.PROPERTY_NAME_RULES) ||
            sName.equals (XMLConstants.ACCESS_EXTERNAL_DTD) ||
            sName.startsWith (JDK_PROPERTY_PREFIX) ||
            sName.startsWith (ORACLE_PROPERTY_PREFIX);

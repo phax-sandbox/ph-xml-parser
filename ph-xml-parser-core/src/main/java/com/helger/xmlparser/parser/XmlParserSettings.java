@@ -52,6 +52,7 @@ public final class XmlParserSettings implements Cloneable
   public static final int DEFAULT_MAX_NAME_LENGTH = 100_000;
 
   private EParserFlavour m_eFlavour = EParserFlavour.FAST;
+  private EXmlNameRules m_eNameRules = EXmlNameRules.FIFTH_EDITION;
   private boolean m_bNamespaceAware = true;
   private boolean m_bReportNamespaceAttributes = false;
   private boolean m_bXmlnsURIs = false;
@@ -108,6 +109,30 @@ public final class XmlParserSettings implements Cloneable
   public XmlParserSettings setFlavour (@NonNull final EParserFlavour e)
   {
     m_eFlavour = e;
+    return this;
+  }
+
+  /**
+   * @return The rules for the characters of names. Default is {@link EXmlNameRules#FIFTH_EDITION}.
+   */
+  @NonNull
+  public EXmlNameRules getNameRules ()
+  {
+    return m_eNameRules;
+  }
+
+  /**
+   * Sets the rules for the characters of names. Default is {@link EXmlNameRules#FIFTH_EDITION};
+   * {@link EXmlNameRules#FOURTH_EDITION} accepts exactly the names the JDK parser accepts.
+   *
+   * @param e
+   *        The name rules to use. May not be <code>null</code>.
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setNameRules (@NonNull final EXmlNameRules e)
+  {
+    m_eNameRules = e;
     return this;
   }
 

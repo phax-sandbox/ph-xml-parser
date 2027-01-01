@@ -711,7 +711,7 @@ public class XmlScanner extends AbstractDtdScanner
         else
           if (aName.getPrefix () == "xmlns")
           {
-            if (!aName.isValidQName ())
+            if (!aName.isValidQName (m_eNameRules))
               throw fatal ("The namespace declaration '" + sQName + "' is not a valid qualified name");
             final String sPrefix = aName.getLocalName ();
             final String sURI = _getAttrValueURI (i);
@@ -736,7 +736,7 @@ public class XmlScanner extends AbstractDtdScanner
           }
       }
     // 2. element
-    if (!aElemName.isValidQName ())
+    if (!aElemName.isValidQName (m_eNameRules))
       throw fatal ("The element name '" + aElemName + "' is not a valid qualified name");
     final String sElemPrefix = aElemName.getPrefix ();
     if (sElemPrefix == "xmlns")
@@ -751,7 +751,7 @@ public class XmlScanner extends AbstractDtdScanner
     if (m_nNsDeclAttrs == 0 && m_nPrefixedAttrs == 0)
     {
       for (int i = 0; i < nAttrCount; i++)
-        if (!m_aAttrNames[i].isValidQName ())
+        if (!m_aAttrNames[i].isValidQName (m_eNameRules))
           throw fatal ("The attribute name '" + m_aAttrNames[i] + "' is not a valid qualified name");
       return;
     }
@@ -764,7 +764,7 @@ public class XmlScanner extends AbstractDtdScanner
         continue;
       }
       final XmlName aName = m_aAttrNames[i];
-      if (!aName.isValidQName ())
+      if (!aName.isValidQName (m_eNameRules))
         throw fatal ("The attribute name '" + aName + "' is not a valid qualified name");
       final String sPrefix = aName.getPrefix ();
       if (sPrefix.isEmpty ())
@@ -997,18 +997,25 @@ public class XmlScanner extends AbstractDtdScanner
   // XML 1.0, section 7)
   private boolean _isValidName (@NonNull final String s)
   {
-    return m_bNamespaceAware ? XmlChars.isNCName (s) : XmlChars.isName (s);
+    return m_bNamespaceAware ? XmlChars.isNCName (s, m_eNameRules) : XmlChars.isName (s, m_eNameRules);
+  }
+
+  // The message is only built when there is an error: the validation runs for every attribute
+  private void _attrValueError (@NonNull final DtdAttributeDecl aDecl,
+                                @NonNull final String sValue,
+                                @NonNull final String sProblem) throws SAXException
+  {
+    error ("Attribute '" + aDecl.getName () + "' with value '" + sValue + "' " + sProblem);
   }
 
   private void _validateAttrValue (@NonNull final DtdAttributeDecl aDecl, @NonNull final String sValue) throws SAXException
   {
     // validity constraints of section 3.3.1: reported as errors, the parse goes on
-    final String sWhat = "Attribute '" + aDecl.getName () + "' with value '" + sValue + "'";
     switch (aDecl.getType ())
     {
       case ID:
         if (!_isValidName (sValue))
-          error (sWhat + " must be a valid name (ID)");
+          _attrValueError (aDecl, sValue, "must be a valid name (ID)");
         else
         {
           if (m_aIDs == null)
@@ -1019,17 +1026,17 @@ public class XmlScanner extends AbstractDtdScanner
         break;
       case IDREF:
         if (!_isValidName (sValue))
-          error (sWhat + " must be a valid name (IDREF)");
+          _attrValueError (aDecl, sValue, "must be a valid name (IDREF)");
         else
           _addIDRef (sValue);
         break;
       case IDREFS:
         if (sValue.isEmpty ())
-          error (sWhat + " must be a list of names (IDREFS)");
+          _attrValueError (aDecl, sValue, "must be a list of names (IDREFS)");
         else
           for (final String s : StringSplitHelper.getExploded (' ', sValue))
             if (!_isValidName (s))
-              error (sWhat + " must be a list of names (IDREFS)");
+              _attrValueError (aDecl, sValue, "must be a list of names (IDREFS)");
             else
               _addIDRef (s);
         break;
@@ -1038,36 +1045,36 @@ public class XmlScanner extends AbstractDtdScanner
       {
         if (sValue.isEmpty ())
         {
-          error (sWhat + " must name an unparsed entity (Entity Name)");
+          _attrValueError (aDecl, sValue, "must name an unparsed entity (Entity Name)");
           break;
         }
         for (final String s : StringSplitHelper.getExploded (' ', sValue))
         {
           if (aDecl.getType () == EDtdAttributeType.ENTITY && s.length () != sValue.length ())
           {
-            error (sWhat + " must be a single name (Entity Name)");
+            _attrValueError (aDecl, sValue, "must be a single name (Entity Name)");
             break;
           }
           final DtdEntityDecl aEntity = m_aDtd.getGeneralEntity (s);
           if (!_isValidName (s))
-            error (sWhat + " must be a colon free name (Entity Name)");
+            _attrValueError (aDecl, sValue, "must be a colon free name (Entity Name)");
           else
             if (aEntity == null || !aEntity.isUnparsed ())
-              error (sWhat + " must name an unparsed entity declared in the DTD (Entity Name)");
+              _attrValueError (aDecl, sValue, "must name an unparsed entity declared in the DTD (Entity Name)");
         }
         break;
       }
       case NMTOKEN:
-        if (!XmlChars.isNmtoken (sValue))
-          error (sWhat + " must be a valid name token (Name Token)");
+        if (!XmlChars.isNmtoken (sValue, m_eNameRules))
+          _attrValueError (aDecl, sValue, "must be a valid name token (Name Token)");
         break;
       case NMTOKENS:
         if (sValue.isEmpty ())
-          error (sWhat + " must be a list of name tokens (Name Token)");
+          _attrValueError (aDecl, sValue, "must be a list of name tokens (Name Token)");
         else
           for (final String s : StringSplitHelper.getExploded (' ', sValue))
-            if (!XmlChars.isNmtoken (s))
-              error (sWhat + " must be a list of name tokens (Name Token)");
+            if (!XmlChars.isNmtoken (s, m_eNameRules))
+              _attrValueError (aDecl, sValue, "must be a list of name tokens (Name Token)");
         break;
       case NOTATION:
       case ENUMERATION:
@@ -1080,16 +1087,19 @@ public class XmlScanner extends AbstractDtdScanner
             break;
           }
         if (!bFound)
-          error (sWhat + " must be one of the declared values (" +
-                 (aDecl.getType () == EDtdAttributeType.NOTATION ? "Notation Attributes" : "Enumeration") +
-                 ")");
+          _attrValueError (aDecl,
+                           sValue,
+                           "must be one of the declared values (" +
+                                   (aDecl.getType () == EDtdAttributeType.NOTATION ? "Notation Attributes"
+                                                                                   : "Enumeration") +
+                                   ")");
         break;
       }
       default:
         break;
     }
     if (aDecl.getDefaultType () == EDtdDefaultType.FIXED && !sValue.equals (aDecl.getDefaultValue ()))
-      error (sWhat + " must have the fixed value '" + aDecl.getDefaultValue () + "' (Attribute Default Value Legal)");
+      _attrValueError (aDecl, sValue, "must have the fixed value '" + aDecl.getDefaultValue () + "' (Attribute Default Value Legal)");
   }
 
   /**

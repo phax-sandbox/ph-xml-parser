@@ -25,6 +25,7 @@ import org.w3c.dom.TypeInfo;
 
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.DomAlgorithms;
+import com.helger.xmlparser.parser.EXmlNameRules;
 import com.helger.xmlparser.parser.XmlChars;
 
 /**
@@ -75,11 +76,11 @@ public class FastAttr extends AbstractFastParentNode implements Attr
     final String sNS = aName.getNamespaceURI ();
     if (sNewPrefix != null)
     {
-      if (aDoc.m_bStrictErrorChecking && !XmlChars.isName (sNewPrefix))
+      if (aDoc.m_bStrictErrorChecking && !XmlChars.isName (sNewPrefix, EXmlNameRules.FIFTH_EDITION))
         throw FastDomHelper.invalidCharacter (sNewPrefix);
       if (sLocalName == null || sNS == null)
         throw FastDomHelper.namespace ("A prefix requires a namespace URI");
-      if (aDoc.m_bStrictErrorChecking && !XmlChars.isNCName (sNewPrefix))
+      if (aDoc.m_bStrictErrorChecking && !XmlChars.isNCName (sNewPrefix, EXmlNameRules.FIFTH_EDITION))
         throw FastDomHelper.namespace ("The prefix '" + sNewPrefix + "' is malformed");
       if ("xml".equals (sNewPrefix) && !FastDomHelper.XML_NS_URI.equals (sNS))
         throw FastDomHelper.namespace ("The prefix 'xml' is bound to '" + FastDomHelper.XML_NS_URI + "'");

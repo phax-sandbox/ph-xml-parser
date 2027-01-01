@@ -64,6 +64,8 @@
   
   <properties>
     <java.version>21</java.version>
+    <!-- Minimum instruction coverage of the unit tests per module (mvn install -Pcoverage) -->
+    <jacoco.check.minimum>0.90</jacoco.check.minimum>
   </properties>
   
   <modules>
@@ -158,6 +160,42 @@
   </build>
   
   <profiles>
+    <!-- Extends the "coverage" profile of the parent POM with a minimum coverage check (mvn install -Pcoverage); the
+         conformance module skips JaCoCo -->
+    <profile>
+      <id>coverage</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>check</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+                <configuration>
+                  <rules>
+                    <rule>
+                      <element>BUNDLE</element>
+                      <limits>
+                        <limit>
+                          <counter>INSTRUCTION</counter>
+                          <value>COVEREDRATIO</value>
+                          <minimum>${jacoco.check.minimum}</minimum>
+                        </limit>
+                      </limits>
+                    </rule>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
     <!-- The W3C XML conformance suite as integration tests (*IT): mvn verify -Pconformance -->
     <profile>
       <id>conformance</id>

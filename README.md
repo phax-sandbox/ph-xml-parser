@@ -92,6 +92,9 @@ Both read exactly the same language and report the same events.
 * XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition).
   Documents labelled 1.1 (or any 1.x) are processed
   as 1.0, as section 2.8 requires; XML 1.1 itself is out of scope.
+  Opt in: the name rules of the fourth edition (Appendix B), as the JDK parser applies them, with the property
+  `PhXmlXMLReader.PROPERTY_NAME_RULES` set to `EXmlNameRules.FOURTH_EDITION` (SAX parser, DOM factory attribute,
+  StAX factory property).
 * Every encoding the JDK supports.
   UTF-8 (strict: overlong forms, encoded surrogates, values above U+10FFFF are
   errors), UTF-16, ISO-8859-1 and US-ASCII have hand written decoders (SWAR ASCII detection, no copying of the
@@ -128,6 +131,7 @@ in [docs/jdk-differences.md](docs/jdk-differences.md); benchmark reports are in 
 ```bash
 mvn install                       # build with unit and property tests
 mvn verify -Pconformance          # plus the W3C XML test suite
+mvn install -Pcoverage            # with the coverage gate: at least 90 % instruction coverage per module
 ```
 
 The conformance tests expect the unpacked W3C suite (https://www.w3.org/XML/Test/xmlts20130923.tar.gz) in
@@ -250,4 +254,12 @@ v0.1.0 - work in progress
   `PhXmlXMLEventReader.remove` (`@UnsupportedOperation`).
   `DomAlgorithms` is `@ThreadSafe` instead of `@Immutable`; the StAX DTD event copies its entity and notation lists.
 * GitHub Actions build on Java 21 and 25 with a snapshot deployment from the Java 21 job
+* New property `PhXmlXMLReader.PROPERTY_NAME_RULES` (`http://helger.com/ph-xml-parser/properties/name-rules`, also
+  for the DOM factories as attribute and for the StAX factory, `XmlParserSettings.setNameRules`): opt in to the name
+  rules of XML 1.0 (Fourth Edition), Appendix B, with `EXmlNameRules.FOURTH_EDITION`.
+  The JDK parser applies these rules, so the parser then accepts and rejects exactly the names the JDK parser does
+  (checked for every character of the Basic Multilingual Plane).
+  The default stays the fifth edition.
+* Coverage gate: `mvn install -Pcoverage` fails a module below 90 % instruction coverage of its unit tests; unit tests
+  added for the DOM and StAX modules to reach it
 

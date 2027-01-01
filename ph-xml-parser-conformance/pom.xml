@@ -34,6 +34,8 @@
     <maven.install.skip>true</maven.install.skip>
     <maven.deploy.skip>true</maven.deploy.skip>
     <skipPublishing>true</skipPublishing>
+    <!-- The W3C suites are no unit tests: no coverage gate -->
+    <jacoco.skip>true</jacoco.skip>
     <!-- Location of the unpacked W3C XML conformance suite (xmlts20130923) -->
     <xmlparser.xmlconf.dir>${project.basedir}/../../../git-thirdparty/xmlconf</xmlparser.xmlconf.dir>
     <!-- Location of the unpacked W3C XInclude test suite (XIncl20060927) -->

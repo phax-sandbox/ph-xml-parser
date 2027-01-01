@@ -60,6 +60,13 @@ of the current token. The SAX reader (`PhXmlXMLReader`) and both DOM builders (`
 
 * `XmlChars` has an ASCII flag table and bit sets for the Basic Multilingual Plane for the name rules of the 5th
   edition.
+* The name rules of the 4th edition (Appendix B, `EXmlNameRules.FOURTH_EDITION`) are an opt-in for users who need the
+  JDK parser's acceptance of names: a second pair of bit sets, built from the ranges of productions [85] to [89]
+  as the specification lists them.
+  Both rules agree on ASCII, so the inline ASCII path of name scanning is the same for both; only the path for other
+  characters reads the rules (fixed per scanner, as are its settings).
+  `XmlName` keeps the QName check under both rules, because the symbol table outlives a change of the settings.
+  `NameRulesTest` compares the acceptance with the JDK for every character of the Basic Multilingual Plane.
 * The hot loops for text and attribute values use two 64K entry tables (`TEXT_STOP`, `ATTR_STOP`): one array load per
   character decides whether the character can simply be taken or needs attention (`<`, `&`, `]`, CR, invalid
   characters, surrogates, ...). 128 KB of tables are a good price for a branch-poor loop over every character of the

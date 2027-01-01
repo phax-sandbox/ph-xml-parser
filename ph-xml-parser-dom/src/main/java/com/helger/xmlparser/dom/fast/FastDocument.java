@@ -44,6 +44,7 @@ import org.w3c.dom.UserDataHandler;
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.DomUriHelper;
+import com.helger.xmlparser.parser.EXmlNameRules;
 import com.helger.xmlparser.parser.XmlChars;
 
 /**
@@ -351,12 +352,12 @@ public class FastDocument extends AbstractFastParentNode implements Document
     final String sNS = FastDomHelper.emptyToNull (sNamespaceURI);
     if (sQName == null)
       throw FastDomHelper.namespace ("The qualified name must not be null");
-    if (m_bStrictErrorChecking && !XmlChars.isName (sQName))
+    if (m_bStrictErrorChecking && !XmlChars.isName (sQName, EXmlNameRules.FIFTH_EDITION))
       throw FastDomHelper.invalidCharacter (sQName);
     final int nColon = sQName.indexOf (':');
     final String sPrefix = nColon < 0 ? null : sQName.substring (0, nColon);
     final String sLocalName = nColon < 0 ? sQName : sQName.substring (nColon + 1);
-    if (m_bStrictErrorChecking && !XmlChars.isQName (sQName))
+    if (m_bStrictErrorChecking && !XmlChars.isQName (sQName, EXmlNameRules.FIFTH_EDITION))
       throw FastDomHelper.namespace ("The qualified name '" + sQName + "' is malformed");
     if (sPrefix != null && sNS == null)
       throw FastDomHelper.namespace ("A prefixed name requires a namespace URI");
@@ -371,7 +372,7 @@ public class FastDocument extends AbstractFastParentNode implements Document
 
   final void checkName (@Nullable final String sName)
   {
-    if (m_bStrictErrorChecking && !XmlChars.isName (sName))
+    if (m_bStrictErrorChecking && !XmlChars.isName (sName, EXmlNameRules.FIFTH_EDITION))
       throw FastDomHelper.invalidCharacter (sName);
   }
 

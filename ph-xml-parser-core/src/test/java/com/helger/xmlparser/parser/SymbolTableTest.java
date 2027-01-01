@@ -284,9 +284,9 @@ public final class SymbolTableTest
   {
     // for valid names with a colon, isValidQName is exactly the QName production
     new PropertyChecker ().forAll (Generators.strings ("ab:1-.·", 1, 6), s -> {
-      PropertyAssume.that (XmlChars.isName (s) && s.indexOf (':') >= 0);
+      PropertyAssume.that (XmlChars.isName (s, EXmlNameRules.FIFTH_EDITION) && s.indexOf (':') >= 0);
       assertEquals (s,
-                    Boolean.valueOf (XmlChars.isQName (s)),
+                    Boolean.valueOf (XmlChars.isQName (s, EXmlNameRules.FIFTH_EDITION)),
                     Boolean.valueOf (new SymbolTable (16, 10).lookup (s).isValidQName ()));
     });
   }

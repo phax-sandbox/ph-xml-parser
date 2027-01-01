@@ -8,6 +8,9 @@ only), ph-commons is used in tests only.
 ## Build
 
 - `mvn install` (JDK 21; switch with `j21`). Parent POM `com.helger:parent-pom`, ph-commons BOM for test libraries.
+- Coverage gate: `mvn install -Pcoverage` (JaCoCo, the `coverage` profile of the parent POM plus a `check` in the root
+  POM, as in ph-commons and phoxtrot) fails a module below `jacoco.check.minimum` (0.90) instruction coverage of its unit
+  tests; the conformance module sets `jacoco.skip`. New code comes with tests that keep every module above the limit.
 - W3C conformance: `mvn verify -Pconformance` (module `ph-xml-parser-conformance`, `XmlConformanceIT`, failsafe). The suite
   (xmlts20130923) lives outside the repo in `../../git-thirdparty/xmlconf` (system property `xmlparser.xmlconf.dir`); never
   copy it in. It runs all 2001 applicable tests in eight modes (SAX/StAX x fast/compact x non-validating/validating); XML 1.1 tests
@@ -61,6 +64,11 @@ only), ph-commons is used in tests only.
 - Internal entity replacement text is scanned in place from its `char []` (frame without reader): never modify an
   entity's array (line end normalisation in place happens only in frames with a reader).
 - The DTD is a cold path (correctness first, plain collections); real world validation is XSD via JAXP `setSchema`.
+- Name rules (`EXmlNameRules`, `XmlParserSettings.setNameRules`, property `PhXmlXMLReader.PROPERTY_NAME_RULES`): the
+  5th edition by default, the 4th edition (Appendix B, the JDK's rules) as opt-in. Every name check of the parser
+  (scanner, DTD, validity of tokenized values, `XmlName.isValidQName (EXmlNameRules)`) takes the rules of its
+  settings (`AbstractScannerBase.m_eNameRules`); a new one must too. The DOM API checks (`createElement` and co.) and
+  XPointer stay on the 5th edition. `NameRulesTest` compares the 4th edition with the JDK for every BMP character.
 - `XmlScanner` is not `final` only for `XIncludeScanner`: never subclass it otherwise, and create the XInclude scanner
   only through `XIncludeScanner.create` (return type `XmlScanner`) when XInclude is on, so that the class is never
   loaded otherwise and the accessors stay monomorphic. A new public accessor of `XmlScanner` must be overridden in

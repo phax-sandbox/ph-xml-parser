@@ -141,43 +141,43 @@ public final class XmlCharsTest
     {
       final int nLo = aRange[0];
       final int nHi = aRange[1];
-      assertTrue (_cp (nLo), XmlChars.isNameStartCodePoint (nLo));
-      assertTrue (_cp (nHi), XmlChars.isNameStartCodePoint (nHi));
-      assertTrue (_cp (nLo), XmlChars.isNameCodePoint (nLo));
-      assertTrue (_cp (nHi), XmlChars.isNameCodePoint (nHi));
+      assertTrue (_cp (nLo), XmlChars.isNameStartCodePoint (nLo, EXmlNameRules.FIFTH_EDITION));
+      assertTrue (_cp (nHi), XmlChars.isNameStartCodePoint (nHi, EXmlNameRules.FIFTH_EDITION));
+      assertTrue (_cp (nLo), XmlChars.isNameCodePoint (nLo, EXmlNameRules.FIFTH_EDITION));
+      assertTrue (_cp (nHi), XmlChars.isNameCodePoint (nHi, EXmlNameRules.FIFTH_EDITION));
       if (nLo < 0x10000)
       {
-        assertTrue (_cp (nLo), XmlChars.isNCNameStartChar (nLo));
-        assertTrue (_cp (nHi), XmlChars.isNCNameStartChar (nHi));
+        assertTrue (_cp (nLo), XmlChars.isNCNameStartChar (nLo, EXmlNameRules.FIFTH_EDITION));
+        assertTrue (_cp (nHi), XmlChars.isNCNameStartChar (nHi, EXmlNameRules.FIFTH_EDITION));
       }
       // the neighbours outside the range are no name start characters (except where ranges touch)
       if (!_refNCNameStart (nLo - 1) && nLo - 1 != ':')
-        assertFalse (_cp (nLo - 1), XmlChars.isNameStartCodePoint (nLo - 1));
+        assertFalse (_cp (nLo - 1), XmlChars.isNameStartCodePoint (nLo - 1, EXmlNameRules.FIFTH_EDITION));
       if (!_refNCNameStart (nHi + 1) && nHi + 1 != ':')
-        assertFalse (_cp (nHi + 1), XmlChars.isNameStartCodePoint (nHi + 1));
+        assertFalse (_cp (nHi + 1), XmlChars.isNameStartCodePoint (nHi + 1, EXmlNameRules.FIFTH_EDITION));
     }
     for (final int [] aRange : NAME_EXTRA_RANGES)
     {
       final int nLo = aRange[0];
       final int nHi = aRange[1];
-      assertTrue (_cp (nLo), XmlChars.isNCNameChar (nLo));
-      assertTrue (_cp (nHi), XmlChars.isNCNameChar (nHi));
-      assertFalse (_cp (nLo), XmlChars.isNCNameStartChar (nLo));
-      assertFalse (_cp (nHi), XmlChars.isNCNameStartChar (nHi));
+      assertTrue (_cp (nLo), XmlChars.isNCNameChar (nLo, EXmlNameRules.FIFTH_EDITION));
+      assertTrue (_cp (nHi), XmlChars.isNCNameChar (nHi, EXmlNameRules.FIFTH_EDITION));
+      assertFalse (_cp (nLo), XmlChars.isNCNameStartChar (nLo, EXmlNameRules.FIFTH_EDITION));
+      assertFalse (_cp (nHi), XmlChars.isNCNameStartChar (nHi, EXmlNameRules.FIFTH_EDITION));
       if (!_refNCName (nLo - 1) && nLo - 1 != ':')
-        assertFalse (_cp (nLo - 1), XmlChars.isNameCodePoint (nLo - 1));
+        assertFalse (_cp (nLo - 1), XmlChars.isNameCodePoint (nLo - 1, EXmlNameRules.FIFTH_EDITION));
       if (!_refNCName (nHi + 1) && nHi + 1 != ':')
-        assertFalse (_cp (nHi + 1), XmlChars.isNameCodePoint (nHi + 1));
+        assertFalse (_cp (nHi + 1), XmlChars.isNameCodePoint (nHi + 1, EXmlNameRules.FIFTH_EDITION));
     }
     // explicit gaps of production [4]
     for (final int c : new int [] { 0xD7, 0xF7, 0x37E, 0x2000, 0x200B, 0x200E, 0x206F, 0x2190, 0x2BFF, 0x2FF0, 0x3000,
                                     0xD800, 0xDFFF, 0xE000, 0xF8FF, 0xFDD0, 0xFDEF, 0xFFFE, 0xFFFF, 0xF0000, 0x10FFFF })
-      assertFalse (_cp (c), XmlChars.isNameStartCodePoint (c));
+      assertFalse (_cp (c), XmlChars.isNameStartCodePoint (c, EXmlNameRules.FIFTH_EDITION));
     // the colon is a name character, but not an NCName character
-    assertTrue (XmlChars.isNameStartCodePoint (':'));
-    assertTrue (XmlChars.isNameCodePoint (':'));
-    assertFalse (XmlChars.isNCNameStartChar (':'));
-    assertFalse (XmlChars.isNCNameChar (':'));
+    assertTrue (XmlChars.isNameStartCodePoint (':', EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNameCodePoint (':', EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNCNameStartChar (':', EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNCNameChar (':', EXmlNameRules.FIFTH_EDITION));
   }
 
   @Test
@@ -185,13 +185,13 @@ public final class XmlCharsTest
   {
     for (int c = 0; c <= 0x10FFFF; c++)
     {
-      assertEquals (_cp (c), Boolean.valueOf (c == ':' || _refNCNameStart (c)), Boolean.valueOf (XmlChars.isNameStartCodePoint (c)));
-      assertEquals (_cp (c), Boolean.valueOf (c == ':' || _refNCName (c)), Boolean.valueOf (XmlChars.isNameCodePoint (c)));
+      assertEquals (_cp (c), Boolean.valueOf (c == ':' || _refNCNameStart (c)), Boolean.valueOf (XmlChars.isNameStartCodePoint (c, EXmlNameRules.FIFTH_EDITION)));
+      assertEquals (_cp (c), Boolean.valueOf (c == ':' || _refNCName (c)), Boolean.valueOf (XmlChars.isNameCodePoint (c, EXmlNameRules.FIFTH_EDITION)));
       assertEquals (_cp (c), Boolean.valueOf (_refChar (c)), Boolean.valueOf (XmlChars.isXmlChar (c)));
       if (c < 0x10000 && !Character.isSurrogate ((char) c))
       {
-        assertEquals (_cp (c), Boolean.valueOf (_refNCNameStart (c)), Boolean.valueOf (XmlChars.isNCNameStartChar (c)));
-        assertEquals (_cp (c), Boolean.valueOf (_refNCName (c)), Boolean.valueOf (XmlChars.isNCNameChar (c)));
+        assertEquals (_cp (c), Boolean.valueOf (_refNCNameStart (c)), Boolean.valueOf (XmlChars.isNCNameStartChar (c, EXmlNameRules.FIFTH_EDITION)));
+        assertEquals (_cp (c), Boolean.valueOf (_refNCName (c)), Boolean.valueOf (XmlChars.isNCNameChar (c, EXmlNameRules.FIFTH_EDITION)));
       }
     }
     assertFalse (XmlChars.isXmlChar (-1));
@@ -308,27 +308,27 @@ public final class XmlCharsTest
   @Test
   public void testIsName ()
   {
-    assertFalse (XmlChars.isName (null));
-    assertFalse (XmlChars.isName (""));
-    assertTrue (XmlChars.isName ("a"));
-    assertTrue (XmlChars.isName (":"));
-    assertTrue (XmlChars.isName ("_a-b.c:d1\u00B7"));
-    assertTrue (XmlChars.isName ("\u00C0\u0300"));
-    assertFalse (XmlChars.isName ("1a"));
-    assertFalse (XmlChars.isName ("-a"));
-    assertFalse (XmlChars.isName (".a"));
-    assertFalse (XmlChars.isName ("\u00B7"));
-    assertFalse (XmlChars.isName ("\u0300"));
-    assertFalse (XmlChars.isName ("a b"));
-    assertFalse (XmlChars.isName ("a\u00D7"));
+    assertFalse (XmlChars.isName (null, EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isName ("a", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isName (":", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isName ("_a-b.c:d1\u00B7", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isName ("\u00C0\u0300", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("1a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("-a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName (".a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("\u00B7", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("\u0300", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("a b", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("a\u00D7", EXmlNameRules.FIFTH_EDITION));
     // supplementary characters
-    assertTrue (XmlChars.isName ("\uD800\uDC00"));
-    assertTrue (XmlChars.isName ("a\uDB7F\uDFFF"));
-    assertFalse (XmlChars.isName ("\uDB80\uDC00"));
+    assertTrue (XmlChars.isName ("\uD800\uDC00", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isName ("a\uDB7F\uDFFF", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("\uDB80\uDC00", EXmlNameRules.FIFTH_EDITION));
     // lone surrogates
-    assertFalse (XmlChars.isName ("\uD800"));
-    assertFalse (XmlChars.isName ("a\uDC00"));
-    assertFalse (XmlChars.isName ("a\uD800b"));
+    assertFalse (XmlChars.isName ("\uD800", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("a\uDC00", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isName ("a\uD800b", EXmlNameRules.FIFTH_EDITION));
   }
 
   @Test
@@ -336,46 +336,46 @@ public final class XmlCharsTest
   {
     // U+1D800 is in [#x10000-#xEFFFF], so a NameStartChar and a NameChar
     final String s = new String (Character.toChars (0x1D800));
-    assertTrue (XmlChars.isName (s));
-    assertTrue (XmlChars.isNCName (s));
-    assertTrue (XmlChars.isQName (s));
-    assertTrue (XmlChars.isNmtoken (s));
-    assertTrue (XmlChars.isName ("a" + new String (Character.toChars (0x2DFFF))));
+    assertTrue (XmlChars.isName (s, EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNCName (s, EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isQName (s, EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNmtoken (s, EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isName ("a" + new String (Character.toChars (0x2DFFF)), EXmlNameRules.FIFTH_EDITION));
   }
 
   @Test
   public void testIsNCNameNmtokenQName ()
   {
-    assertTrue (XmlChars.isNCName ("a"));
-    assertFalse (XmlChars.isNCName ("a:b"));
-    assertFalse (XmlChars.isNCName (":"));
-    assertFalse (XmlChars.isNCName (null));
-    assertFalse (XmlChars.isNCName (""));
+    assertTrue (XmlChars.isNCName ("a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNCName ("a:b", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNCName (":", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNCName (null, EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNCName ("", EXmlNameRules.FIFTH_EDITION));
 
-    assertTrue (XmlChars.isNmtoken ("1a"));
-    assertTrue (XmlChars.isNmtoken ("-"));
-    assertTrue (XmlChars.isNmtoken (":"));
-    assertTrue (XmlChars.isNmtoken ("\u00B7"));
-    assertFalse (XmlChars.isNmtoken (""));
-    assertFalse (XmlChars.isNmtoken (null));
-    assertFalse (XmlChars.isNmtoken ("a b"));
-    assertFalse (XmlChars.isNmtoken ("\uD800"));
-    assertTrue (XmlChars.isNmtoken ("\uD800\uDC00"));
+    assertTrue (XmlChars.isNmtoken ("1a", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNmtoken ("-", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNmtoken (":", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNmtoken ("\u00B7", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNmtoken ("", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNmtoken (null, EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNmtoken ("a b", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isNmtoken ("\uD800", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isNmtoken ("\uD800\uDC00", EXmlNameRules.FIFTH_EDITION));
 
-    assertTrue (XmlChars.isQName ("a"));
-    assertTrue (XmlChars.isQName ("p:a"));
-    assertTrue (XmlChars.isQName ("p:\u00C0"));
-    assertFalse (XmlChars.isQName (null));
-    assertFalse (XmlChars.isQName (""));
-    assertFalse (XmlChars.isQName (":"));
-    assertFalse (XmlChars.isQName (":a"));
-    assertFalse (XmlChars.isQName ("a:"));
-    assertFalse (XmlChars.isQName ("a:b:c"));
-    assertFalse (XmlChars.isQName ("a::b"));
-    assertFalse (XmlChars.isQName ("p:1a"));
-    assertFalse (XmlChars.isQName ("p:-a"));
-    assertFalse (XmlChars.isQName ("p:\u0300"));
-    assertFalse (XmlChars.isQName ("1:a"));
+    assertTrue (XmlChars.isQName ("a", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isQName ("p:a", EXmlNameRules.FIFTH_EDITION));
+    assertTrue (XmlChars.isQName ("p:\u00C0", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName (null, EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName (":", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName (":a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("a:", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("a:b:c", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("a::b", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("p:1a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("p:-a", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("p:\u0300", EXmlNameRules.FIFTH_EDITION));
+    assertFalse (XmlChars.isQName ("1:a", EXmlNameRules.FIFTH_EDITION));
   }
 
   @Test
@@ -384,9 +384,9 @@ public final class XmlCharsTest
     // random strings of BMP characters, biased towards name characters and their neighbours
     final String sAlphabet = "aZ_:-.09\u00B7\u00C0\u00D7\u0300\u037E\u037F\u2040\u2041\u3000\u3001\uD800\uDC00\uFFFD\uFFFE\t ";
     new PropertyChecker ().forAll (Generators.strings (sAlphabet, 0, 8), s -> {
-      assertEquals (s, Boolean.valueOf (_refName (s)), Boolean.valueOf (XmlChars.isName (s)));
-      assertEquals (s, Boolean.valueOf (_refName (s) && s.indexOf (':') < 0), Boolean.valueOf (XmlChars.isNCName (s)));
-      assertEquals (s, Boolean.valueOf (_refQName (s)), Boolean.valueOf (XmlChars.isQName (s)));
+      assertEquals (s, Boolean.valueOf (_refName (s)), Boolean.valueOf (XmlChars.isName (s, EXmlNameRules.FIFTH_EDITION)));
+      assertEquals (s, Boolean.valueOf (_refName (s) && s.indexOf (':') < 0), Boolean.valueOf (XmlChars.isNCName (s, EXmlNameRules.FIFTH_EDITION)));
+      assertEquals (s, Boolean.valueOf (_refQName (s)), Boolean.valueOf (XmlChars.isQName (s, EXmlNameRules.FIFTH_EDITION)));
     });
   }
 
@@ -394,8 +394,8 @@ public final class XmlCharsTest
   public void testIsNameAgainstReferenceUnicode ()
   {
     new PropertyChecker ().forAll (Generators.unicodeStrings (1, 4), s -> {
-      assertEquals (s, Boolean.valueOf (_refName (s)), Boolean.valueOf (XmlChars.isName (s)));
-      assertEquals (s, Boolean.valueOf (_refQName (s)), Boolean.valueOf (XmlChars.isQName (s)));
+      assertEquals (s, Boolean.valueOf (_refName (s)), Boolean.valueOf (XmlChars.isName (s, EXmlNameRules.FIFTH_EDITION)));
+      assertEquals (s, Boolean.valueOf (_refQName (s)), Boolean.valueOf (XmlChars.isQName (s, EXmlNameRules.FIFTH_EDITION)));
     });
   }
 }

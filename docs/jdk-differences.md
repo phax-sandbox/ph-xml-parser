@@ -17,7 +17,7 @@ documents; the tests exclude exactly these cases.
 
 | Case | Rule |
 |---|---|
-| Names with characters that are name characters only in the 5th edition (e.g. U+07E9, U+0E01 as start character, supplementary characters) | XML 1.0 5th edition, productions [4] and [4a]; the JDK implements the 4th edition rules |
+| Names with characters that are name characters only in the 5th edition (e.g. U+07E9, U+0E01 as start character, supplementary characters) | XML 1.0 5th edition, productions [4] and [4a]; the JDK implements the 4th edition rules. Not with the property `PROPERTY_NAME_RULES` set to `FOURTH_EDITION`: then exactly the JDK's names are accepted |
 | `<?xml version="1.2"?>` (any 1.x other than 1.0) | XML 1.0 5th edition, section 2.8: process as 1.0 |
 | Undeclared entity in an attribute value of a document whose internal subset has parameter entity references (not standalone) | XML 1.0 section 4.1, WFC/VC Entity Declared: a validity error only, as in content |
 
@@ -49,6 +49,7 @@ It differs in these points:
 | Namespace errors of a defaulted attribute (unbound prefix, no qualified name) | fatal error (as the JDK's SAX parser) | not detected outside entity replacement text, as the attribute is not added |
 | DTD event text with `SUPPORT_DTD=false` or parameter entity references | the document type declaration as written | partly replaced |
 | `Location.getCharacterOffset ()` | always -1 | the character offset |
+| `XMLEventReader.getElementText ()` over a reference to an external entity that is not read (not replacing, no external entities) | the entity adds nothing (it has no replacement text) | the absolute system ID of the entity is added as if it were text |
 
 ## XInclude
 
