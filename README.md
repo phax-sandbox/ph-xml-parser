@@ -73,7 +73,7 @@ As JAXP default: add `ph-xml-parser-jaxp-services`.
 <dependency>
   <groupId>com.helger.xmlparser</groupId>
   <artifactId>ph-xml-parser-dom</artifactId>  <!-- or ph-xml-parser-core for SAX only -->
-  <version>0.9.0-SNAPSHOT</version>
+  <version>0.9.0</version>
 </dependency>
 ```
 
