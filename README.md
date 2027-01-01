@@ -183,7 +183,7 @@ the tool with the given file.
 
 # News and noteworthy
 
-v0.9.0 - work in progress
+v0.9.0 - 2027-01-01
 * Initial release
 * XML 1.0 (Fifth Edition), XML 1.1 (Second Edition), Namespaces in XML 1.0 and 1.1, with the name rules of the fourth
   edition as opt-in
