@@ -30,7 +30,7 @@
   <packaging>pom</packaging>
   <name>ph-xml-parser-parent-pom</name>
   <description>ph-xml-parser - fast and compact JAXP XML 1.0 parser (SAX and DOM) in pure Java</description>
-  <url>https://github.com/phax-sandbox/ph-xml-parser</url>
+  <url>https://github.com/phax/ph-xml-parser</url>
   <inceptionYear>2026</inceptionYear>
   
   <licenses>
@@ -42,9 +42,9 @@
   </licenses>
   
   <scm>
-    <connection>scm:git:https://github.com/phax-sandbox/ph-xml-parser.git</connection>
-    <developerConnection>scm:git:https://github.com/phax-sandbox/ph-xml-parser.git</developerConnection>
-    <url>https://github.com/phax-sandbox/ph-xml-parser</url>
+    <connection>scm:git:https://github.com/phax/ph-xml-parser.git</connection>
+    <developerConnection>scm:git:https://github.com/phax/ph-xml-parser.git</developerConnection>
+    <url>https://github.com/phax/ph-xml-parser</url>
     <tag>HEAD</tag>
   </scm>
   
