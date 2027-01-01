@@ -38,6 +38,7 @@ import org.openjdk.jmh.annotations.Warmup;
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
 
@@ -47,6 +48,7 @@ import com.helger.xmlparser.sax.PhXmlSAXParserFactory;
  *
  * @author Philip Helger
  */
+@NotThreadSafe ("JMH state with Scope.Thread")
 @State (Scope.Thread)
 @BenchmarkMode (Mode.AverageTime)
 @OutputTimeUnit (TimeUnit.MICROSECONDS)

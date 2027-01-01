@@ -23,6 +23,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.NonNull;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.benchmark.EParseApi;
 import com.helger.xmlparser.benchmark.cli.BenchReport.FileResult;
 import com.helger.xmlparser.benchmark.cli.ReportTables.Table;
@@ -32,6 +33,7 @@ import com.helger.xmlparser.benchmark.cli.ReportTables.Table;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class MarkdownReportWriter implements IReportWriter
 {
   @NonNull

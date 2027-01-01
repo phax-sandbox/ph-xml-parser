@@ -45,6 +45,8 @@ import org.xml.sax.XMLReader;
 import org.xml.sax.ext.DefaultHandler2;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.annotation.concurrent.Immutable;
+
 /**
  * A rough well-formedness check of the SAX parsers of {@link SaxParseBenchmark} against the W3C XML
  * Conformance Test Suite: <code>java W3cWellFormednessMain [suite directory]</code>. Only the
@@ -56,6 +58,7 @@ import org.xml.sax.helpers.DefaultHandler;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class W3cWellFormednessMain
 {
   private static final String [] PARSERS = { "jdk",

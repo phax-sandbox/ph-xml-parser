@@ -23,6 +23,7 @@ import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.ParseCounts;
 import com.helger.xmlparser.benchmark.cli.BenchReport.FileResult;
 import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
@@ -34,6 +35,7 @@ import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public final class JsonReportWriter implements IReportWriter
 {
   private final StringBuilder m_aSB = new StringBuilder ();

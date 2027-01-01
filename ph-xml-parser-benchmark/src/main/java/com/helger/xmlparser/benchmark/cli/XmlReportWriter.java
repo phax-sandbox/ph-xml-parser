@@ -27,6 +27,7 @@ import javax.xml.stream.XMLStreamWriter;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.ParseCounts;
 import com.helger.xmlparser.benchmark.cli.BenchReport.FileResult;
 import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
@@ -38,6 +39,7 @@ import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public final class XmlReportWriter implements IReportWriter
 {
   /** The namespace URI of the report */

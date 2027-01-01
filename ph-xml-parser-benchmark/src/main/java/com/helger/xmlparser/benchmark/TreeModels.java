@@ -39,6 +39,7 @@ import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.XMLReader;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.PhXmlDocumentBuilderFactory;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.phoxtrot.xdm.ENodeKind;
@@ -58,6 +59,7 @@ import net.sf.saxon.type.Type;
  *
  * @author Philip Helger
  */
+@NotThreadSafe ("the public array ALL can be modified by callers")
 public final class TreeModels
 {
   /**

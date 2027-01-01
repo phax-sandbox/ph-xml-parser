@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
 
 /**
@@ -36,6 +37,7 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class DomMemoryMain
 {
   private static final int INPUT_PER_MEASUREMENT = 10 * 1024 * 1024;

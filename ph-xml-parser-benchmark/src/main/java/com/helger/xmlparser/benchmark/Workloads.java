@@ -31,6 +31,9 @@ import org.jspecify.annotations.Nullable;
 import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.annotation.concurrent.Immutable;
+import com.helger.annotation.concurrent.NotThreadSafe;
+
 /**
  * The work done per parse, shared by the JMH benchmarks and the command line tool: element local
  * names, every attribute value and local name, and the text length are read (so that lazy work is
@@ -38,12 +41,14 @@ import org.xml.sax.helpers.DefaultHandler;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class Workloads
 {
   private Workloads ()
   {}
 
   /** Touches all data a typical SAX handler would use */
+  @NotThreadSafe
   public static final class CountingHandler extends DefaultHandler
   {
     long m_nCount;

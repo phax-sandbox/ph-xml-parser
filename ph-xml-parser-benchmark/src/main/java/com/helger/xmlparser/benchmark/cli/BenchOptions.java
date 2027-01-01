@@ -25,6 +25,7 @@ import java.util.Set;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.EParseApi;
 import com.helger.xmlparser.benchmark.ParseTargets;
 import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
@@ -34,6 +35,7 @@ import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public final class BenchOptions
 {
   /** The JVM arguments of the forked measurement JVMs, if not set by the user */

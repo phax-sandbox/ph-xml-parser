@@ -18,6 +18,8 @@ package com.helger.xmlparser.benchmark;
 
 import org.jspecify.annotations.NonNull;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
+
 /**
  * Mutable counters filled by the workloads of {@link Workloads}: the number of elements, the number
  * of attributes (without namespace declarations) and the number of text characters (text, CDATA and
@@ -26,6 +28,7 @@ import org.jspecify.annotations.NonNull;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public final class ParseCounts
 {
   long m_nElements;

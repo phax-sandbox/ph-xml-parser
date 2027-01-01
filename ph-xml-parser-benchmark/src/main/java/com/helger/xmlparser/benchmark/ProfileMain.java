@@ -24,6 +24,7 @@ import javax.xml.stream.XMLInputFactory;
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
 
 /**
@@ -34,6 +35,7 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class ProfileMain
 {
   private ProfileMain ()

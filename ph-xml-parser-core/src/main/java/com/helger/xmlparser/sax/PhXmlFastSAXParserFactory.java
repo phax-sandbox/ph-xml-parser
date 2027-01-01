@@ -16,6 +16,7 @@
  */
 package com.helger.xmlparser.sax;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.parser.EParserFlavour;
 
 /**
@@ -24,6 +25,7 @@ import com.helger.xmlparser.parser.EParserFlavour;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public class PhXmlFastSAXParserFactory extends PhXmlSAXParserFactory
 {
   /**

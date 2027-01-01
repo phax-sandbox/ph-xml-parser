@@ -40,6 +40,7 @@
     <plexus-xml.version>4.2.2</plexus-xml.version>
     <saxon.version>13.1</saxon.version>
     <phoxtrot.version>0.6.0</phoxtrot.version>
+    <ph-annotations.version>12.9.4</ph-annotations.version>
   </properties>
   <dependencies>
     <dependency>
@@ -97,6 +98,11 @@
       <groupId>com.helger.phoxtrot</groupId>
       <artifactId>phoxtrot-xdm</artifactId>
       <version>${phoxtrot.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.helger.commons</groupId>
+      <artifactId>ph-annotations</artifactId>
+      <version>${ph-annotations.version}</version>
     </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>

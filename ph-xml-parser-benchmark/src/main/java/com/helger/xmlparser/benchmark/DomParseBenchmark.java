@@ -31,6 +31,7 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Warmup;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
 
 /**
@@ -40,6 +41,7 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
  *
  * @author Philip Helger
  */
+@NotThreadSafe ("JMH state with Scope.Thread")
 @State (Scope.Thread)
 @BenchmarkMode (Mode.AverageTime)
 @OutputTimeUnit (TimeUnit.MICROSECONDS)

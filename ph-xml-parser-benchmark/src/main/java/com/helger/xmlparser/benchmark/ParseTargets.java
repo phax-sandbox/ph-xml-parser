@@ -35,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.CXmlParserVersion;
 import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
 
@@ -48,6 +49,7 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class ParseTargets
 {
   /**
@@ -87,6 +89,7 @@ public final class ParseTargets
    * @param note
    *        A short remark shown in the list of targets. May be <code>null</code>.
    */
+  @Immutable
   public record ParseTarget (@NonNull EParseApi api,
                              @NonNull String impl,
                              @Nullable String probeClass,

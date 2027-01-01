@@ -36,6 +36,7 @@ import org.openjdk.jmh.annotations.Warmup;
 
 import com.ctc.wstx.stax.WstxInputFactory;
 import com.fasterxml.aalto.stax.InputFactoryImpl;
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.stax.PhXmlCompactXMLInputFactory;
 import com.helger.xmlparser.stax.PhXmlFastXMLInputFactory;
 
@@ -49,6 +50,7 @@ import com.helger.xmlparser.stax.PhXmlFastXMLInputFactory;
  *
  * @author Philip Helger
  */
+@NotThreadSafe ("JMH state with Scope.Thread")
 @State (Scope.Thread)
 @BenchmarkMode (Mode.AverageTime)
 @OutputTimeUnit (TimeUnit.MICROSECONDS)

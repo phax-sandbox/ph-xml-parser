@@ -25,6 +25,7 @@ import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.EParseApi;
 import com.helger.xmlparser.benchmark.ParseCounts;
 import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
@@ -35,6 +36,7 @@ import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
  *
  * @author Philip Helger
  */
+@NotThreadSafe
 public final class BenchReport
 {
   /** The outcome of one target on one file */
@@ -62,6 +64,7 @@ public final class BenchReport
   }
 
   /** The result of one target on one file */
+  @NotThreadSafe
   public static final class TargetResult
   {
     private final ParseTarget m_aTarget;
@@ -217,6 +220,7 @@ public final class BenchReport
   }
 
   /** The results of one file */
+  @NotThreadSafe
   public static final class FileResult
   {
     private final String m_sPath;

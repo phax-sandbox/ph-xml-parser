@@ -30,6 +30,7 @@ import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.ParseTargets.IParseWorker;
 import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
 
@@ -40,6 +41,7 @@ import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
  *
  * @author Philip Helger
  */
+@NotThreadSafe ("JMH state with Scope.Thread")
 @State (Scope.Thread)
 @BenchmarkMode (Mode.AverageTime)
 @OutputTimeUnit (TimeUnit.MICROSECONDS)

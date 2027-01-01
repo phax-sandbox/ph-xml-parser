@@ -21,11 +21,14 @@ import java.util.Random;
 
 import org.jspecify.annotations.NonNull;
 
+import com.helger.annotation.concurrent.Immutable;
+
 /**
  * Deterministic benchmark documents (fixed seeds). Each document is about the given size.
  *
  * @author Philip Helger
  */
+@Immutable
 public final class BenchData
 {
   private static final String [] WORDS = { "lorem",

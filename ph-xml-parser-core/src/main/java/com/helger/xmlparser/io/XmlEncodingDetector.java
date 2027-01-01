@@ -32,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 import com.helger.annotation.WillCloseWhenClosed;
 import com.helger.annotation.WillNotClose;
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
  * Detects the encoding of an XML entity from its first bytes, as described in XML 1.0 Appendix F
@@ -66,6 +67,7 @@ public final class XmlEncodingDetector
   }
 
   /** The result of the detection: the reader and what was found */
+  @NotThreadSafe ("hands out the decoding reader")
   public static final class Result
   {
     private final Reader m_aReader;

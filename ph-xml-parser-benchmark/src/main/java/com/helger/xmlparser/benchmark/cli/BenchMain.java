@@ -51,6 +51,7 @@ import org.openjdk.jmh.runner.options.OptionsBuilder;
 import org.openjdk.jmh.runner.options.TimeValue;
 import org.openjdk.jmh.runner.options.VerboseMode;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.CXmlParserVersion;
 import com.helger.xmlparser.benchmark.EParseApi;
 import com.helger.xmlparser.benchmark.ParseTargets;
@@ -74,6 +75,7 @@ import com.helger.xmlparser.stax.PhXmlFastXMLInputFactory;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class BenchMain
 {
   private static final String GC_ALLOC_KEY = "gc.alloc.rate.norm";

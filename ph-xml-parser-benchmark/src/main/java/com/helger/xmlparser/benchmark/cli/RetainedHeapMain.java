@@ -21,6 +21,7 @@ import java.lang.management.MemoryMXBean;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.benchmark.ParseTargets;
 import com.helger.xmlparser.benchmark.ParseTargets.ParseTarget;
 import com.helger.xmlparser.benchmark.TreeModels;
@@ -37,6 +38,7 @@ import com.helger.xmlparser.benchmark.TreeModels.ITreeModel;
  *
  * @author Philip Helger
  */
+@Immutable
 public final class RetainedHeapMain
 {
   private static final int INPUT_PER_MEASUREMENT = 10 * 1024 * 1024;
