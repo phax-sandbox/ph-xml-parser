@@ -106,7 +106,7 @@ public final class PhXmlXMLReaderFeaturesTest
     assertTrue (aReader.getFeature (F + "use-entity-resolver2"));
     assertFalse (aReader.getFeature (F + "xmlns-uris"));
     assertTrue (aReader.getFeature (F + "resolve-dtd-uris"));
-    assertFalse (aReader.getFeature (F + "xml-1.1"));
+    assertTrue (aReader.getFeature (F + "xml-1.1"));
     assertFalse (aReader.getFeature (F + "unicode-normalization-checking"));
     assertTrue (aReader.getFeature (XMLConstants.FEATURE_SECURE_PROCESSING));
     assertFalse (aReader.getFeature (PhXmlXMLReader.FEATURE_DISALLOW_DOCTYPE));
@@ -169,18 +169,22 @@ public final class PhXmlXMLReaderFeaturesTest
       // expected
     }
     // switching off what is off is fine
-    aReader.setFeature (F + "xml-1.1", false);
     aReader.setFeature (F + "unicode-normalization-checking", false);
-    for (final String sFeature : new String [] { F + "xml-1.1", F + "unicode-normalization-checking" })
-      try
-      {
-        aReader.setFeature (sFeature, true);
-        fail (sFeature);
-      }
-      catch (final SAXNotSupportedException ex)
-      {
-        // expected
-      }
+    try
+    {
+      aReader.setFeature (F + "unicode-normalization-checking", true);
+      fail ();
+    }
+    catch (final SAXNotSupportedException ex)
+    {
+      // expected
+    }
+    // XML 1.1 support can be switched off and on again
+    aReader.setFeature (PhXmlXMLReader.FEATURE_XML11, false);
+    assertFalse (aReader.getFeature (PhXmlXMLReader.FEATURE_XML11));
+    assertFalse (aReader.getSettings ().isXml11Enabled ());
+    aReader.setFeature (PhXmlXMLReader.FEATURE_XML11, true);
+    assertTrue (aReader.getFeature (PhXmlXMLReader.FEATURE_XML11));
   }
 
   @Test

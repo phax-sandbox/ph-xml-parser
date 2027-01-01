@@ -200,6 +200,19 @@ public final class XmlCharsTest
   }
 
   @Test
+  public void testXml11Char ()
+  {
+    // XML 1.1 production [2]: [#x1-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]
+    for (int c = -1; c <= 0x110000; c++)
+    {
+      final boolean bExpected = (c >= 0x1 && c <= 0xD7FF) || (c >= 0xE000 && c <= 0xFFFD) || (c >= 0x10000 && c <= 0x10FFFF);
+      assertEquals (_cp (c), Boolean.valueOf (bExpected), Boolean.valueOf (XmlChars.isXml11Char (c)));
+    }
+    assertFalse (XmlChars.isXml11Char (Integer.MIN_VALUE));
+    assertFalse (XmlChars.isXml11Char (Integer.MAX_VALUE));
+  }
+
+  @Test
   public void testXmlCharBoundaries ()
   {
     assertFalse (XmlChars.isXmlChar (0));

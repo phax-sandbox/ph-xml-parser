@@ -1,6 +1,7 @@
 # Differences between ph-xml-parser and the JDK parser
 
-ph-xml-parser follows XML 1.0 (Fifth Edition), Namespaces in XML 1.0 (Third Edition), SAX 2.0.2 and DOM Level 3 Core. The
+ph-xml-parser follows XML 1.0 (Fifth Edition), XML 1.1 (Second Edition), Namespaces in XML 1.0 (Third Edition) and 1.1
+(Second Edition), SAX 2.0.2 and DOM Level 3 Core. The
 JDK's built-in parser (a Xerces fork) differs in the points below. All of them were found by the property based
 tests (`SaxPropertyTest`, `CompactDomPropertyTest`), which compare ph-xml-parser with the JDK on random and damaged
 documents; the tests exclude exactly these cases.
@@ -20,6 +21,8 @@ documents; the tests exclude exactly these cases.
 | Names with characters that are name characters only in the 5th edition (e.g. U+07E9, U+0E01 as start character, supplementary characters) | XML 1.0 5th edition, productions [4] and [4a]; the JDK implements the 4th edition rules. Not with the property `PROPERTY_NAME_RULES` set to `FOURTH_EDITION`: then exactly the JDK's names are accepted |
 | `<?xml version="1.2"?>` (any 1.x other than 1.0) | XML 1.0 5th edition, section 2.8: process as 1.0 |
 | Undeclared entity in an attribute value of a document whose internal subset has parameter entity references (not standalone) | XML 1.0 section 4.1, WFC/VC Entity Declared: a validity error only, as in content |
+| XML 1.1: a reference to a general entity in an attribute value (`<a x="&e;"/>`, also in the replacement text of an entity); the JDK reports "The entity was referenced, but not declared" | XML 1.1 section 3.1, production [10] `AttValue` |
+| XML 1.1: a processing instruction without data but with white space after the target (`<?pi ?>`) as the very last thing of the document; the JDK reports "XML document structures must start and end within the same entity" | XML 1.1 production [16] `PI` |
 
 ## Different events or trees
 
@@ -30,6 +33,7 @@ documents; the tests exclude exactly these cases.
 | DOM with `setExpandEntityReferences (false)` | entity reference nodes contain the expansion (DOM spec) | entity reference nodes are empty and their content is missing from the tree |
 | DOM `textContent` of an element with element content white space | included (DOM Level 3) | left out |
 | `Document.getInputEncoding ()` for a character stream | `null` | "UTF-16" |
+| XML 1.1 without namespace processing: a literal TAB in an attribute value | a space (section 3.3.3) | kept as TAB (LF and NEL do become spaces) |
 
 ## StAX
 
@@ -50,6 +54,9 @@ It differs in these points:
 | DTD event text with `SUPPORT_DTD=false` or parameter entity references | the document type declaration as written | partly replaced |
 | `Location.getCharacterOffset ()` | always -1 | the character offset |
 | `XMLEventReader.getElementText ()` over a reference to an external entity that is not read (not replacing, no external entities) | the entity adds nothing (it has no replacement text) | the absolute system ID of the entity is added as if it were text |
+| XML 1.1: namespace declarations with namespace processing | namespaces only, as for XML 1.0 | also reported as attributes in the namespace `http://www.w3.org/2000/xmlns/` |
+| XML 1.1: encoding and standalone declaration | `getCharacterEncodingScheme ()`, `standaloneSet ()` and `isStandalone ()` as declared | `null`, `false`, `false` |
+| XML 1.1 with `IS_NAMESPACE_AWARE` set to `false` | names are not checked for namespaces | namespaces are processed anyway: an unbound prefix is an error |
 
 ## XInclude
 

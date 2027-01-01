@@ -231,7 +231,7 @@ public final class PhXmlSAXParserFactoryTest
     {
       // expected
     }
-    for (final String sFeature : new String [] { F + "xml-1.1", F + "unicode-normalization-checking", F + "is-standalone" })
+    for (final String sFeature : new String [] { F + "unicode-normalization-checking", F + "is-standalone" })
       try
       {
         aSPF.setFeature (sFeature, true);

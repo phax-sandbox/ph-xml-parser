@@ -55,6 +55,8 @@ public final class SaxPropertyTest
   private static final IGenerator <String> DOCS_NS = new RandomXmlGenerator (true, false, 4);
   private static final IGenerator <String> DOCS_NS_DTD = new RandomXmlGenerator (true, true, 4);
   private static final IGenerator <String> DOCS_NO_NS = new RandomXmlGenerator (false, true, 4);
+  private static final IGenerator <String> DOCS_11_NS_DTD = new RandomXmlGenerator (true, true, 4).setXml11 (true);
+  private static final IGenerator <String> DOCS_11_NO_NS = new RandomXmlGenerator (false, true, 4).setXml11 (true);
 
   /** A reader that returns at most n characters per call */
   private static final class ChunkedReader extends FilterReader
@@ -126,37 +128,56 @@ public final class SaxPropertyTest
   }
 
   @Test
+  public void testSameEventsAsJdkXml11 ()
+  {
+    new PropertyChecker ().forAll (DOCS_11_NS_DTD, sXml -> _assertSameAsJdk (sXml, true));
+    new PropertyChecker ().forAll (DOCS_11_NO_NS, sXml -> _assertSameAsJdk (sXml, false));
+  }
+
+  private static void _assertInvariant (@NonNull final String sXml, final int nBufSize, final int nChunk) throws Exception
+  {
+    final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
+                                                                                               null),
+                                                                      true,
+                                                                      EParserFlavour.FAST,
+                                                                      -1,
+                                                                      true);
+    final SaxEventRecorder.Result aSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new ChunkedReader (new NonBlockingStringReader (sXml),
+                                                                                                                    nChunk),
+                                                                                                 null),
+                                                                        true,
+                                                                        EParserFlavour.COMPACT,
+                                                                        nBufSize,
+                                                                        true);
+    final byte [] aBytes = sXml.getBytes (StandardCharsets.UTF_8);
+    final SaxEventRecorder.Result aBytesSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
+                                                                                                      new ChunkedInputStream (new NonBlockingByteArrayInputStream (aBytes),
+                                                                                                                              nChunk)),
+                                                                             true,
+                                                                             EParserFlavour.COMPACT,
+                                                                             nBufSize,
+                                                                             true);
+    assertTrue (aRef.error (), aRef.isSuccess ());
+    assertEquals (sXml, aRef.events (), aSmall.events ());
+    assertEquals (sXml, aRef.events (), aBytesSmall.events ());
+  }
+
+  @Test
   public void testBufferSizeAndChunkingInvariance ()
   {
     new PropertyChecker ().forAll (DOCS_NS_DTD,
                                    Generators.ints (1, 40),
                                    Generators.ints (1, 7),
-                                   (sXml, aBufSize, aChunk) -> {
-                                     final SaxEventRecorder.Result aRef = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new NonBlockingStringReader (sXml),
-                                                                                                                                null),
-                                                                                                       true,
-                                                                                                       EParserFlavour.FAST,
-                                                                                                       -1,
-                                                                                                       true);
-                                     final SaxEventRecorder.Result aSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (new ChunkedReader (new NonBlockingStringReader (sXml),
-                                                                                                                                                     aChunk.intValue ()),
-                                                                                                                                  null),
-                                                                                                         true,
-                                                                                                         EParserFlavour.COMPACT,
-                                                                                                         aBufSize.intValue (),
-                                                                                                         true);
-                                     final byte [] aBytes = sXml.getBytes (StandardCharsets.UTF_8);
-                                     final SaxEventRecorder.Result aBytesSmall = SaxEventRecorder.parsePhXml (SaxEventRecorder.source (null,
-                                                                                                                                       new ChunkedInputStream (new NonBlockingByteArrayInputStream (aBytes),
-                                                                                                                                                               aChunk.intValue ())),
-                                                                                                              true,
-                                                                                                              EParserFlavour.COMPACT,
-                                                                                                              aBufSize.intValue (),
-                                                                                                              true);
-                                     assertTrue (aRef.error (), aRef.isSuccess ());
-                                     assertEquals (sXml, aRef.events (), aSmall.events ());
-                                     assertEquals (sXml, aRef.events (), aBytesSmall.events ());
-                                   });
+                                   (sXml, aBufSize, aChunk) -> _assertInvariant (sXml, aBufSize.intValue (), aChunk.intValue ()));
+  }
+
+  @Test
+  public void testBufferSizeAndChunkingInvarianceXml11 ()
+  {
+    new PropertyChecker ().forAll (DOCS_11_NS_DTD,
+                                   Generators.ints (1, 40),
+                                   Generators.ints (1, 7),
+                                   (sXml, aBufSize, aChunk) -> _assertInvariant (sXml, aBufSize.intValue (), aChunk.intValue ()));
   }
 
   private static final String [] ENCODINGS = { "UTF-8",

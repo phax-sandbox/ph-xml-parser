@@ -1,6 +1,6 @@
 # ph-xml-parser
 
-A JAXP compliant XML 1.0 parser in pure Java 21 - SAX, DOM and StAX, in a **fast** and a **compact** (memory saving)
+A JAXP compliant XML 1.0 and 1.1 parser in pure Java 21 - SAX, DOM and StAX, in a **fast** and a **compact** (memory saving)
 flavour, with no runtime dependencies.
 
 > **Experimental.**
@@ -8,10 +8,10 @@ flavour, with no runtime dependencies.
 > APIs and module layout may change without notice.
 
 Status:
-* Passes **all 2,001 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923) in all eight modes: SAX
-  and StAX, each in the fast and compact flavour, non-validating and validating (with DTD validity constraints),
-  including the canonical output comparisons.
-  Not applicable: 584 tests for XML 1.1 or only for editions 1 to 4.
+* Passes **all 2,272 applicable tests** of the W3C XML Conformance Test Suite (xmlts20130923), XML 1.1 and
+  Namespaces 1.1 included, in all eight modes: SAX and StAX, each in the fast and compact flavour, non-validating and
+  validating (with DTD validity constraints), including the canonical output comparisons.
+  Not applicable: 313 tests only for editions 1 to 4 of XML 1.0.
 * Faster than the JDK's built-in parser, Apache Xerces, Woodstox, BFO SAX and MXParser on all benchmark documents
   (SAX: 1.35 to 2.3 times the JDK's speed; DOM with traversal: up to 2.9 times), see
   [the benchmark report](docs/benchmarks/2026-12-09-initial.md).
@@ -89,9 +89,16 @@ Both read exactly the same language and report the same events.
 
 ## Features
 
-* XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition).
-  Documents labelled 1.1 (or any 1.x) are processed
-  as 1.0, as section 2.8 requires; XML 1.1 itself is out of scope.
+* XML 1.0 (Fifth Edition), XML 1.1 (Second Edition), Namespaces in XML 1.0 (Third Edition) and Namespaces in XML 1.1
+  (Second Edition).
+  A document labelled 1.1 is parsed by the rules of XML 1.1; any other 1.x is processed as 1.0, as XML 1.0 section 2.8
+  requires.
+  The differences are decided once per document, so that XML 1.0 documents pay nearly nothing for the XML 1.1
+  support.
+  Unicode normalisation is not checked (optional in XML 1.1).
+  Opt out of XML 1.1 (documents labelled 1.1 are then parsed as 1.0): the SAX feature `http://xml.org/sax/features/xml-1.1`
+  (`PhXmlXMLReader.FEATURE_XML11`) set to `false` (SAX parser, DOM factory feature, StAX factory property),
+  `XmlParserSettings.setXml11Enabled (false)`.
   Opt in: the name rules of the fourth edition (Appendix B), as the JDK parser applies them, with the property
   `PhXmlXMLReader.PROPERTY_NAME_RULES` set to `EXmlNameRules.FOURTH_EDITION` (SAX parser, DOM factory attribute,
   StAX factory property).
@@ -258,6 +265,17 @@ v0.1.0 - work in progress
   for the DOM factories as attribute and for the StAX factory, `XmlParserSettings.setNameRules`): opt in to the name
   rules of XML 1.0 (Fourth Edition), Appendix B, with `EXmlNameRules.FOURTH_EDITION`.
   The JDK parser applies these rules, so the parser then accepts and rejects exactly the names the JDK parser does
+* XML 1.1 and Namespaces in XML 1.1 (on by default, the SAX feature `xml-1.1` is now `true` and writable): the line
+  ends NEL, LSEP and CR NEL, the restricted characters #x7F-#x9F only as character references, character references
+  to the control characters #x1-#x1F, the name rules of XML 1.1 (also with `EXmlNameRules.FOURTH_EDITION` set) and
+  the undeclaration of prefixes (`xmlns:p=""`).
+  Documents labelled 1.1 were parsed as XML 1.0 before; `XmlParserSettings.setXml11Enabled (false)` or the feature
+  set to `false` keeps that.
+  The differences are decided once per document (other stop tables, line end normalisation in `fill ()`), so that XML
+  1.0 documents pay nearly nothing for them.
+  The W3C suite runs its XML 1.1 and Namespaces 1.1 tests too (2,272 applicable tests, 100 %); `SaxPropertyTest` and
+  `StaxPropertyTest` compare random XML 1.1 documents with the JDK (its XML 1.1 bugs are listed in
+  `docs/jdk-differences.md`)
   (checked for every character of the Basic Multilingual Plane).
   The default stays the fifth edition.
 * Coverage gate: `mvn install -Pcoverage` fails a module below 90 % instruction coverage of its unit tests; unit tests

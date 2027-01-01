@@ -1078,7 +1078,7 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
     }
     if (!bAny || i >= aValue.length)
       throw fatal ("Invalid character reference in entity replacement text");
-    if (!XmlChars.isXmlChar (nValue))
+    if (!isCharRefValue (nValue))
       throw fatal ("The character reference refers to an invalid XML character");
     return new int [] { nValue, i + 1 };
   }

@@ -78,8 +78,11 @@ public abstract class AbstractScannerBase implements Locator2
   protected final XmlParserSettings m_aSettings;
   /** The symbol table that interns all names */
   protected final SymbolTable m_aSymbols;
-  /** The name rules of the settings (fixed for the life of the scanner, as are the settings) */
-  protected final EXmlNameRules m_eNameRules;
+  /**
+   * The name rules of the current document: those of the settings, in an XML 1.1 document always
+   * {@link EXmlNameRules#FIFTH_EDITION} (the name rules of XML 1.1)
+   */
+  protected EXmlNameRules m_eNameRules;
   /** The receiver of warnings, errors and fatal errors, may be <code>null</code> */
   protected ErrorHandler m_aErrorHandler;
 
@@ -126,6 +129,12 @@ public abstract class AbstractScannerBase implements Locator2
   // the version and encoding of the document entity
   /** The version from the XML declaration of the document entity, <code>null</code> if none */
   protected String m_sXmlVersion;
+  /**
+   * <code>true</code> if the document is parsed by the rules of XML 1.1: version "1.1" in the XML
+   * declaration and {@link XmlParserSettings#isXml11Enabled()}. The rules then apply to all
+   * entities of the document (XML 1.1 section 4.3.4).
+   */
+  protected boolean m_bXml11;
   /**
    * The encoding of the document entity (declared or detected), <code>null</code> for a character
    * stream
@@ -394,7 +403,16 @@ public abstract class AbstractScannerBase implements Locator2
         }
         if (nRead > 0)
         {
-          m_nEnd += nRead;
+          if (aFrame.m_bXml11LineEnds)
+          {
+            // a chunk of only the LF or NEL after a CR of the previous chunk: read again
+            final int nNewEnd = _normaliseXml11LineEnds (aFrame, m_nEnd, m_nEnd + nRead);
+            if (nNewEnd == m_nEnd)
+              continue;
+            m_nEnd = nNewEnd;
+          }
+          else
+            m_nEnd += nRead;
           return true;
         }
         // A reader may return 0 without being at the end: read again
@@ -404,6 +422,48 @@ public abstract class AbstractScannerBase implements Locator2
     {
       throw fatal ("Invalid byte sequence in the encoding of the entity: " + ex.getMessage ());
     }
+  }
+
+  /**
+   * Normalises the line ends of XML 1.1 (section 2.11) in a range of the current buffer in place:
+   * CR LF, CR NEL, CR, NEL and LSEP each become one LF. The range is compacted; a CR at its end is
+   * remembered in the frame, so that an LF or NEL at the start of the next range is dropped.
+   *
+   * @param aFrame
+   *        The current frame
+   * @param nFrom
+   *        The first index of the range
+   * @param nTo
+   *        The end index of the range (exclusive)
+   * @return The new end index of the range
+   */
+  private int _normaliseXml11LineEnds (@NonNull final InputFrame aFrame, final int nFrom, final int nTo)
+  {
+    final char [] aBuf = m_aBuf;
+    boolean bAfterCR = aFrame.m_bXml11AfterCR;
+    int nW = nFrom;
+    for (int nR = nFrom; nR < nTo; nR++)
+    {
+      final char c = aBuf[nR];
+      if (bAfterCR)
+      {
+        bAfterCR = false;
+        if (c == '\n' || c == 0x85)
+          continue;
+      }
+      if (c == '\r')
+      {
+        aBuf[nW++] = '\n';
+        bAfterCR = true;
+      }
+      else
+        if (c == 0x85 || c == 0x2028)
+          aBuf[nW++] = '\n';
+        else
+          aBuf[nW++] = c;
+    }
+    aFrame.m_bXml11AfterCR = bAfterCR;
+    return nW;
   }
 
   /**
@@ -634,12 +694,20 @@ public abstract class AbstractScannerBase implements Locator2
       return c;
     if (c < 0x20)
     {
-      if (c != '\n' && c != '\t' && c != '\r')
+      // XML 1.1: the replacement text of an internal entity may contain every control character
+      // but #x0, as it can only come from a character reference
+      if (c != '\n' && c != '\t' && c != '\r' && !(m_bXml11 && m_aFrame.m_aReader == null && c != 0))
         throw fatal ("Invalid XML character " + charDesc (c));
       return c;
     }
     if (c < 0xD800)
+    {
+      // XML 1.1: the restricted characters #x7F-#x9F (#x85 is a line end and never gets here) only
+      // as character references, i.e. not in text read from an entity
+      if (c >= 0x7F && c <= 0x9F && m_bXml11 && m_aFrame.m_aReader != null)
+        throw fatal ("The restricted character " + charDesc (c) + " must be written as a character reference in XML 1.1");
       return c;
+    }
     if (c <= 0xDBFF)
     {
       final int c2 = peek ();
@@ -819,6 +887,17 @@ public abstract class AbstractScannerBase implements Locator2
   }
 
   /**
+   * @param nCodePoint
+   *        The value of a character reference
+   * @return <code>true</code> if a character reference may refer to it: a character of XML 1.0, or
+   *         of XML 1.1 in an XML 1.1 document (control characters but #x0 included).
+   */
+  protected final boolean isCharRefValue (final int nCodePoint)
+  {
+    return m_bXml11 ? XmlChars.isXml11Char (nCodePoint) : XmlChars.isXmlChar (nCodePoint);
+  }
+
+  /**
    * Scans a character reference after the leading <code>&amp;#</code>.
    *
    * @return The code point
@@ -863,7 +942,7 @@ public abstract class AbstractScannerBase implements Locator2
       throw fatal ("Invalid character reference: digits expected");
     if (c != ';')
       throw fatal ("Invalid character reference: ';' expected but found " + charDesc (c));
-    if (!XmlChars.isXmlChar (nValue))
+    if (!isCharRefValue (nValue))
       throw fatal ("The character reference refers to an invalid XML character (#x" +
                    Integer.toHexString (nValue).toUpperCase (Locale.ROOT) +
                    ")");
@@ -986,6 +1065,9 @@ public abstract class AbstractScannerBase implements Locator2
   {
     tokReset ();
     final boolean bNormEOL = m_aFrame.m_aReader != null;
+    // XML 1.1: the fast run also stops at the restricted characters #x7F-#x9F, i.e. at everything
+    // but ASCII, and readCheckedCodePoint decides
+    final int nFastEnd = m_bXml11 ? 0x7F : 0xD800;
     while (true)
     {
       // fast run: stops at control characters and line ends, surrogates and #xFFFE/#xFFFF (all
@@ -997,7 +1079,7 @@ public abstract class AbstractScannerBase implements Locator2
       while (nPos < nEnd)
       {
         final char c = aBuf[nPos];
-        if ((c < 0x20) || (c >= 0xD800) || (c == '-'))
+        if ((c < 0x20) || (c >= nFastEnd) || (c == '-'))
           break;
         nPos++;
       }
@@ -1066,6 +1148,8 @@ public abstract class AbstractScannerBase implements Locator2
     if (!skipWS ())
       throw fatal ("White space is required between the processing instruction target and its data");
     final boolean bNormEOL = m_aFrame.m_aReader != null;
+    // as for comments
+    final int nFastEnd = m_bXml11 ? 0x7F : 0xD800;
     while (true)
     {
       final char [] aBuf = m_aBuf;
@@ -1075,7 +1159,7 @@ public abstract class AbstractScannerBase implements Locator2
       while (nPos < nEnd)
       {
         final char c = aBuf[nPos];
-        if ((c < 0x20) || (c >= 0xD800) || (c == '?'))
+        if ((c < 0x20) || (c >= nFastEnd) || (c == '?'))
           break;
         nPos++;
       }
@@ -1149,6 +1233,26 @@ public abstract class AbstractScannerBase implements Locator2
    */
   protected final void scanXmlDeclIfPresent (final boolean bTextDecl,
                                              @NonNull final InputFrame aFrame) throws IOException, SAXException
+  {
+    _scanXmlDeclIfPresent (bTextDecl, aFrame);
+    if (!bTextDecl)
+    {
+      // the version of the document entity decides for the whole document (XML 1.1 section 4.3.4)
+      m_bXml11 = m_aSettings.isXml11Enabled () && "1.1".equals (aFrame.m_sVersion);
+      // the name rules of XML 1.1 are those of XML 1.0 (Fifth Edition)
+      m_eNameRules = m_bXml11 ? EXmlNameRules.FIFTH_EDITION : m_aSettings.getNameRules ();
+    }
+    if (m_bXml11)
+    {
+      // NEL and LSEP are only recognised after the declaration (XML 1.1 section 2.11): normalise
+      // what is already in the buffer, fill () does the rest
+      aFrame.m_bXml11LineEnds = true;
+      m_nEnd = _normaliseXml11LineEnds (aFrame, m_nPos, m_nEnd);
+    }
+  }
+
+  private void _scanXmlDeclIfPresent (final boolean bTextDecl,
+                                      @NonNull final InputFrame aFrame) throws IOException, SAXException
   {
     // The white space after "<?xml" distinguishes the declaration from a PI such as
     // "<?xml-stylesheet"

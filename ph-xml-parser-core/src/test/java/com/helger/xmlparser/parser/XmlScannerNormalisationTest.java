@@ -77,8 +77,11 @@ public final class XmlScannerNormalisationTest
   {
     // XML 1.0 does not treat NEL (#x85) and LS (#x2028) as line ends (only XML 1.1 does)
     _assertTokens ("<a>x\u0085y z\r\u0085</a>", "<a>", "T[x\u0085y z\n\u0085]", "</a>", "EOD");
-    // even in a document labelled 1.1
-    _assertTokens ("<?xml version='1.1'?><a>x\u0085y\r\u0085</a>", "<a>", "T[x\u0085y\n\u0085]", "</a>", "EOD");
+    // nor in a document labelled 1.1 when XML 1.1 support is off
+    for (final XmlParserSettings aSettings : SETTINGS)
+      assertEquals (Arrays.asList ("<a>", "T[x\u0085y\n\u0085]", "</a>", "EOD"),
+                    ScannerTestHelper.merge (ScannerTestHelper.tokens (aSettings.clone ().setXml11Enabled (false),
+                                                                       "<?xml version='1.1'?><a>x\u0085y\r\u0085</a>")));
 
     final XmlScanner aScanner = ScannerTestHelper.createScanner (new XmlParserSettings ());
     aScanner.setInput (ScannerTestHelper.source ("<a>\u0085 <b/></a>"));

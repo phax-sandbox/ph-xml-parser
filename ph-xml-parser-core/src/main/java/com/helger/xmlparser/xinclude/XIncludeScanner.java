@@ -872,7 +872,8 @@ public final class XIncludeScanner extends XmlScanner
     for (int i = 0; i < aSB.length (); i++)
     {
       final int nCP = aSB.codePointAt (i);
-      if (!XmlChars.isXmlChar (nCP))
+      // in an XML 1.1 document the characters of XML 1.1, as a character reference could give them
+      if (!isCharRefValue (nCP))
         throw fatal ("The text included from '" +
                      m_sLocation +
                      "' contains the character U+" +

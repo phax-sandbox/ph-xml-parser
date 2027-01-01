@@ -7,12 +7,12 @@ the price paid. Measured figures are from the [benchmark reports](benchmarks/).
 
 | Decision | Reason |
 |---|---|
-| XML 1.0 (Fifth Edition) and Namespaces in XML 1.0 (Third Edition) only | XML 1.1 is hardly used. A document labelled 1.1 (or any 1.x) is processed as 1.0, as XML 1.0 5th edition section 2.8 requires. |
+| XML 1.0 (Fifth Edition) and XML 1.1 (Second Edition), Namespaces in XML 1.0 (Third Edition) and 1.1 (Second Edition) | XML 1.1 is rarely used, so its support must cost XML 1.0 documents (nearly) nothing, see [XML 1.1](#xml-11). A document labelled 1.1 is parsed by the rules of XML 1.1 (can be switched off: `XmlParserSettings.setXml11Enabled`, SAX feature `xml-1.1`); any other 1.x is processed as 1.0, as XML 1.0 5th edition section 2.8 requires. |
 | Pure Java 21, no runtime dependencies | The parser must be usable as a drop-in JAXP implementation anywhere. jspecify and ph-annotations are `optional` (annotations only); ph-commons is used in tests only. |
 | JAXP (`SAXParserFactory`, `DocumentBuilderFactory`, `XMLInputFactory`) as the public API | Applications switch parsers without code changes. |
 | Replacing the JDK default is opt-in (`ph-xml-parser-jaxp-services`) | Adding `ph-xml-parser-core`/`ph-xml-parser-dom` to a class path must not silently change the parser that other libraries get from `SAXParserFactory.newInstance ()`. |
-| The W3C XML Conformance Test Suite is a 100 % gate | All 2,001 applicable tests pass in all four modes (fast/compact, non-validating/validating), including the canonical output comparisons. There is no accepted-failure list. |
-| Not supported: XML 1.1 rules; XInclude only for SAX and DOM, without the `xpointer()` scheme | See [XInclude](#xinclude). |
+| The W3C XML Conformance Test Suite is a 100 % gate | All 2,272 applicable tests (XML 1.0 5th edition, XML 1.1, both Namespaces recommendations) pass in all eight modes (SAX/StAX, fast/compact, non-validating/validating), including the canonical output comparisons. There is no accepted-failure list. |
+| Not supported: Unicode normalisation checking of XML 1.1 (optional, section 2.13); XInclude only for SAX and DOM, without the `xpointer()` scheme | See [XInclude](#xinclude). |
 
 ## One pull scanner for SAX and DOM
 
@@ -64,13 +64,49 @@ of the current token. The SAX reader (`PhXmlXMLReader`) and both DOM builders (`
   JDK parser's acceptance of names: a second pair of bit sets, built from the ranges of productions [85] to [89]
   as the specification lists them.
   Both rules agree on ASCII, so the inline ASCII path of name scanning is the same for both; only the path for other
-  characters reads the rules (fixed per scanner, as are its settings).
+  characters reads the rules (those of the settings, in an XML 1.1 document always the 5th edition, whose name rules
+  are those of XML 1.1).
   `XmlName` keeps the QName check under both rules, because the symbol table outlives a change of the settings.
   `NameRulesTest` compares the acceptance with the JDK for every character of the Basic Multilingual Plane.
 * The hot loops for text and attribute values use two 64K entry tables (`TEXT_STOP`, `ATTR_STOP`): one array load per
   character decides whether the character can simply be taken or needs attention (`<`, `&`, `]`, CR, invalid
   characters, surrogates, ...). 128 KB of tables are a good price for a branch-poor loop over every character of the
   document.
+
+## XML 1.1
+
+XML 1.1 support must not slow down XML 1.0 documents.
+Everything that differs is decided once per document, after the XML declaration, and kept out of the hot loops:
+
+* **One flag per document:** `AbstractScannerBase.m_bXml11` is set after the XML declaration of the document entity
+  (version "1.1" and `XmlParserSettings.isXml11Enabled`, default on).
+  The rules of XML 1.1 then apply to all entities of the document, also to XML 1.0 external entities (XML 1.1
+  section 4.3.4).
+* **Line ends (NEL, LSEP, CR NEL) are normalised in `fill ()`:** for the frames of an XML 1.1 document, after the XML
+  or text declaration of the entity (NEL and LSEP are not recognised before, section 2.11), `fill ()` rewrites the
+  newly read characters in place: CR LF, CR NEL, CR, NEL and LSEP each become one LF.
+  A CR at the end of a chunk is remembered in the frame, so that an LF or NEL at the start of the next chunk is
+  dropped.
+  The scanner after it sees only LF, so none of its line end code changed; an XML 1.0 document pays one boolean check
+  per `fill ()`.
+* **Restricted characters through other stop tables:** #x7F-#x9F may only occur as character references in XML 1.1.
+  The text and attribute loops take their stop table once per call: `XmlChars.TEXT_STOP`/`ATTR_STOP` for XML 1.0,
+  otherwise the tables of `Xml11Chars`.
+  Those are in a class of their own, so that their 256 KB are only created when the first XML 1.1 document is
+  parsed.
+  The restriction applies to text read from an entity only: the replacement text of an internal entity can contain
+  every character but #x0, as control characters can only get into it through character references.
+  So there are two pairs of XML 1.1 tables, one for frames with a reader and one for replacement text.
+* **Comments, PIs and CDATA sections:** their fast runs stop at characters below #x20 or from #xD800 on; in an XML 1.1
+  document from #x7F on (one local computed per call), and the slow path (`readCheckedCodePoint`) decides.
+  Non-ASCII text in comments and PIs of XML 1.1 documents is therefore slower, which does not matter in practice.
+* **Character references:** `isCharRefValue` accepts the characters of XML 1.1 (#x1-#x1F included) in an XML 1.1
+  document; it is not on a hot path.
+* **Namespaces in XML 1.1:** `xmlns:p=""` undeclares the prefix.
+  The binding is kept with the URI "" (as for the default namespace), and the lookup treats "" of a prefix as
+  unbound; XML 1.0 documents never bind a prefix to "".
+* **Not done:** Unicode normalisation checking (optional in XML 1.1 section 2.13), so the SAX feature
+  `unicode-normalization-checking` stays `false`.
 
 ## Encodings
 
@@ -256,9 +292,11 @@ that the performance claims can be checked against real data, not only the gener
 
 ## Testing strategy
 
-* **Conformance:** the W3C suite in four modes, 100 % gate (module `ph-xml-parser-conformance`, `mvn verify -Pconformance`).
+* **Conformance:** the W3C suite in eight modes, 100 % gate (module `ph-xml-parser-conformance`, `mvn verify -Pconformance`).
 * **Differential property tests** (ph-unittest-property): random documents must give the same SAX events / DOM trees /
   StAX events as the JDK parser; damaged documents must be rejected as the JDK rejects them (minus the documented JDK deviations).
+  Random XML 1.1 documents (NEL, LSEP and CR NEL line ends, character references to control characters, prefix
+  undeclarations) too, where the JDK's XML 1.1 support has more bugs than its XML 1.0 support.
 * **Invariance properties:** the same events for buffer sizes down to one character, input arriving one byte at a time,
   17 encodings and both flavours. These target the buffer invariant and the entity frames, the most error-prone parts.
 * **Reference model properties:** expectations computed by the test from the specification text, independent of the

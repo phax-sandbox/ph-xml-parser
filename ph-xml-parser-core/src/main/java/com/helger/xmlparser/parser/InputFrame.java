@@ -61,4 +61,9 @@ final class InputFrame
   boolean m_bReported;
   // the frame is a parameter entity referenced between declarations (not inside one)
   boolean m_bBetweenDecls;
+  // XML 1.1 document: fill () normalises the line ends of XML 1.1 (set after the XML or text
+  // declaration of the entity)
+  boolean m_bXml11LineEnds;
+  // the last character normalised by fill () was a CR, so an LF or NEL directly after it is dropped
+  boolean m_bXml11AfterCR;
 }

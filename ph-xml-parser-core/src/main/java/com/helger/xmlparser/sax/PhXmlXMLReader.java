@@ -78,6 +78,12 @@ public class PhXmlXMLReader implements XMLReader
   public static final String FEATURE_XINCLUDE_FIXUP_BASE_URIS = "http://apache.org/xml/features/xinclude/fixup-base-uris";
   /** Apache Xerces feature: xml:lang attributes on included elements (default on) */
   public static final String FEATURE_XINCLUDE_FIXUP_LANGUAGE = "http://apache.org/xml/features/xinclude/fixup-language";
+  /**
+   * SAX feature: XML 1.1 is supported (default on). Switched off, a document labelled "1.1" is
+   * parsed as XML 1.0 (see {@link XmlParserSettings#setXml11Enabled(boolean)}). Writable here,
+   * unlike in SAX, where the feature is read-only.
+   */
+  public static final String FEATURE_XML11 = SAX_FEATURE + "xml-1.1";
   /** Property for the parser flavour (value: {@link EParserFlavour} or its name) */
   public static final String PROPERTY_FLAVOUR = "http://helger.com/ph-xml-parser/properties/flavour";
   /**
@@ -178,9 +184,10 @@ public class PhXmlXMLReader implements XMLReader
         return m_bUseEntityResolver2;
       case SAX_FEATURE + "xmlns-uris":
         return m_aSettings.isXmlnsURIs ();
+      case FEATURE_XML11:
+        return m_aSettings.isXml11Enabled ();
       case SAX_FEATURE + "unicode-normalization-checking":
-      case SAX_FEATURE + "xml-1.1":
-        // XML 1.1 is out of scope and Unicode normalisation is not checked
+        // Unicode normalisation is not checked (optional in XML 1.1 section 2.13)
         return false;
       case SAX_FEATURE + "is-standalone":
         // the standalone declaration is only known once the XML declaration has been read
@@ -252,8 +259,11 @@ public class PhXmlXMLReader implements XMLReader
         if (!bValue)
           throw new SAXNotSupportedException ("Feature '" + sName + "' cannot be switched off");
         break;
+      case FEATURE_XML11:
+        _changed ();
+        m_aSettings.setXml11Enabled (bValue);
+        break;
       case SAX_FEATURE + "unicode-normalization-checking":
-      case SAX_FEATURE + "xml-1.1":
         if (bValue)
           throw new SAXNotSupportedException ("Feature '" + sName + "' cannot be switched on");
         break;

@@ -26,7 +26,9 @@ import com.helger.annotation.concurrent.Immutable;
  * checks of the hot loops use the ASCII flag table {@link #ASCII_FLAGS}; everything else is a range
  * check or a bit set lookup for the Basic Multilingual Plane. The name checks also exist for the
  * name rules of XML 1.0 (Fourth Edition), Appendix B ({@link EXmlNameRules}), which the JDK parser
- * applies; both rules agree on all ASCII characters.
+ * applies; both rules agree on all ASCII characters. The name rules of XML 1.1 are those of the 5th
+ * edition; {@link #isXml11Char(int)} is production [2] of XML 1.1 (the stop tables of XML 1.1
+ * documents are in {@link Xml11Chars}).
  *
  * @author Philip Helger
  */
@@ -918,6 +920,24 @@ public final class XmlChars
       return nCodePoint == 0x9 || nCodePoint == 0xA || nCodePoint == 0xD;
     if (nCodePoint < 0xD800)
       return true;
+    if (nCodePoint < 0xE000)
+      return false;
+    if (nCodePoint < 0x10000)
+      return nCodePoint != 0xFFFE && nCodePoint != 0xFFFF;
+    return nCodePoint <= 0x10FFFF;
+  }
+
+  /**
+   * @param nCodePoint
+   *        A code point
+   * @return <code>true</code> if it is a legal XML 1.1 character (XML 1.1 production [2]): every
+   *         code point except #x0, the surrogates, #xFFFE and #xFFFF. The restricted characters
+   *         (production [2a]) are included, as they are allowed as character references.
+   */
+  public static boolean isXml11Char (final int nCodePoint)
+  {
+    if (nCodePoint < 0xD800)
+      return nCodePoint > 0;
     if (nCodePoint < 0xE000)
       return false;
     if (nCodePoint < 0x10000)

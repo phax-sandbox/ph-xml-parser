@@ -249,6 +249,8 @@ public class XmlScanner extends AbstractDtdScanner
     m_nEntityExpansions = 0;
     m_nTotalEntitySize = 0;
     m_sXmlVersion = null;
+    m_bXml11 = false;
+    m_eNameRules = m_aSettings.getNameRules ();
     m_sDocEncoding = null;
     m_sDeclaredEncoding = null;
     m_nStandalone = 0;
@@ -482,8 +484,8 @@ public class XmlScanner extends AbstractDtdScanner
   /**
    * @param i
    *        Index of the namespace declaration, 0-based, less than {@link #getNamespaceDeclCount()}
-   * @return The declared namespace URI of the current element, "" if the default namespace is
-   *         undeclared
+   * @return The declared namespace URI of the current element, "" if the default namespace or (XML
+   *         1.1) the prefix is undeclared
    */
   @NonNull
   public String getNamespaceDeclURI (final int i)
@@ -517,7 +519,8 @@ public class XmlScanner extends AbstractDtdScanner
   /**
    * @param i
    *        Index of the binding, 0-based, less than {@link #getNamespaceBindingCount()}
-   * @return The URI of the binding, "" if the default namespace is undeclared
+   * @return The URI of the binding, "" if the default namespace or (XML 1.1) the prefix is
+   *         undeclared
    */
   @NonNull
   public String getNamespaceBindingURI (final int i)
@@ -655,7 +658,11 @@ public class XmlScanner extends AbstractDtdScanner
     // from the top, so that the innermost declaration wins
     for (int i = m_nNsCount - 1; i >= 0; i--)
       if (aPrefixes[i] == sPrefix)
-        return m_aNsURIs[i];
+      {
+        final String sURI = m_aNsURIs[i];
+        // Namespaces in XML 1.1: a prefix undeclared with xmlns:p="" is unbound
+        return sURI.isEmpty () && !sPrefix.isEmpty () ? null : sURI;
+      }
     // "xml" is bound by definition and needs no declaration; an undeclared default namespace is
     // no namespace
     if (sPrefix == "xml")
@@ -727,7 +734,8 @@ public class XmlScanner extends AbstractDtdScanner
                 throw fatal ("The namespace '" + XML_NS_URI + "' must only be bound to the prefix 'xml'");
             if (sURI == XMLNS_NS_URI)
               throw fatal ("The namespace '" + XMLNS_NS_URI + "' must not be declared");
-            if (sURI.isEmpty ())
+            // Namespaces in XML 1.1 section 5: a prefix may be undeclared in an XML 1.1 document
+            if (sURI.isEmpty () && !m_bXml11)
               throw fatal ("The prefix '" + sPrefix + "' must not be undeclared (empty namespace name) in XML 1.0");
             // "xml" is predeclared: a (correct) declaration binds nothing and reports no prefix mapping
             if (sPrefix != "xml")
@@ -850,7 +858,7 @@ public class XmlScanner extends AbstractDtdScanner
       final int nEnd = m_nEnd;
       int nPos = m_nPos;
       final int nRunStart = nPos;
-      final byte [] aStop = XmlChars.ATTR_STOP;
+      final byte [] aStop = m_bXml11 ? _getXml11AttrStop () : XmlChars.ATTR_STOP;
       while (nPos < nEnd && aStop[aBuf[nPos]] == 0)
         nPos++;
       if (nPos > nRunStart)
@@ -1453,6 +1461,25 @@ public class XmlScanner extends AbstractDtdScanner
   }
 
   /**
+   * @return The stop table of content in an XML 1.1 document: for literal text read from an entity
+   *         or for the replacement text of an internal entity. In a method of its own, so that
+   *         {@link Xml11Chars} is only loaded for XML 1.1 documents.
+   */
+  private byte @NonNull [] _getXml11TextStop ()
+  {
+    return m_aFrame.m_aReader != null ? Xml11Chars.TEXT_STOP : Xml11Chars.TEXT_STOP_REPLACEMENT;
+  }
+
+  /**
+   * @return The stop table of attribute values in an XML 1.1 document, as
+   *         {@link #_getXml11TextStop()}.
+   */
+  private byte @NonNull [] _getXml11AttrStop ()
+  {
+    return m_aFrame.m_aReader != null ? Xml11Chars.ATTR_STOP : Xml11Chars.ATTR_STOP_REPLACEMENT;
+  }
+
+  /**
    * Scans character data in content.
    *
    * @return <code>true</code> if a CHARACTERS token was produced, <code>false</code> if the current
@@ -1460,7 +1487,8 @@ public class XmlScanner extends AbstractDtdScanner
    */
   private boolean _scanText () throws IOException, SAXException
   {
-    final byte [] aStop = XmlChars.TEXT_STOP;
+    // the frame does not change within this method
+    final byte [] aStop = m_bXml11 ? _getXml11TextStop () : XmlChars.TEXT_STOP;
     while (true)
     {
       final char [] aBuf = m_aBuf;
@@ -1614,6 +1642,24 @@ public class XmlScanner extends AbstractDtdScanner
   }
 
   /**
+   * @param c
+   *        A character of a CDATA section in an XML 1.1 document that the fast check stopped at:
+   *        not ASCII or a control character, not a surrogate, not #xFFFE or #xFFFF
+   * @param bLiteral
+   *        <code>true</code> for text read from an entity, <code>false</code> for the replacement
+   *        text of an internal entity
+   * @return <code>true</code> if it is allowed
+   */
+  private static boolean _isXml11CDataChar (final char c, final boolean bLiteral)
+  {
+    if (c >= 0xA0)
+      return c < 0xD800;
+    // the restricted characters only in replacement text, where every character but #x0 can only
+    // come from a character reference
+    return !bLiteral && c != 0;
+  }
+
+  /**
    * Scans a chunk of a CDATA section.
    *
    * @return <code>true</code> if a chunk was produced, <code>false</code> if the end of the section
@@ -1632,12 +1678,15 @@ public class XmlScanner extends AbstractDtdScanner
       int nW = -1;
       boolean bNeedMore = false;
       boolean bAtEnd = false;
+      // XML 1.1: the fast check also stops at the restricted characters #x7F-#x9F, i.e. at
+      // everything but ASCII
+      final int nFastEnd = m_bXml11 ? 0x7F : 0xD800;
       // the same scheme as _scanText, but '<' and '&' are plain characters here and only "]]>"
       // ends the section
       loop: while (nPos < nEnd)
       {
         final char c = aBuf[nPos];
-        if (c >= 0x20 && c < 0xD800 && c != ']')
+        if (c >= 0x20 && c < nFastEnd && c != ']')
         {
           if (nW >= 0)
             aBuf[nW++] = c;
@@ -1696,7 +1745,7 @@ public class XmlScanner extends AbstractDtdScanner
             m_nLineStart = nPos;
             continue;
           default:
-            if (c >= 0xE000 && c < 0xFFFE)
+            if ((c >= 0xE000 && c < 0xFFFE) || (m_bXml11 && _isXml11CDataChar (c, bNormEOL)))
             {
               if (nW >= 0)
                 aBuf[nW++] = c;

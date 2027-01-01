@@ -34,9 +34,12 @@ looked at.
 
 ## 3. What is checked
 
-* Every test of the catalogue that applies to XML 1.0 Fifth Edition is run in every mode: the SAX parser and the
-  StAX stream reader, each in both flavours, non-validating and validating (eight modes). Tests for XML 1.1 or Namespaces 1.1, or only for editions 1 to 4 of XML
-  1.0, are counted as "not applicable".
+* Every test of the catalogue that applies to XML 1.0 Fifth Edition, XML 1.1, Namespaces in XML 1.0 or Namespaces
+  in XML 1.1 is run in every mode: the SAX parser and the StAX stream reader, each in both flavours, non-validating
+  and validating (eight modes).
+  Tests only for editions 1 to 4 of XML 1.0 are counted as "not applicable".
+* The canonical form of an XML 1.1 document starts with `<?xml version="1.1"?>` and has the control characters
+  #x1-#x1F and #x7F-#x9F as character references, as the expected outputs of the XML 1.1 tests do.
 * `not-wf` tests must be rejected with a fatal error.
 * `valid` tests must be accepted, without validity errors when validating. Where the suite has an expected output
   (`OUTPUT`, or `OUTPUT3` when validating), the canonical form of the parse result must match it.
@@ -54,7 +57,7 @@ One report per mode is written to `ph-xml-parser-conformance/target/conformance-
 summary, for example:
 
 ```
-fast-validating: run 2001, passed 2001, failed 0, not applicable 584
+fast-validating: run 2272, passed 2272, failed 0, not applicable 313
 ```
 
 followed by the failing tests, if there are any: test ID, type and file, the description from the catalogue and

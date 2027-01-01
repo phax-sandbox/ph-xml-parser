@@ -40,13 +40,15 @@ final class StaxCanonicalWriter
   private final TreeMap <String, String> m_aNotations = new TreeMap <> ();
   private final TreeMap <String, String> m_aUnparsed = new TreeMap <> ();
   private boolean m_bRootStarted;
+  private boolean m_bOutputStarted;
+  private boolean m_bXml11;
 
   StaxCanonicalWriter (final boolean bThirdForm)
   {
     m_bThirdForm = bThirdForm;
   }
 
-  private static void _escape (@NonNull final StringBuilder aSB, final char [] aCh, final int nStart, final int nLen)
+  private void _escape (@NonNull final StringBuilder aSB, final char [] aCh, final int nStart, final int nLen)
   {
     for (int i = nStart; i < nStart + nLen; i++)
     {
@@ -60,9 +62,33 @@ final class StaxCanonicalWriter
         case '\t' -> aSB.append ("&#9;");
         case '\n' -> aSB.append ("&#10;");
         case '\r' -> aSB.append ("&#13;");
-        default -> aSB.append (c);
+        default ->
+        {
+          // XML 1.1: the control characters #x1-#x1F and #x7F-#x9F as character references
+          if (m_bXml11 && (c < 0x20 || (c >= 0x7F && c <= 0x9F)))
+            aSB.append ("&#").append ((int) c).append (';');
+          else
+            aSB.append (c);
+        }
       }
     }
+  }
+
+  /**
+   * Starts the output before the first event that is part of it: the canonical form of an XML 1.1
+   * document starts with an XML declaration.
+   *
+   * @param sVersion
+   *        The XML version of the document. May be <code>null</code>.
+   */
+  private void _startOutput (final String sVersion)
+  {
+    if (m_bOutputStarted)
+      return;
+    m_bOutputStarted = true;
+    m_bXml11 = "1.1".equals (sVersion);
+    if (m_bXml11)
+      m_aSB.append ("<?xml version=\"1.1\"?>");
   }
 
   private static String _quote (final String s)
@@ -205,7 +231,12 @@ final class StaxCanonicalWriter
    */
   public void write (@NonNull final XMLStreamReader aReader)
   {
-    switch (aReader.getEventType ())
+    final int nEventType = aReader.getEventType ();
+    if (nEventType == XMLStreamConstants.START_ELEMENT ||
+        nEventType == XMLStreamConstants.PROCESSING_INSTRUCTION ||
+        nEventType == XMLStreamConstants.DTD)
+      _startOutput (aReader.getVersion ());
+    switch (nEventType)
     {
       case XMLStreamConstants.DTD:
         _writeInternalSubsetPIs (aReader.getText ());

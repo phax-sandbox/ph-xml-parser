@@ -1,8 +1,9 @@
 # ph-xml-parser - notes for Claude
 
-A JAXP compliant XML 1.0 (Fifth Edition) parser in pure Java 21 with SAX, DOM and StAX, in two flavours: FAST
-(throughput) and COMPACT (memory). XML 1.1 is out of scope: documents labelled 1.1 are parsed as 1.0 (as XML 1.0 5th
-edition section 2.8 requires). Zero runtime dependencies: jspecify and ph-annotations are `optional` (annotations
+A JAXP compliant XML 1.0 (Fifth Edition) and XML 1.1 (Second Edition) parser in pure Java 21 with SAX, DOM and StAX,
+in two flavours: FAST (throughput) and COMPACT (memory). Documents labelled 1.1 are parsed by the rules of XML 1.1 and
+Namespaces in XML 1.1 (opt-out `XmlParserSettings.setXml11Enabled`, SAX feature `xml-1.1`); any other 1.x is parsed
+as 1.0 (XML 1.0 5th edition section 2.8). Zero runtime dependencies: jspecify and ph-annotations are `optional` (annotations
 only), ph-commons is used in tests only.
 
 ## Build
@@ -13,8 +14,8 @@ only), ph-commons is used in tests only.
   tests; the conformance module sets `jacoco.skip`. New code comes with tests that keep every module above the limit.
 - W3C conformance: `mvn verify -Pconformance` (module `ph-xml-parser-conformance`, `XmlConformanceIT`, failsafe). The suite
   (xmlts20130923) lives outside the repo in `../../git-thirdparty/xmlconf` (system property `xmlparser.xmlconf.dir`); never
-  copy it in. It runs all 2001 applicable tests in eight modes (SAX/StAX x fast/compact x non-validating/validating); XML 1.1 tests
-  and tests only for editions 1-4 (584 together) are not applicable. Reports: `ph-xml-parser-conformance/target/conformance-*.txt`.
+  copy it in. It runs all 2272 applicable tests (XML 1.1 and Namespaces 1.1 included) in eight modes (SAX/StAX x fast/compact x
+  non-validating/validating); tests only for editions 1-4 (313) are not applicable. Reports: `ph-xml-parser-conformance/target/conformance-*.txt`.
   The gate is 100 %: there is no accepted-failure list in use (`src/test/resources/accepted-failures-*.txt` would be
   read if it existed - do not add one without the user's consent).
 - XInclude conformance: the same profile runs `XIncludeConformanceIT` against the W3C XInclude suite (XIncl20060927) in
@@ -67,8 +68,18 @@ only), ph-commons is used in tests only.
 - Name rules (`EXmlNameRules`, `XmlParserSettings.setNameRules`, property `PhXmlXMLReader.PROPERTY_NAME_RULES`): the
   5th edition by default, the 4th edition (Appendix B, the JDK's rules) as opt-in. Every name check of the parser
   (scanner, DTD, validity of tokenized values, `XmlName.isValidQName (EXmlNameRules)`) takes the rules of its
-  settings (`AbstractScannerBase.m_eNameRules`); a new one must too. The DOM API checks (`createElement` and co.) and
+  document (`AbstractScannerBase.m_eNameRules`: those of the settings, in an XML 1.1 document always the 5th edition);
+  a new one must too. The DOM API checks (`createElement` and co.) and
   XPointer stay on the 5th edition. `NameRulesTest` compares the 4th edition with the JDK for every BMP character.
+- XML 1.1 must cost XML 1.0 documents nearly nothing (`docs/design.md`, section XML 1.1): one flag per document
+  (`AbstractScannerBase.m_bXml11`, set after the XML declaration of the document entity, applies to all its entities).
+  Line ends NEL, LSEP, CR NEL are normalised to LF in `fill ()` (frame flag `m_bXml11LineEnds`, set after the XML or
+  text declaration), so the scanner only ever sees LF. The restricted characters #x7F-#x9F are only an error in text
+  read from a reader, not in the replacement text of internal entities (which may also contain #x1-#x1F); the hot
+  loops take their stop table once per call (`Xml11Chars` only for XML 1.1 documents, never loaded otherwise), the
+  fast runs of comments, PIs and CDATA stop from #x7F on in XML 1.1. A new loop over literal text must do the same.
+  Character references are checked with `isCharRefValue`; `xmlns:p=""` binds p to "", which the lookup treats as
+  unbound.
 - `XmlScanner` is not `final` only for `XIncludeScanner`: never subclass it otherwise, and create the XInclude scanner
   only through `XIncludeScanner.create` (return type `XmlScanner`) when XInclude is on, so that the class is never
   loaded otherwise and the accessors stay monomorphic. A new public accessor of `XmlScanner` must be overridden in
@@ -114,10 +125,14 @@ only), ph-commons is used in tests only.
   stays as its own method with `@Ignore ("<bug>")` until the fix. Reference model property tests (`*PropertyTest`
   in `io`, `parser`, `sax`, `dtd` other than `SaxPropertyTest`) compare with a model computed by the test from the
   specifications, never with the code under test. `SaxPropertyTest` compares with the JDK parser; its documented JDK deviations (leniencies, 4th edition name
-  rules, version 1.x, DTD PIs, entity end events) are listed in `docs/jdk-differences.md` - keep both in sync.
+  rules, version 1.x, DTD PIs, entity end events, XML 1.1 bugs of the JDK) are listed in `docs/jdk-differences.md` -
+  keep both in sync. `RandomXmlGenerator.setXml11 (true)` generates XML 1.1 documents; it leaves out what the JDK's
+  XML 1.1 support gets wrong (entity references in attribute values, a trailing PI without data, literal TABs in
+  attribute values without namespaces).
   `StaxPropertyTest` (module `ph-xml-parser-stax`) does the same against the JDK's StAX reader (stream and event
   reader, both flavours, namespaces, coalescing and replacing on and off); the StAX deviations it filters (attribute
-  names without namespaces, DTD default attributes) are in the StAX table of `docs/jdk-differences.md`.
+  names without namespaces, DTD default attributes, XML 1.1: xmlns attributes, encoding/standalone, namespace
+  processing when off) are in the StAX table of `docs/jdk-differences.md`.
   Shared test helpers (`RandomXmlGenerator`, `SaxEventRecorder`) are in the parser's test-jar.
 - Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"
   org.openjdk.jmh.Main SaxParseBenchmark|StaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained

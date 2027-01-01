@@ -53,6 +53,7 @@ public final class XmlParserSettings implements Cloneable
 
   private EParserFlavour m_eFlavour = EParserFlavour.FAST;
   private EXmlNameRules m_eNameRules = EXmlNameRules.FIFTH_EDITION;
+  private boolean m_bXml11Enabled = true;
   private boolean m_bNamespaceAware = true;
   private boolean m_bReportNamespaceAttributes = false;
   private boolean m_bXmlnsURIs = false;
@@ -133,6 +134,34 @@ public final class XmlParserSettings implements Cloneable
   public XmlParserSettings setNameRules (@NonNull final EXmlNameRules e)
   {
     m_eNameRules = e;
+    return this;
+  }
+
+  /**
+   * @return <code>true</code> if documents with version "1.1" in their XML declaration are parsed
+   *         by the rules of XML 1.1 and Namespaces in XML 1.1. Default is <code>true</code>.
+   */
+  public boolean isXml11Enabled ()
+  {
+    return m_bXml11Enabled;
+  }
+
+  /**
+   * Switches the support of XML 1.1 on or off. When on (the default), a document with version "1.1"
+   * in its XML declaration is parsed by the rules of XML 1.1 (line ends NEL, LSEP and CR NEL,
+   * restricted characters, character references to control characters, names of the 5th edition)
+   * and Namespaces in XML 1.1 (prefix undeclaration). When off, such a document is parsed as XML
+   * 1.0, as XML 1.0 (Fifth Edition) section 2.8 requires of an XML 1.0 processor. Documents of any
+   * other version are always parsed as XML 1.0.
+   *
+   * @param b
+   *        <code>true</code> to parse XML 1.1 documents as XML 1.1
+   * @return this
+   */
+  @NonNull
+  public XmlParserSettings setXml11Enabled (final boolean b)
+  {
+    m_bXml11Enabled = b;
     return this;
   }
 

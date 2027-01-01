@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import javax.xml.XMLConstants;
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
@@ -68,6 +69,8 @@ public final class StaxPropertyTest
   private static final IGenerator <String> DOCS_NS = new RandomXmlGenerator (true, false, 4);
   private static final IGenerator <String> DOCS_NS_DTD = new RandomXmlGenerator (true, true, 4);
   private static final IGenerator <String> DOCS_NO_NS = new RandomXmlGenerator (false, true, 4);
+  private static final IGenerator <String> DOCS_11_NS_DTD = new RandomXmlGenerator (true, true, 4).setXml11 (true);
+  private static final IGenerator <String> DOCS_11_NO_NS = new RandomXmlGenerator (false, true, 4).setXml11 (true);
   private static final IGenerator <EParserFlavour> FLAVOURS = Generators.of (EParserFlavour.values ());
 
   /**
@@ -178,7 +181,9 @@ public final class StaxPropertyTest
              .append (aReader.getNamespaceURI (i))
              .append (')');
         for (int i = 0; i < aReader.getAttributeCount (); i++)
-          if (aReader.isAttributeSpecified (i))
+          // the JDK also reports the namespace declarations of an XML 1.1 document as attributes in
+          // the xmlns namespace (ph-xml-parser never does with namespace processing)
+          if (aReader.isAttributeSpecified (i) && !XMLConstants.XMLNS_ATTRIBUTE_NS_URI.equals (aReader.getAttributeNamespace (i)))
             aSB.append (' ')
                .append (_name (aReader.getAttributePrefix (i),
                                aReader.getAttributeNamespace (i),
@@ -437,6 +442,38 @@ public final class StaxPropertyTest
                                                                                                         false,
                                                                                                         aCoalescing.booleanValue (),
                                                                                                         aReplacing.booleanValue ()));
+  }
+
+  @Test
+  public void testSameStreamEventsAsJdkXml11 ()
+  {
+    // the JDK reports neither the encoding nor the standalone declaration of an XML 1.1 document,
+    // and it processes namespaces in an XML 1.1 document even when namespace awareness is off (the
+    // prefix m of the documents without namespaces is never bound)
+    new PropertyChecker ().forAll (DOCS_11_NS_DTD,
+                                   FLAVOURS,
+                                   Generators.booleans (),
+                                   Generators.booleans (),
+                                   (sXml, eFlavour, aCoalescing, aReplacing) -> {
+                                     PropertyAssume.that (!sXml.contains ("standalone="));
+                                     _assertStreamSameAsJdk (sXml,
+                                                             eFlavour,
+                                                             true,
+                                                             aCoalescing.booleanValue (),
+                                                             aReplacing.booleanValue ());
+                                   });
+    new PropertyChecker ().forAll (DOCS_11_NO_NS,
+                                   FLAVOURS,
+                                   Generators.booleans (),
+                                   Generators.booleans (),
+                                   (sXml, eFlavour, aCoalescing, aReplacing) -> {
+                                     PropertyAssume.that (!sXml.contains ("standalone=") && !sXml.contains ("m:"));
+                                     _assertStreamSameAsJdk (sXml,
+                                                             eFlavour,
+                                                             false,
+                                                             aCoalescing.booleanValue (),
+                                                             aReplacing.booleanValue ());
+                                   });
   }
 
   @Test

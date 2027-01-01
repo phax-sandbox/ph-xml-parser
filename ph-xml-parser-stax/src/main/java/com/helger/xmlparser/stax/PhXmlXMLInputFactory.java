@@ -55,7 +55,8 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * errors going to the {@link XMLReporter}), the JDK property {@value #PROPERTY_REPORT_CDATA_EVENT},
  * {@link XMLConstants#ACCESS_EXTERNAL_DTD}, the JDK limit properties (<code>jdk.xml.*</code> and
  * their Oracle names, as for the SAX reader), {@value PhXmlXMLReader#PROPERTY_FLAVOUR} and
- * {@value PhXmlXMLReader#PROPERTY_NAME_RULES}. Boolean
+ * {@value PhXmlXMLReader#PROPERTY_NAME_RULES} and the SAX feature
+ * {@value PhXmlXMLReader#FEATURE_XML11} as a boolean property (XML 1.1 support, default on). Boolean
  * properties also accept the strings "true" and "false".
  * <p>
  * Each reader gets a copy of the configuration when it is created. Streams and readers given by the
@@ -206,6 +207,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
       case RESOLVER:
       case ALLOCATOR:
       case PROPERTY_REPORT_CDATA_EVENT:
+      case PhXmlXMLReader.FEATURE_XML11:
         return true;
       default:
         if (!_isSinkProperty (sName))
@@ -250,6 +252,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
         return m_aAllocator;
       case PROPERTY_REPORT_CDATA_EVENT:
         return Boolean.valueOf (m_bReportCDataEvent);
+      case PhXmlXMLReader.FEATURE_XML11:
+        return Boolean.valueOf (m_aPropertySink.getSettings ().isXml11Enabled ());
       default:
         if (_isSinkProperty (sName))
           try
@@ -292,6 +296,9 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
         break;
       case PROPERTY_REPORT_CDATA_EVENT:
         m_bReportCDataEvent = _toBoolean (sName, aValue);
+        break;
+      case PhXmlXMLReader.FEATURE_XML11:
+        m_aPropertySink.getSettings ().setXml11Enabled (_toBoolean (sName, aValue));
         break;
       case REPORTER:
         if (aValue != null && !(aValue instanceof XMLReporter))

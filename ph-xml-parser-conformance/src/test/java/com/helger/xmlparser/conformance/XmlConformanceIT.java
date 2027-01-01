@@ -70,8 +70,9 @@ import com.helger.xmlparser.stax.PhXmlXMLInputFactory;
 
 /**
  * Runs the W3C XML Conformance Test Suite (xmlts20130923) against the ph-xml-parser SAX parser and
- * StAX stream reader in both flavours, non-validating and validating. XML 1.1 tests and tests for
- * other editions than the fifth are not applicable.
+ * StAX stream reader in both flavours, non-validating and validating. Tests for XML 1.0 (Fifth
+ * Edition), XML 1.1, Namespaces in XML 1.0 and 1.1 are applicable; tests only for other editions of
+ * XML 1.0 are not.
  *
  * @author Philip Helger
  */
@@ -213,10 +214,12 @@ public final class XmlConformanceIT
 
   static boolean isApplicable (@NonNull final TestCase aTC)
   {
-    if (aTC.recommendation ().equals ("XML1.1") || aTC.recommendation ().equals ("NS1.1"))
-      return false;
-    if (aTC.version () != null && !StringHelper.getExploded (' ', aTC.version ()).contains ("1.0"))
-      return false;
+    if (aTC.version () != null)
+    {
+      final List <String> aVersions = StringHelper.getExploded (' ', aTC.version ());
+      if (!aVersions.contains ("1.0") && !aVersions.contains ("1.1"))
+        return false;
+    }
     if (aTC.edition () != null && !StringHelper.getExploded (' ', aTC.edition ()).contains ("5"))
       return false;
     return true;
