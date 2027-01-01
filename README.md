@@ -184,100 +184,16 @@ the tool with the given file.
 # News and noteworthy
 
 v0.9.0 - work in progress
-* Initial version: pull scanner, SAX and DOM in a fast and a compact flavour, DTD validation, JAXP factories, W3C XML
-  test suite at 100 % of the applicable tests
-* Benchmarks with a 50 MB nested document and a 20 MB UBL invoice; Aalto, CelerXML, BFO SAX and MXParser added to the SAX comparison, Saxon
-  TinyTree and phoxtrot XDM to the tree and memory comparisons; W3C well-formedness check of all compared parsers
-* Design decisions documented in `docs/design.md`
-* Compact DOM: smaller array layout, 13 instead of 21 bytes per node (no parent array, no attribute count),
-  indentation white space stored as a code instead of text: 35 to 45 % less memory
-* Unit tests for all packages of `ph-xml-parser-core` (about 350 tests); fixes for the bugs they found:
-  supplementary characters with surrogate-like low bits rejected in names, a possible endless loop with tiny buffers
-  in non-UTF encodings, `EntityResolver2.getExternalSubset` not called, SAX features changing each other,
-  `Attributes.getIndex (uri, localName)` without namespace processing, DTD validation not restored after resetting
-  the JAXP 1.2 schema language
-* Property based tests against reference models written from the specifications (encoding detection, entity
-  expansion and limits, structural limits, tokenized attribute normalisation, URI resolution, namespace scoping, the
-  `Attributes2` view, ID/IDREF validation, declaration events, attribute defaults) and robustness against damaged
-  input; fixes: system identifiers are resolved by RFC 3986 (was RFC 2396 via `java.net.URI`), no prefix mapping
-  events for a declaration of the predeclared `xml` prefix
-* Inline comments in all packages; fixes for the bugs found while writing them: `CharsetDecodingReader.read` could
-  return 0 when the decoder's flush needed room for a surrogate pair, a malformed reference in the replacement text
-  of an entity used in an attribute value was only a validity error in a DTD with parameter entity references,
-  schema location hints are now resolved through the reader's `EntityResolver`, `xml:base` in the fast DOM is
-  resolved by RFC 3986, `compareDocumentPosition` is consistent for disconnected roots with the same identity hash
-  code, an empty attribute of the compact DOM has no child in `getChildNodes`, user data handlers of compact nodes
-  are called on import
-* Tests with entity resolvers that throw or return unusable input sources (SAX, DOM, schema location hints); fixes:
-  an input source without stream and system ID from the entity resolver is an `IOException` (for schema location
-  hints: nothing is loaded) as with the JDK, instead of opening the declared system ID without the
-  `accessExternalDTD` check; a stream that fails during the encoding detection is closed; an `IOException` or
-  `SAXException` of the entity resolver for a schema location hint reaches the caller unchanged
-* StAX support (issue #1): new module `ph-xml-parser-stax` with `XMLStreamReader`, `XMLEventReader` and
-  `XMLInputFactory` in both flavours, registered in `ph-xml-parser-jaxp-services`; behaviour that the StAX
-  specification leaves open follows the JDK.
-  New scanner settings `keepDoctypeText` (the document type declaration
-  as written) and `processDtd` (read the internal subset for well-formedness only).
-  The W3C suite runs through StAX
-  too (eight modes); `StaxPropertyTest` compares with the JDK's StAX reader; StAX benchmark against the JDK, Woodstox
-  and Aalto; `docs/conformance.md` explains how to get and run the W3C suite.
-  A StAX reader that reaches
-  END_DOCUMENT leaves its scanner (buffers, symbol tables) to the next reader of the same factory and thread: a
-  5 KB document now takes 8 instead of 18 µs
-* UTF-8 decoding of 3 byte sequences (most non-Latin scripts) about 27 % faster: the overlong and surrogate check
-  tests the lead byte first instead of the unpredictable second byte
-* Hotspot profile of SAX, StAX and DOM on small and large documents (`docs/benchmarks/2026-12-23-hotspots.md`).
-  UTF-8 decoding copies long ASCII runs with the JDK's US-ASCII decoder (vectorised intrinsics): SAX 12 to 16 % faster on invoices of 5 KB to 20 MB, 29 % on prose.
-  The DOM document builder of the fast flavour reuses its tree builder (and its white space cache) for all documents.
-  `ProfileMain` profiles StAX and DOM too.
-* XInclude support (issue #2) for SAX and both DOMs: XInclude 1.0 Second Edition with XPointer shorthand pointers and
-  the `element()` scheme, both fix-ups, the Apache features `xinclude`, `xinclude/fixup-base-uris` and
-  `xinclude/fixup-language`; `setXIncludeAware (true)` no longer fails.
-  A subclass of the scanner, loaded only when
-  XInclude is switched on; `XmlScanner` is no longer `final`
-* XInclude passes the W3C XInclude test suite (151 of 151 applicable tests, SAX and DOM, both flavours); new
-  `XIncludeConformanceIT` in the conformance profile, `XIncludePropertyTest` compares with the JDK's XInclude
-* New command line tool `ph-xml-parser-bench` (module `ph-xml-parser-benchmark`, standalone jar): benchmarks your own
-  XML files with all supported SAX, StAX and DOM parsers via JMH, checks that all parsers see the same document, and
-  writes the report as console tables, Markdown, JSON or XML.
-  The parser list and the per-parse work are now shared
-  by the JMH benchmarks and the tool (`ParseTargets`, `Workloads`); BFO SAX moved to the Maven profile `bfo`
-* New class `CXmlParserVersion` with the constants `BUILD_VERSION` and `BUILD_TIMESTAMP` (the runtime version of
-  ph-xml-parser)
-* XInclude: `xpointer`s are evaluated on the acquired infoset (the included document with its own inclusions done),
-  intra-document references on the source infoset, as XInclude 4.2 requires; `ACCESS_EXTERNAL_DTD` also restricts
-  included resources the parser opens itself (unlike the JDK), a denied access is a resource error so `xi:fallback`
-  applies; `xml:lang=""` means no language in the fix-up; U+FEFF is kept in UTF-16LE/BE and UTF-32LE/BE text
-  includes; an `href` with an invalid percent encoding is a fatal error
-* Fixed: `UriHelper.relativize` with dot segments in the base URI
-* Compact DOM: `getBaseURI` applies `xml:base` on elements and gives the parent's base URI for processing
-  instructions and entity references, as the fast DOM (DOM Level 3 Core); it was the document URI for every node
-* The build checks main and test code with forbidden-apis (signatures of `ph-forbidden-apis`).
-  The core splits strings with the new `StringSplitHelper` instead of `String.split`.
-* Renamed the abstract classes of the fast DOM to `AbstractFastNode`, `AbstractFastParentNode` and
-  `AbstractFastCharacterData`
-* Annotations for returned collections (`@ReturnsMutableObject`, `@ReturnsMutableCopy`), stream ownership
-  (`@WillCloseWhenClosed`, `@WillNotClose`), the JAXP factories (`@IsSPIImplementation`) and
-  `PhXmlXMLEventReader.remove` (`@UnsupportedOperation`).
-  `DomAlgorithms` is `@ThreadSafe` instead of `@Immutable`; the StAX DTD event copies its entity and notation lists.
-* GitHub Actions build on Java 21 and 25 with a snapshot deployment from the Java 21 job
-* New property `PhXmlXMLReader.PROPERTY_NAME_RULES` (`http://helger.com/ph-xml-parser/properties/name-rules`, also
-  for the DOM factories as attribute and for the StAX factory, `XmlParserSettings.setNameRules`): opt in to the name
-  rules of XML 1.0 (Fourth Edition), Appendix B, with `EXmlNameRules.FOURTH_EDITION`.
-  The JDK parser applies these rules, so the parser then accepts and rejects exactly the names the JDK parser does
-* XML 1.1 and Namespaces in XML 1.1 (on by default, the SAX feature `xml-1.1` is now `true` and writable): the line
-  ends NEL, LSEP and CR NEL, the restricted characters #x7F-#x9F only as character references, character references
-  to the control characters #x1-#x1F, the name rules of XML 1.1 (also with `EXmlNameRules.FOURTH_EDITION` set) and
-  the undeclaration of prefixes (`xmlns:p=""`).
-  Documents labelled 1.1 were parsed as XML 1.0 before; `XmlParserSettings.setXml11Enabled (false)` or the feature
-  set to `false` keeps that.
-  The differences are decided once per document (other stop tables, line end normalisation in `fill ()`), so that XML
-  1.0 documents pay nearly nothing for them.
-  The W3C suite runs its XML 1.1 and Namespaces 1.1 tests too (2,272 applicable tests, 100 %); `SaxPropertyTest` and
-  `StaxPropertyTest` compare random XML 1.1 documents with the JDK (its XML 1.1 bugs are listed in
-  `docs/jdk-differences.md`)
-  (checked for every character of the Basic Multilingual Plane).
-  The default stays the fifth edition.
-* Coverage gate: `mvn install -Pcoverage` fails a module below 90 % instruction coverage of its unit tests; unit tests
-  added for the DOM and StAX modules to reach it
-
+* Initial release
+* XML 1.0 (Fifth Edition), XML 1.1 (Second Edition), Namespaces in XML 1.0 and 1.1, with the name rules of the fourth
+  edition as opt-in
+* A pull scanner with SAX2, DOM Level 3 Core and StAX on top, each in a fast and a compact (memory saving) flavour
+* Full DTD processing and validation, JAXP schema validation via `setSchema`, XInclude 1.0 for SAX and DOM
+* JAXP factories with the JDK's security properties and limits, opt-in registration as the default parsers
+  (`ph-xml-parser-jaxp-services`)
+* Passes all applicable tests of the W3C XML Conformance Test Suite and the W3C XInclude test suite
+* Property based tests against the JDK parser and against reference models of the specifications; the JDK's
+  deviations are listed in `docs/jdk-differences.md`
+* JMH benchmarks against the JDK, Xerces, Woodstox, Aalto and others, and the command line tool `ph-xml-parser-bench`
+  to benchmark your own XML files
+* Runtime version in `CXmlParserVersion`
