@@ -92,6 +92,7 @@ public final class UriHelper
    * The components of a URI reference (RFC 3986 appendix B); absent components are
    * <code>null</code>
    */
+  @Immutable
   private static final class Components
   {
     private final String m_sScheme;

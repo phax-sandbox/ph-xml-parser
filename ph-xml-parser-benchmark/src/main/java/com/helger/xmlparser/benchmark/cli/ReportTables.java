@@ -21,6 +21,8 @@ import java.util.List;
 
 import org.jspecify.annotations.NonNull;
 
+import com.helger.annotation.concurrent.Immutable;
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.benchmark.EParseApi;
 import com.helger.xmlparser.benchmark.ParseCounts;
 import com.helger.xmlparser.benchmark.cli.BenchReport.FileResult;
@@ -32,6 +34,7 @@ import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
  *
  * @author Philip Helger
  */
+@Immutable
 final class ReportTables
 {
   /**
@@ -44,6 +47,7 @@ final class ReportTables
    * @param rows
    *        The cells
    */
+  @NotThreadSafe
   record Table (@NonNull List <String> header, @NonNull List <Boolean> numeric, @NonNull List <List <String>> rows)
   {}
 

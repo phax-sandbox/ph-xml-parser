@@ -44,6 +44,7 @@ final class XPointer
    * One evaluable pointer part: an element identified by ID, by a child sequence from the document
    * element, or by a child sequence from the element with an ID.
    */
+  @Immutable
   static final class Part
   {
     private final String m_sID;

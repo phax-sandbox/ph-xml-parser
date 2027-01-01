@@ -73,6 +73,7 @@ public final class W3cWellFormednessMain
   /** Name of a parser whose wrongly rejected documents are printed (system property "verbose") */
   private static final String VERBOSE = System.getProperty ("verbose");
 
+  @Immutable
   private record TestCase (String id, String type, URI uri, boolean namespace)
   {}
 

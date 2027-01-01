@@ -555,6 +555,7 @@ public class PhXmlXMLReader implements XMLReader
     return m_aScanner;
   }
 
+  @NotThreadSafe ("uses the handlers of the enclosing reader")
   private final class DtdForwarder implements IDtdListener
   {
     @Override

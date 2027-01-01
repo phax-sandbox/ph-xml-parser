@@ -24,6 +24,7 @@ import javax.xml.stream.XMLReporter;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.annotation.concurrent.ThreadSafe;
 import com.helger.xmlparser.parser.XmlParserSettings;
 import com.helger.xmlparser.parser.XmlScanner;
@@ -44,6 +45,7 @@ final class StaxReaderConfig
    * The idle scanner of one thread. Softly referenced, so that the garbage collector can take the
    * buffers (up to some 200 KB in the fast flavour) under memory pressure.
    */
+  @NotThreadSafe ("one per thread, in a ThreadLocal")
   private static final class ScannerSlot
   {
     private SoftReference <XmlScanner> m_aRef;

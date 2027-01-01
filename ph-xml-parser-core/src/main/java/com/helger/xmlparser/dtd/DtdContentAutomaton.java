@@ -59,6 +59,7 @@ public final class DtdContentAutomaton
   private final List <Map <XmlName, Integer>> m_aTransitions = new ArrayList <> ();
   private final List <Boolean> m_aFinal = new ArrayList <> ();
 
+  @NotThreadSafe
   private static final class Info
   {
     boolean m_bNullable;

@@ -21,6 +21,7 @@ import java.util.Locale;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.xmlparser.benchmark.ParseCounts;
 import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
 
@@ -29,6 +30,7 @@ import com.helger.xmlparser.benchmark.cli.BenchReport.TargetResult;
  *
  * @author Philip Helger
  */
+@Immutable
 final class ReportFormat
 {
   static final String NONE = "-";

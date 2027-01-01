@@ -25,6 +25,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.xml.sax.SAXException;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.dom.DomBuildOptions;
 import com.helger.xmlparser.dtd.Dtd;
@@ -46,6 +47,7 @@ import com.helger.xmlparser.parser.XmlScanner;
 public final class CompactDomBuilder
 {
   /** One name code per (XmlName, namespace URI) pair */
+  @Immutable
   private static final class NameEntry
   {
     final String m_sURI;

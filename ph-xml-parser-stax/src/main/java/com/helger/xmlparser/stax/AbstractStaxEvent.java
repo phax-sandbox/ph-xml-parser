@@ -34,6 +34,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.WillNotClose;
+import com.helger.annotation.concurrent.Immutable;
 
 /**
  * Base class of the event objects this module creates itself: those the JDK's
@@ -42,6 +43,7 @@ import com.helger.annotation.WillNotClose;
  *
  * @author Philip Helger
  */
+@Immutable
 abstract class AbstractStaxEvent implements XMLEvent
 {
   private final Location m_aLocation;

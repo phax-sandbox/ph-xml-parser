@@ -87,6 +87,7 @@ public final class XIncludeScanner extends XmlScanner
   private static final int NO_TOKEN = -1;
 
   /** An <code>xi:include</code> element of the own document whose end has not yet been read */
+  @NotThreadSafe
   private static final class IncludeContext
   {
     // depth of the xi:include element in the own document

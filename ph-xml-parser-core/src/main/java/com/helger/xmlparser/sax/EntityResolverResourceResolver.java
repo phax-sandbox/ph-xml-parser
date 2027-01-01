@@ -58,6 +58,7 @@ final class EntityResolverResourceResolver implements LSResourceResolver
   /**
    * The {@link InputSource} of the entity resolver as {@link LSInput}.
    */
+  @NotThreadSafe
   private static final class InputSourceLSInput implements LSInput
   {
     private Reader m_aCharacterStream;

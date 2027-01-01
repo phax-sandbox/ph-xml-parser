@@ -139,6 +139,7 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
    * Collects the entity and notation declarations of the DTD for the DTD event. System IDs are
    * reported as written (the reader's settings do not resolve them), as the JDK does.
    */
+  @NotThreadSafe ("uses the state of the enclosing reader")
   private final class DeclarationCollector implements IDtdListener
   {
     @Override
@@ -183,6 +184,7 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
    * Validity errors and warnings go to the reporter; without one, a validity error is thrown.
    * Fatal errors are thrown by the scanner itself.
    */
+  @NotThreadSafe ("uses the state of the enclosing reader")
   private final class ReporterErrorHandler implements ErrorHandler
   {
     private void _report (@NonNull final SAXParseException ex, @NonNull final String sType) throws SAXException

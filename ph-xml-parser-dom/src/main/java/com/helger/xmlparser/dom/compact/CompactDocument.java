@@ -73,6 +73,7 @@ import com.helger.xmlparser.dom.fast.FastDOMImplementation;
 public final class CompactDocument extends AbstractCompactNode implements Document
 {
   // one user data entry of a node
+  @NotThreadSafe ("hands out the data object of the caller")
   private static final class UserData
   {
     private final Object m_aData;

@@ -96,6 +96,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   /**
    * Never closes the stream of the caller.
    */
+  @NotThreadSafe
   private static final class NonClosingInputStream extends FilterInputStream
   {
     NonClosingInputStream (@NonNull @WillNotClose final InputStream aIS)
@@ -113,6 +114,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   /**
    * Never closes the reader of the caller.
    */
+  @NotThreadSafe
   private static final class NonClosingReader extends FilterReader
   {
     NonClosingReader (@NonNull @WillNotClose final Reader aReader)
