@@ -40,6 +40,7 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 final class StaxFilteredEventReader extends EventReaderDelegate
 {
   private final EventFilter m_aFilter;
+  private XMLStreamException m_aPendingException;
 
   StaxFilteredEventReader (@NonNull final XMLEventReader aReader, @NonNull final EventFilter aFilter)
   {
@@ -51,6 +52,9 @@ final class StaxFilteredEventReader extends EventReaderDelegate
   @Nullable
   public XMLEvent peek () throws XMLStreamException
   {
+    if (m_aPendingException != null)
+      throw m_aPendingException;
+
     final XMLEventReader aReader = getParent ();
     while (true)
     {
@@ -71,7 +75,8 @@ final class StaxFilteredEventReader extends EventReaderDelegate
     }
     catch (final XMLStreamException ex)
     {
-      // the error is thrown by the following nextEvent
+      // Preserve the parse error: peeking may already have exhausted the underlying reader.
+      m_aPendingException = ex;
       return true;
     }
   }
@@ -80,6 +85,12 @@ final class StaxFilteredEventReader extends EventReaderDelegate
   @NonNull
   public XMLEvent nextEvent () throws XMLStreamException
   {
+    if (m_aPendingException != null)
+    {
+      final XMLStreamException ex = m_aPendingException;
+      m_aPendingException = null;
+      throw ex;
+    }
     if (peek () == null)
       throw new NoSuchElementException ("There is no further accepted event");
     return getParent ().nextEvent ();
@@ -123,5 +134,19 @@ final class StaxFilteredEventReader extends EventReaderDelegate
                                       ", expected START_ELEMENT or END_ELEMENT",
                                       aEvent.getLocation ());
     }
+  }
+
+  @Override
+  public void setParent (final XMLEventReader aReader)
+  {
+    m_aPendingException = null;
+    super.setParent (aReader);
+  }
+
+  @Override
+  public void close () throws XMLStreamException
+  {
+    m_aPendingException = null;
+    super.close ();
   }
 }
