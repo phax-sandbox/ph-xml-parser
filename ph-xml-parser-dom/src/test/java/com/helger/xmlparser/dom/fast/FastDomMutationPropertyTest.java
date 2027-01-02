@@ -59,13 +59,29 @@ import com.helger.xmlparser.sax.RandomXmlGenerator;
  */
 public final class FastDomMutationPropertyTest
 {
-  private static final String [] NAMESPACES = { null, "", "urn:a", "urn:b", XMLConstants.XML_NS_URI, XMLConstants.XMLNS_ATTRIBUTE_NS_URI };
+  private static final String [] NAMESPACES = { null,
+                                                "",
+                                                "urn:a",
+                                                "urn:b",
+                                                XMLConstants.XML_NS_URI,
+                                                XMLConstants.XMLNS_ATTRIBUTE_NS_URI };
   /**
    * Names for created elements and attributes. Not "item", for which the DTD of the generated
    * documents declares default attributes: whether createElementNS attaches them is not specified
    * (only createElement must), and ph-xml-parser does, the JDK does not.
    */
-  private static final String [] QNAMES = { "a", "p:a", "q:b", "xml:lang", "xmlns", "xmlns:p", "1bad", "p:", ":a", "a:b:c", "c", "b" };
+  private static final String [] QNAMES = { "a",
+                                            "p:a",
+                                            "q:b",
+                                            "xml:lang",
+                                            "xmlns",
+                                            "xmlns:p",
+                                            "1bad",
+                                            "p:",
+                                            ":a",
+                                            "a:b:c",
+                                            "c",
+                                            "b" };
   private static final String [] PREFIXES = { null, "", "p", "q", "xml", "xmlns", "m", "1bad" };
   private static final String [] TEXTS = { "", "x", "some text", "a<b&c", "  ", "\u00E4\uD800\uDC00" };
 
@@ -107,18 +123,20 @@ public final class FastDomMutationPropertyTest
 
   private static final IOp APPEND_CHILD = (d, p, a, b, c) -> _node (p, b).appendChild (_node (p, a));
   private static final IOp INSERT_BEFORE = (d, p, a, b, c) -> _node (p, b).insertBefore (_node (p, a),
-                                                                                       _child (_node (p, b), c));
+                                                                                         _child (_node (p, b), c));
   private static final IOp REPLACE_CHILD = (d, p, a, b, c) -> _node (p, b).replaceChild (_node (p, a),
-                                                                                       _child (_node (p, b), c));
+                                                                                         _child (_node (p, b), c));
   private static final IOp CREATE_ELEMENT_NS = (d, p, a, b, c) -> {
     final Node ret = d.createElementNS (_pick (NAMESPACES, b), _pick (QNAMES, c));
     p.add (ret);
     return ret;
   };
   private static final IOp SUBSTRING_DATA = (d, p, a, b, c) -> ((CharacterData) _node (p, a)).substringData (b % 20 - 2,
-                                                                                                           c % 20 - 2);
-  private static final IOp IS_DEFAULT_NAMESPACE = (d, p, a, b, c) -> Boolean.valueOf (_node (p, a).isDefaultNamespace (_pick (NAMESPACES,
-                                                                                                                         b)));
+                                                                                                             c % 20 -
+                                                                                                                         2);
+  private static final IOp IS_DEFAULT_NAMESPACE = (d, p, a, b, c) -> Boolean.valueOf (_node (p, a).isDefaultNamespace (
+                                                                                                                       _pick (NAMESPACES,
+                                                                                                                              b)));
   private static final IOp CLONE_NODE = (d, p, a, b, c) -> {
     final Node ret = _node (p, a).cloneNode ((c & 1) != 0);
     p.add (ret);
@@ -138,14 +156,18 @@ public final class FastDomMutationPropertyTest
     ((Element) _node (p, a)).removeAttributeNS (_pick (NAMESPACES, b), _pick (QNAMES, c));
     return null;
   };
-  private static final IOp GET_ATTRIBUTE_NS = (d, p, a, b, c) -> ((Element) _node (p, a)).getAttributeNS (_pick (NAMESPACES,
+  private static final IOp GET_ATTRIBUTE_NS = (d, p, a, b, c) -> ((Element) _node (p, a)).getAttributeNS (_pick (
+                                                                                                                 NAMESPACES,
                                                                                                                  b),
-                                                                                                          _pick (QNAMES, c));
-  private static final IOp GET_ELEMENTS_NS = (d, p, a, b, c) -> Integer.valueOf (((Element) _node (p, a)).getElementsByTagNameNS (_pick (NAMESPACES,
-                                                                                                                                      b),
-                                                                                                                               (c & 1) != 0 ? "*"
-                                                                                                                                            : "a")
-                                                                                                       .getLength ());
+                                                                                                          _pick (QNAMES,
+                                                                                                                 c));
+  private static final IOp GET_ELEMENTS_NS = (d, p, a, b, c) -> Integer.valueOf (((Element) _node (p, a))
+                                                                                                         .getElementsByTagNameNS (_pick (NAMESPACES,
+                                                                                                                                         b),
+                                                                                                                                  (c &
+                                                                                                                                   1) != 0 ? "*"
+                                                                                                                                           : "a")
+                                                                                                         .getLength ());
   private static final IOp ADOPT_NODE = (d, p, a, b, c) -> {
     final Node ret = d.adoptNode (_node (p, a));
     if (ret != null && !p.contains (ret))
@@ -165,11 +187,11 @@ public final class FastDomMutationPropertyTest
     final Element aElement = (Element) _node (p, a);
     final NamedNodeMap aAttrs = aElement.getAttributes ();
     if (aAttrs.getLength () == 0)
-    return null;
+      return null;
     // the order of attributes is not defined: choose by name
     final List <String> aNames = new ArrayList <> ();
     for (int i = 0; i < aAttrs.getLength (); i++)
-    aNames.add (aAttrs.item (i).getNodeName ());
+      aNames.add (aAttrs.item (i).getNodeName ());
     aNames.sort (null);
     final Attr aAttr = aElement.getAttributeNode (aNames.get (Math.floorMod (b, aNames.size ())));
     return (c & 1) != 0 ? aElement.removeAttributeNode (aAttr) : aAttr.getName ();
@@ -226,7 +248,9 @@ public final class FastDomMutationPropertyTest
                                       REMOVE_ATTRIBUTE,
                                       REMOVE_ATTRIBUTE_NS,
                                       GET_ATTRIBUTE_NS,
-                                      (d, p, a, b, c) -> Boolean.valueOf (((Element) _node (p, a)).hasAttribute (_pick (QNAMES, b))),
+                                      (d, p, a, b, c) -> Boolean.valueOf (((Element) _node (p, a)).hasAttribute (_pick (
+                                                                                                                        QNAMES,
+                                                                                                                        b))),
                                       // character data
                                       (d, p, a, b, c) -> {
                                         ((CharacterData) _node (p, a)).appendData (_pick (TEXTS, b));
@@ -250,12 +274,16 @@ public final class FastDomMutationPropertyTest
                                       SET_PREFIX,
                                       (d, p, a, b, c) -> _node (p, a).lookupNamespaceURI (_pick (PREFIXES, b)),
                                       (d, p, a, b, c) -> {
-                                        // "If more than one prefix are associated to the namespace prefix, the returned namespace
-                                        // prefix is implementation dependent": only whether one is found, and that it is bound
+                                        // "If more than one prefix are associated to the namespace
+                                        // prefix, the returned namespace
+                                        // prefix is implementation dependent": only whether one is
+                                        // found, and that it is bound
                                         final Node aNode = _node (p, a);
                                         final String sNS = _pick (NAMESPACES, b);
                                         final String sPrefix = aNode.lookupPrefix (sNS);
-                                        return sPrefix == null ? null : "bound " + sNS.equals (aNode.lookupNamespaceURI (sPrefix));
+                                        return sPrefix == null ? null
+                                                               : "bound " +
+                                                                 sNS.equals (aNode.lookupNamespaceURI (sPrefix));
                                       },
                                       IS_DEFAULT_NAMESPACE,
                                       // comparisons and queries
@@ -380,9 +408,7 @@ public final class FastDomMutationPropertyTest
       {
         // HIERARCHY_REQUEST_ERR "if the node to append is ... this node itself": the JDK accepts an
         // empty fragment appended to itself
-        return (d, p, a, b, c) -> {
-          throw new DOMException (DOMException.HIERARCHY_REQUEST_ERR, "itself");
-        };
+        return (d, p, a, b, c) -> { throw new DOMException (DOMException.HIERARCHY_REQUEST_ERR, "itself"); };
       }
       if (nType == Node.DOCUMENT_FRAGMENT_NODE &&
           !aNew.hasChildNodes () &&
@@ -390,9 +416,7 @@ public final class FastDomMutationPropertyTest
       {
         // NO_MODIFICATION_ALLOWED_ERR "if this node is readonly": the JDK accepts an empty
         // fragment for a document type
-        return (d, p, a, b, c) -> {
-          throw new DOMException (DOMException.NO_MODIFICATION_ALLOWED_ERR, "read-only");
-        };
+        return (d, p, a, b, c) -> { throw new DOMException (DOMException.NO_MODIFICATION_ALLOWED_ERR, "read-only"); };
       }
       if (aParent.getNodeType () == Node.DOCUMENT_NODE &&
           aNew.getParentNode () == aParent &&
@@ -443,7 +467,8 @@ public final class FastDomMutationPropertyTest
     if (aOp == IS_DEFAULT_NAMESPACE)
     {
       // section 1.3.3: the empty namespace URI is null; the JDK compares it literally
-      return (d, p, a, b, c) -> Boolean.valueOf (_node (p, a).isDefaultNamespace (_emptyToNull (_pick (NAMESPACES, b))));
+      return (d, p, a, b, c) -> Boolean.valueOf (_node (p, a).isDefaultNamespace (_emptyToNull (_pick (NAMESPACES,
+                                                                                                       b))));
     }
     if (aOp == CREATE_ELEMENT_NS)
     {
@@ -477,21 +502,18 @@ public final class FastDomMutationPropertyTest
       {
         // HIERARCHY_REQUEST_ERR "if the node to put in is one of this node's ancestors or this node
         // itself": the JDK loops forever for a document fragment
-        return (d, p, a, b, c) -> {
-          throw new DOMException (DOMException.HIERARCHY_REQUEST_ERR, "itself");
-        };
+        return (d, p, a, b, c) -> { throw new DOMException (DOMException.HIERARCHY_REQUEST_ERR, "itself"); };
       }
+
       // NOT_FOUND_ERR: "oldChild is not a child of this node"; the JDK throws a
       // NullPointerException for null
       if (aOld0 == null)
-        return (d, p, a, b, c) -> {
-          throw new DOMException (DOMException.NOT_FOUND_ERR, "null is no child");
-        };
+        return (d, p, a, b, c) -> { throw new DOMException (DOMException.NOT_FOUND_ERR, "null is no child"); };
+
       // as above: the node to insert is first removed, so it is no second document type or element
       final short nType = aNew0.getNodeType ();
       if (aParent0.getNodeType () == Node.DOCUMENT_NODE &&
           aNew0.getParentNode () == aParent0 &&
-          aOld0 != null &&
           aOld0 != aNew0 &&
           (nType == Node.ELEMENT_NODE || nType == Node.DOCUMENT_TYPE_NODE))
         return (d, p, a, b, c) -> {
@@ -499,6 +521,7 @@ public final class FastDomMutationPropertyTest
           aParent0.insertBefore (aNew0, aOld0);
           return aParent0.removeChild (aOld0);
         };
+
       // The JDK throws a ClassCastException when the document type or document element of a
       // document is replaced by a node of another type
       final Node aParent = _node (aPool, nB);
@@ -518,8 +541,8 @@ public final class FastDomMutationPropertyTest
   }
 
   /**
-   * @return <code>true</code> if the node is or contains an element with a defaulted (not specified)
-   *         attribute
+   * @return <code>true</code> if the node is or contains an element with a defaulted (not
+   *         specified) attribute
    */
   private static boolean _hasDefaultedAttributeRecursive (@NonNull final Node aNode)
   {
@@ -539,9 +562,9 @@ public final class FastDomMutationPropertyTest
   @NonNull
   private static Node _getRoot (@NonNull final Node aNode)
   {
-    Node ret = aNode.getNodeType () == Node.ATTRIBUTE_NODE && ((Attr) aNode).getOwnerElement () != null
-                                                                                                   ? ((Attr) aNode).getOwnerElement ()
-                                                                                                   : aNode;
+    Node ret = aNode.getNodeType () == Node.ATTRIBUTE_NODE && ((Attr) aNode).getOwnerElement () != null ? ((Attr) aNode)
+                                                                                                                        .getOwnerElement ()
+                                                                                                        : aNode;
     while (ret.getParentNode () != null)
       ret = ret.getParentNode ();
     return ret;
@@ -608,7 +631,8 @@ public final class FastDomMutationPropertyTest
     // Element.removeAttribute*: "If the removed attribute is known to have a default value, an
     // attribute immediately appears" - whether defaults are still known once the DocumentType is
     // removed from the document is not defined (the JDK forgets them, ph-xml-parser keeps them)
-    if ((aOp == REMOVE_ATTRIBUTE || aOp == REMOVE_ATTRIBUTE_NS || aOp == ATTRIBUTE_NODE) && _node (aPool, nA).getOwnerDocument () != null &&
+    if ((aOp == REMOVE_ATTRIBUTE || aOp == REMOVE_ATTRIBUTE_NS || aOp == ATTRIBUTE_NODE) &&
+        _node (aPool, nA).getOwnerDocument () != null &&
         _node (aPool, nA).getOwnerDocument ().getDoctype () == null)
       return true;
     // Node.prefix: "setting it to an empty string is implementation dependent"
@@ -632,7 +656,8 @@ public final class FastDomMutationPropertyTest
    * the order of the checks is not defined.
    */
   private static final String [] [] EITHER_CODE = {
-                                                    // a read-only parent (DocumentType, Entity) that
+                                                    // a read-only parent (DocumentType, Entity)
+                                                    // that
                                                     // also does not allow the child's type
                                                     { "DOMException 7", "DOMException 3" },
                                                     // a read-only parent of which the node is no
@@ -698,7 +723,9 @@ public final class FastDomMutationPropertyTest
         Node aTop = _node (aJdkPool, nA);
         while (aTop.getParentNode () != null)
           aTop = aTop.getParentNode ();
-        assertEquals (aLog.toString () + "\nTree of the first node:\n" + DomPropertyTest.dump (aTop, false), sJdk, sOwn);
+        assertEquals (aLog.toString () + "\nTree of the first node:\n" + DomPropertyTest.dump (aTop, false),
+                      sJdk,
+                      sOwn);
       }
       assertEquals (aLog.toString (), _dumpPool (aJdkPool), _dumpPool (aOwnPool));
     }
