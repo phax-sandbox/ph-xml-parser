@@ -108,6 +108,7 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
                                                                     SAXNotRecognizedException,
                                                                     SAXNotSupportedException
   {
+    // required by the JAXP contract of SAXParserFactory.setFeature
     if (sName == null)
       throw new NullPointerException ("Feature name");
     // check that the reader accepts it
@@ -128,7 +129,7 @@ public class PhXmlSAXParserFactory extends SAXParserFactory
                                                  SAXNotSupportedException
   {
     if (sName == null)
-      throw new NullPointerException ("Feature name");
+      throw new SAXNotRecognizedException ("The feature name may not be null");
     final Boolean aValue = m_aFeatures.get (sName);
     if (aValue != null)
       return aValue.booleanValue ();

@@ -215,6 +215,7 @@ public final class PhXmlSAXParserFactoryTest
     }
     try
     {
+      // JAXP contract
       aSPF.setFeature (null, true);
       fail ();
     }
@@ -227,7 +228,7 @@ public final class PhXmlSAXParserFactoryTest
       aSPF.getFeature (null);
       fail ();
     }
-    catch (final NullPointerException ex)
+    catch (final SAXNotRecognizedException ex)
     {
       // expected
     }

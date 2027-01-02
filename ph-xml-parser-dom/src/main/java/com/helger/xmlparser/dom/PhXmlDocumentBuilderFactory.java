@@ -40,11 +40,11 @@ import com.helger.xmlparser.sax.PhXmlSAXParser;
 import com.helger.xmlparser.sax.PhXmlXMLReader;
 
 /**
- * The JAXP {@link DocumentBuilderFactory} of ph-xml-parser. The no-argument constructor creates the fast
- * flavour (mutable DOM); {@link PhXmlCompactDocumentBuilderFactory} creates the compact flavour
- * (read-only DOM). Features and attributes are those of {@link PhXmlXMLReader} (SAX features,
- * secure processing, the Apache features disallow-doctype-decl and load-external-dtd, the JAXP
- * access properties and JDK limits) plus the JAXP 1.2 schema language and source attributes.
+ * The JAXP {@link DocumentBuilderFactory} of ph-xml-parser. The no-argument constructor creates the
+ * fast flavour (mutable DOM); {@link PhXmlCompactDocumentBuilderFactory} creates the compact
+ * flavour (read-only DOM). Features and attributes are those of {@link PhXmlXMLReader} (SAX
+ * features, secure processing, the Apache features disallow-doctype-decl and load-external-dtd, the
+ * JAXP access properties and JDK limits) plus the JAXP 1.2 schema language and source attributes.
  *
  * @author Philip Helger
  */
@@ -94,8 +94,10 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
     final PhXmlXMLReader aReader = new PhXmlXMLReader (m_eFlavour);
     for (final Map.Entry <String, Boolean> aEntry : m_aFeatures.entrySet ())
       aReader.setFeature (aEntry.getKey (), aEntry.getValue ().booleanValue ());
+
     for (final Map.Entry <String, Object> aEntry : m_aAttributes.entrySet ())
-      if (!aEntry.getKey ().equals (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE) && !aEntry.getKey ().equals (PhXmlSAXParser.JAXP_SCHEMA_SOURCE))
+      if (!aEntry.getKey ().equals (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE) &&
+          !aEntry.getKey ().equals (PhXmlSAXParser.JAXP_SCHEMA_SOURCE))
         aReader.setProperty (aEntry.getKey (), aEntry.getValue ());
     return aReader;
   }
@@ -130,8 +132,10 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
       {
         if (!XMLConstants.W3C_XML_SCHEMA_NS_URI.equals (aLanguage))
           throw new ParserConfigurationException ("Unsupported schema language '" + aLanguage + "'");
+
         if (aSchema != null)
           throw new ParserConfigurationException ("The schema language attribute cannot be combined with a Schema");
+
         final SchemaFactory aSF = SchemaFactory.newDefaultInstance ();
         final Object aSource = m_aAttributes.get (PhXmlSAXParser.JAXP_SCHEMA_SOURCE);
         aSchema = aSource == null ? aSF.newSchema () : aSF.newSchema (JaxpSchemaSourceHelper.getSources (aSource));
@@ -147,12 +151,13 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   }
 
   @Override
-  public void setAttribute (final String sName, final Object aValue)
+  public void setAttribute (@NonNull final String sName, final Object aValue)
   {
     if (sName == null)
-      throw new NullPointerException ("Attribute name");
-    // Tried on a throw-away reader, so that an unsupported attribute or value fails here and not only
-    // in newDocumentBuilder
+      throw new IllegalArgumentException ("The attribute name may not be null");
+
+    // Tried on a throw-away reader, so that an unsupported attribute or value fails here and not
+    // only in newDocumentBuilder
     if (!sName.equals (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE) && !sName.equals (PhXmlSAXParser.JAXP_SCHEMA_SOURCE))
       try
       {
@@ -162,6 +167,7 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
       {
         throw new IllegalArgumentException ("Unsupported attribute '" + sName + "': " + ex.getMessage ());
       }
+
     if (aValue == null)
       m_aAttributes.remove (sName);
     else
@@ -171,10 +177,15 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   @Override
   public Object getAttribute (final String sName)
   {
+    if (sName == null)
+      throw new IllegalArgumentException ("The attribute name may not be null");
+
     if (m_aAttributes.containsKey (sName))
       return m_aAttributes.get (sName);
+
     if (sName.equals (PhXmlSAXParser.JAXP_SCHEMA_LANGUAGE) || sName.equals (PhXmlSAXParser.JAXP_SCHEMA_SOURCE))
       return null;
+
     // Not set: the reader's default value
     try
     {
@@ -187,10 +198,12 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   }
 
   @Override
-  public void setFeature (final String sName, final boolean bValue) throws ParserConfigurationException
+  public void setFeature (@NonNull final String sName, final boolean bValue) throws ParserConfigurationException
   {
+    // required by the JAXP contract of DocumentBuilderFactory.setFeature
     if (sName == null)
       throw new NullPointerException ("Feature name");
+
     try
     {
       new PhXmlXMLReader (m_eFlavour).setFeature (sName, bValue);
@@ -199,6 +212,7 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
     {
       throw new ParserConfigurationException ("Unsupported feature '" + sName + "': " + ex.getMessage ());
     }
+
     // The SAX namespaces and validation features are the factory's own switches, so that
     // setNamespaceAware/setValidating and the features cannot disagree
     if ("http://xml.org/sax/features/namespaces".equals (sName))
@@ -211,17 +225,21 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
   }
 
   @Override
-  public boolean getFeature (final String sName) throws ParserConfigurationException
+  public boolean getFeature (@NonNull final String sName) throws ParserConfigurationException
   {
     if (sName == null)
-      throw new NullPointerException ("Feature name");
+      throw new ParserConfigurationException ("The feature name may not be null");
+
     if ("http://xml.org/sax/features/namespaces".equals (sName))
       return isNamespaceAware ();
+
     if ("http://xml.org/sax/features/validation".equals (sName))
       return isValidating ();
+
     final Boolean aValue = m_aFeatures.get (sName);
     if (aValue != null)
       return aValue.booleanValue ();
+
     try
     {
       return new PhXmlXMLReader (m_eFlavour).getFeature (sName);

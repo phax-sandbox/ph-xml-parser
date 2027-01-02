@@ -257,7 +257,7 @@ public final class PhXmlXMLReaderFeaturesTest
       aReader.getFeature (null);
       fail ();
     }
-    catch (final NullPointerException ex)
+    catch (final SAXNotRecognizedException ex)
     {
       // expected
     }
@@ -266,7 +266,7 @@ public final class PhXmlXMLReaderFeaturesTest
       aReader.setFeature (null, true);
       fail ();
     }
-    catch (final NullPointerException ex)
+    catch (final SAXNotRecognizedException ex)
     {
       // expected
     }
@@ -275,7 +275,7 @@ public final class PhXmlXMLReaderFeaturesTest
       aReader.getProperty (null);
       fail ();
     }
-    catch (final NullPointerException ex)
+    catch (final SAXNotRecognizedException ex)
     {
       // expected
     }
@@ -284,7 +284,7 @@ public final class PhXmlXMLReaderFeaturesTest
       aReader.setProperty (null, "x");
       fail ();
     }
-    catch (final NullPointerException ex)
+    catch (final SAXNotRecognizedException ex)
     {
       // expected
     }

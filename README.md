@@ -234,6 +234,10 @@ v0.9.1 - 2027-01-02
 * DOM: `lookupNamespaceURI ("")` returns `null` (DOM Level 3 appendix B.4); `setPrefix` refuses the prefix `xmlns`
   on an element and any other prefix on an attribute in the `xmlns` namespace (`NAMESPACE_ERR`)
 * SAX: `getFeature` of `namespace-prefixes` returns the value set, also without namespace processing (as the JDK)
+* A `null` name no longer gives a `NullPointerException`, except in `setFeature` of the JAXP factories, whose
+  contract requires it: `DocumentBuilderFactory.setAttribute`/`getAttribute` throw `IllegalArgumentException` (as JAXP
+  specifies), `DocumentBuilderFactory.getFeature` throws `ParserConfigurationException`, and `SAXParserFactory.getFeature`
+  and the `XMLReader` feature and property methods throw `SAXNotRecognizedException`
 * New `PhXmlSecureSax`, `PhXmlSecureDom` and `PhXmlSecureStax`: preconfigured parsers for untrusted documents (no
   DOCTYPE, or with `bAllowDoctype` no external access at all; secure processing and its limits; no XInclude), as the
   OWASP XXE prevention cheat sheet recommends

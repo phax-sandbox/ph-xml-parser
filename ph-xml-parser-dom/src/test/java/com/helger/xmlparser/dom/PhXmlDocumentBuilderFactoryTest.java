@@ -200,7 +200,7 @@ public final class PhXmlDocumentBuilderFactoryTest
       {
         // expected
       }
-      // JAXP: NullPointerException for a null name
+      // JAXP contract: NullPointerException for a null name
       try
       {
         aDBF.setFeature (null, true);
@@ -215,9 +215,9 @@ public final class PhXmlDocumentBuilderFactoryTest
         aDBF.getFeature (null);
         fail ();
       }
-      catch (final NullPointerException | ParserConfigurationException ex)
+      catch (final ParserConfigurationException ex)
       {
-        assertTrue (ex instanceof NullPointerException);
+        // expected
       }
     }
   }
@@ -262,12 +262,31 @@ public final class PhXmlDocumentBuilderFactoryTest
       {
         // expected
       }
+      // A null name is not recognised either (the JDK throws the same for a value)
       try
       {
         aDBF.setAttribute (null, "x");
         fail ();
       }
-      catch (final NullPointerException ex)
+      catch (final IllegalArgumentException ex)
+      {
+        // expected
+      }
+      try
+      {
+        aDBF.setAttribute (null, null);
+        fail ();
+      }
+      catch (final IllegalArgumentException ex)
+      {
+        // expected
+      }
+      try
+      {
+        aDBF.getAttribute (null);
+        fail ();
+      }
+      catch (final IllegalArgumentException ex)
       {
         // expected
       }

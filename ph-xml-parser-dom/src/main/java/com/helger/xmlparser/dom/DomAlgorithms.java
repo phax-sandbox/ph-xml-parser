@@ -39,7 +39,6 @@ import org.w3c.dom.Text;
 import com.helger.annotation.concurrent.GuardedBy;
 import com.helger.annotation.concurrent.ThreadSafe;
 
-
 /**
  * Generic, read-only DOM Level 3 Core algorithms that only use the plain {@link Node} interfaces.
  * They are shared by the fast and the compact DOM flavour. All tree walks are iterative, so the
@@ -125,22 +124,12 @@ public final class DomAlgorithms
   @Nullable
   public static String getTextContent (@NonNull final Node aNode)
   {
-    switch (aNode.getNodeType ())
+    return switch (aNode.getNodeType ())
     {
-      case Node.ELEMENT_NODE:
-      case Node.ENTITY_NODE:
-      case Node.ENTITY_REFERENCE_NODE:
-      case Node.DOCUMENT_FRAGMENT_NODE:
-        return _getDescendantText (aNode);
-      case Node.TEXT_NODE:
-      case Node.CDATA_SECTION_NODE:
-      case Node.COMMENT_NODE:
-      case Node.PROCESSING_INSTRUCTION_NODE:
-      case Node.ATTRIBUTE_NODE:
-        return aNode.getNodeValue ();
-      default:
-        return null;
-    }
+      case Node.ELEMENT_NODE, Node.ENTITY_NODE, Node.ENTITY_REFERENCE_NODE, Node.DOCUMENT_FRAGMENT_NODE -> _getDescendantText (aNode);
+      case Node.TEXT_NODE, Node.CDATA_SECTION_NODE, Node.COMMENT_NODE, Node.PROCESSING_INSTRUCTION_NODE, Node.ATTRIBUTE_NODE -> aNode.getNodeValue ();
+      default -> null;
+    };
   }
 
   @Nullable
@@ -174,22 +163,14 @@ public final class DomAlgorithms
   @Nullable
   private static Node _getStartElement (@NonNull final Node aNode)
   {
-    switch (aNode.getNodeType ())
+    return switch (aNode.getNodeType ())
     {
-      case Node.ELEMENT_NODE:
-        return aNode;
-      case Node.DOCUMENT_NODE:
-        return ((Document) aNode).getDocumentElement ();
-      case Node.ENTITY_NODE:
-      case Node.NOTATION_NODE:
-      case Node.DOCUMENT_TYPE_NODE:
-      case Node.DOCUMENT_FRAGMENT_NODE:
-        return null;
-      case Node.ATTRIBUTE_NODE:
-        return ((Attr) aNode).getOwnerElement ();
-      default:
-        return _getAncestorElement (aNode);
-    }
+      case Node.ELEMENT_NODE -> aNode;
+      case Node.DOCUMENT_NODE -> ((Document) aNode).getDocumentElement ();
+      case Node.ENTITY_NODE, Node.NOTATION_NODE, Node.DOCUMENT_TYPE_NODE, Node.DOCUMENT_FRAGMENT_NODE -> null;
+      case Node.ATTRIBUTE_NODE -> ((Attr) aNode).getOwnerElement ();
+      default -> _getAncestorElement (aNode);
+    };
   }
 
   /**
@@ -460,19 +441,16 @@ public final class DomAlgorithms
   @Nullable
   private static Node _getContainer (@NonNull final Node aNode)
   {
-    switch (aNode.getNodeType ())
+    return switch (aNode.getNodeType ())
     {
-      case Node.ATTRIBUTE_NODE:
-        return ((Attr) aNode).getOwnerElement ();
-      case Node.ENTITY_NODE:
-      case Node.NOTATION_NODE:
+      case Node.ATTRIBUTE_NODE -> ((Attr) aNode).getOwnerElement ();
+      case Node.ENTITY_NODE, Node.NOTATION_NODE ->
       {
         final Document aDoc = aNode.getOwnerDocument ();
-        return aDoc == null ? null : aDoc.getDoctype ();
+        yield aDoc == null ? null : aDoc.getDoctype ();
       }
-      default:
-        return aNode.getParentNode ();
-    }
+      default -> aNode.getParentNode ();
+    };
   }
 
   @NonNull
@@ -584,6 +562,7 @@ public final class DomAlgorithms
     Objects.requireNonNull (aOther, "Other");
     if (aThis == aOther)
       return 0;
+
     final List <Node> aChainThis = _getContainerChain (aThis);
     final List <Node> aChainOther = _getContainerChain (aOther);
     int i = aChainThis.size () - 1;
@@ -592,7 +571,8 @@ public final class DomAlgorithms
     final Node aRootOther = aChainOther.get (j);
     if (aRootThis != aRootOther)
     {
-      // Disconnected: the order only has to be consistent, so it is derived from the roots' identity
+      // Disconnected: the order only has to be consistent, so it is derived from the roots'
+      // identity
       final int nHashThis = System.identityHashCode (aRootThis);
       final int nHashOther = System.identityHashCode (aRootOther);
       final boolean bFollowing;
@@ -607,6 +587,7 @@ public final class DomAlgorithms
                       Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC |
                       (bFollowing ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING));
     }
+
     // Drop the common containers from the root end; afterwards index i + 1 (= j + 1) is the deepest
     // common container, and i and j are the different children of it on the way to both nodes
     while (i >= 0 && j >= 0 && aChainThis.get (i) == aChainOther.get (j))
@@ -614,16 +595,19 @@ public final class DomAlgorithms
       i--;
       j--;
     }
+
     if (i < 0)
     {
       // aThis is a container of aOther
       return Node.DOCUMENT_POSITION_CONTAINED_BY | Node.DOCUMENT_POSITION_FOLLOWING;
     }
+
     if (j < 0)
     {
       // aOther is a container of aThis
       return Node.DOCUMENT_POSITION_CONTAINS | Node.DOCUMENT_POSITION_PRECEDING;
     }
+
     return (short) _compareInContainer (aChainThis.get (i + 1), aChainThis.get (i), aChainOther.get (j));
   }
 
@@ -653,11 +637,14 @@ public final class DomAlgorithms
         aCandidate = aParent.getPreviousSibling ();
         continue;
       }
+
       final short nType = aCandidate.getNodeType ();
       if (_isTextType (nType))
         return aCandidate;
+
       if (nType != Node.ENTITY_REFERENCE_NODE)
         return null;
+
       // Enter the entity reference from its end; an empty one is passed over
       final Node aLast = aCandidate.getLastChild ();
       if (aLast != null)
@@ -691,11 +678,14 @@ public final class DomAlgorithms
         aCandidate = aParent.getNextSibling ();
         continue;
       }
+
       final short nType = aCandidate.getNodeType ();
       if (_isTextType (nType))
         return aCandidate;
+
       if (nType != Node.ENTITY_REFERENCE_NODE)
         return null;
+
       // Enter the entity reference from its start; an empty one is passed over
       final Node aFirst = aCandidate.getFirstChild ();
       if (aFirst != null)
@@ -728,6 +718,7 @@ public final class DomAlgorithms
     Node aNext = _getNextLogicalText (aFirst);
     if (aNext == null)
       return aFirst.getNodeValue ();
+
     final StringBuilder aSB = new StringBuilder (aFirst.getNodeValue ());
     while (aNext != null)
     {
@@ -779,6 +770,7 @@ public final class DomAlgorithms
         }
       aCur = aCur.getParentNode ();
     }
+
     for (int i = aBases.size () - 1; i >= 0; i--)
       sBase = DomUriHelper.resolve (sBase, aBases.get (i));
     return sBase;

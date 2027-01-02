@@ -240,7 +240,7 @@ public class PhXmlXMLReader implements XMLReader
   public boolean getFeature (@NonNull final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
-      throw new NullPointerException ("Feature name");
+      throw new SAXNotRecognizedException ("The feature name may not be null");
 
     switch (sName)
     {
@@ -302,7 +302,7 @@ public class PhXmlXMLReader implements XMLReader
                           final boolean bValue) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
-      throw new NullPointerException ("Feature name");
+      throw new SAXNotRecognizedException ("The feature name may not be null");
 
     switch (sName)
     {
@@ -414,7 +414,7 @@ public class PhXmlXMLReader implements XMLReader
   public Object getProperty (@NonNull final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
-      throw new NullPointerException ("Property name");
+      throw new SAXNotRecognizedException ("The property name may not be null");
 
     switch (sName)
     {
@@ -467,7 +467,7 @@ public class PhXmlXMLReader implements XMLReader
                            final Object aValue) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
-      throw new NullPointerException ("Property name");
+      throw new SAXNotRecognizedException ("The property name may not be null");
 
     switch (sName)
     {
