@@ -123,6 +123,10 @@ Both read exactly the same language and report the same events.
   `DocumentBuilder`) and `PhXmlSecureStax` (`XMLInputFactory`).
   They reject any DOCTYPE (StAX: no DTD support), or with `bAllowDoctype` process only the internal subset, and never
   read anything external.
+  Unlike [Apache Commons Secure XML](https://commons.apache.org/proper/commons-secure-xml/), which accepts a DOCTYPE
+  by default, they reject it unless `bAllowDoctype` is set.
+  With it, they behave alike: the external DTD subset and external parameter entities are not read, a reference to an
+  external general entity is skipped (SAX `skippedEntity`), and the parse goes on.
 * XInclude 1.0 (Second Edition) for SAX and both DOMs (`setXIncludeAware (true)`, needs namespace processing):
   XML and text includes, fallbacks, `xml:base` and `xml:lang` fix-ups (the Apache features
   `xinclude/fixup-base-uris` and `xinclude/fixup-language`), XPointer shorthand pointers (DTD IDs and `xml:id`) and
