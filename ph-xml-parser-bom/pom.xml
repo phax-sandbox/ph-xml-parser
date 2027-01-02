@@ -27,7 +27,7 @@
   </parent>
   <groupId>com.helger.xmlparser</groupId>
   <artifactId>ph-xml-parser-bom</artifactId>
-  <version>0.9.1</version>
+  <version>0.9.2-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>ph-xml-parser-bom</name>
   <description>Bill of Materials for all ph-xml-parser artifacts</description>
@@ -76,8 +76,4 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
-
-  <scm>
-    <tag>ph-xml-parser-parent-pom-0.9.1</tag>
-  </scm>
 </project>
