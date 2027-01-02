@@ -22,7 +22,7 @@
   <!-- Standalone on purpose: not part of the ph-xml-parser reactor build and not deployed -->
   <groupId>com.helger.xmlparser</groupId>
   <artifactId>ph-xml-parser-benchmark</artifactId>
-  <version>0.9.0-SNAPSHOT</version>
+  <version>0.9.1-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>ph-xml-parser-benchmark</name>
   <description>JMH benchmarks of ph-xml-parser against the JDK parser, other open source XML parsers and tree models, and the command line tool ph-xml-parser-bench for benchmarking your own XML files</description>
@@ -46,17 +46,17 @@
     <dependency>
       <groupId>com.helger.xmlparser</groupId>
       <artifactId>ph-xml-parser-core</artifactId>
-      <version>0.9.0-SNAPSHOT</version>
+      <version>0.9.1-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>com.helger.xmlparser</groupId>
       <artifactId>ph-xml-parser-dom</artifactId>
-      <version>0.9.0-SNAPSHOT</version>
+      <version>0.9.1-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>com.helger.xmlparser</groupId>
       <artifactId>ph-xml-parser-stax</artifactId>
-      <version>0.9.0-SNAPSHOT</version>
+      <version>0.9.1-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>xerces</groupId>
