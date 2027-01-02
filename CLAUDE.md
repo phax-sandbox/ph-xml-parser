@@ -119,7 +119,11 @@ only), ph-commons is used in tests only.
   buffer, the token after the text is kept as pending). Caller streams are wrapped so that `close`/`reset` never
   closes them. The factory caches its `StaxReaderConfig` (dropped on every property change); the config keeps one
   idle `XmlScanner` per thread (soft reference), which a reader takes on creation and gives back only at
-  END_DOCUMENT - after that the reader must not touch the scanner (getters check the event type or `m_bReleased`). Where StAX leaves behaviour open, match the JDK (probe it) and list deviations in
+  END_DOCUMENT - after that the reader must not touch the scanner (getters check the event type or `m_bReleased`). The
+  event allocator creates own classes (`AbstractStaxEvent` subclasses) for every event whose JDK form lacks
+  information or does not write XML (start document and element, attribute, namespace, character data, DTD, entity
+  and notation declarations); their getters answer as the JDK's (`StaxOwnEventsTest`), their `writeTo` writes XML
+  that reads back to the same events (`StaxPropertyTest.testWriteAsEncodedUnicodeRoundTrip`). Where StAX leaves behaviour open, match the JDK (probe it) and list deviations in
   `docs/jdk-differences.md`.
 - Tests: unit tests per package of `ph-xml-parser-core` (`io`, `parser`, `dtd`, `sax`); a test that shows an open bug
   stays as its own method with `@Ignore ("<bug>")` until the fix. Reference model property tests (`*PropertyTest`
@@ -133,6 +137,14 @@ only), ph-commons is used in tests only.
   reader, both flavours, namespaces, coalescing and replacing on and off); the StAX deviations it filters (attribute
   names without namespaces, DTD default attributes, XML 1.1: xmlns attributes, encoding/standalone, namespace
   processing when off) are in the StAX table of `docs/jdk-differences.md`.
+  Further property tests: `FastDomMutationPropertyTest` (random DOM changes on the JDK DOM and the fast DOM; where the
+  JDK deviates from DOM Level 3 Core the test emulates the specification on the JDK side (`_getJdkOp`), what the
+  specification leaves open is skipped (`_isImplementationDependent`); the deviations are in the DOM table of
+  `docs/jdk-differences.md`), `DomConfigurationPropertyTest` (model of DOMConfiguration), the JAXP getter tests
+  (`SAXParserFactoryGettersPropertyTest`, `DocumentBuilderFactoryGettersPropertyTest`, against the JDK),
+  `SAXParserResetPropertyTest`, `StaxEntityDeclarationPropertyTest` and `UriHelperPropertyTest`.
+  `PhXmlSecureSax`/`PhXmlSecureDom`/`PhXmlSecureStax` are the presets for untrusted documents; a new security
+  setting of the parser belongs in them too (tests `PhXmlSecure*Test` run the usual attacks).
   Shared test helpers (`RandomXmlGenerator`, `SaxEventRecorder`) are in the parser's test-jar.
 - Benchmarks: `cd ph-xml-parser-benchmark && mvn clean package`, then `java -cp "target/classes:$(cat target/classpath.txt)"
   org.openjdk.jmh.Main SaxParseBenchmark|StaxParseBenchmark|DomParseBenchmark`; `DomMemoryMain [traverse] [document...]` prints retained

@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.helger.xmlparser.dom.compact;
+package com.helger.xmlparser.dom;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -40,17 +40,18 @@ import org.xml.sax.InputSource;
 import com.helger.base.io.nonblocking.NonBlockingStringReader;
 import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
-import com.helger.xmlparser.dom.DomAlgorithms;
-import com.helger.xmlparser.dom.PhXmlDocumentBuilderFactory;
+import com.helger.xmlparser.dom.compact.CompactDocument;
+import com.helger.xmlparser.dom.fast.FastDocument;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.sax.RandomXmlGenerator;
 
 /**
- * The compact DOM against the JDK DOM for random documents, with different builder options.
+ * Both DOM flavours (fast and compact) against the JDK DOM for random documents, with different
+ * builder options.
  *
  * @author Philip Helger
  */
-public final class CompactDomPropertyTest
+public final class DomPropertyTest
 {
   private static final IGenerator <String> DOCS = new RandomXmlGenerator (true, true, 4);
 
@@ -73,7 +74,7 @@ public final class CompactDomPropertyTest
       for (int i = 0; i < aAttrs.getLength (); i++)
       {
         final Attr aAttr = (Attr) aAttrs.item (i);
-        aSorted.put (aAttr.getName (),
+        aSorted.put (aAttr.getName () + " " + aAttr.getNamespaceURI (),
                      "{" +
                                        aAttr.getNamespaceURI () +
                                        "}" +
@@ -82,7 +83,14 @@ public final class CompactDomPropertyTest
                                        aAttr.getValue () +
                                        (aAttr.getSpecified () ? "" : " (default)"));
         assertSame (aElement, aAttr.getOwnerElement ());
-        assertEquals (aAttr.getValue (), aElement.getAttribute (aAttr.getName ()));
+        // several attributes may have the same qualified name in different namespaces (DOM
+        // mutations): then getAttribute may give any of them
+        int nSameName = 0;
+        for (int j = 0; j < aAttrs.getLength (); j++)
+          if (aAttrs.item (j).getNodeName ().equals (aAttr.getName ()))
+            nSameName++;
+        if (nSameName == 1)
+          assertEquals (aAttr.getValue (), aElement.getAttribute (aAttr.getName ()));
       }
       aSB.append (' ').append (aSorted);
       aSB.append (" text=").append (aElement.getTextContent ().length ());
@@ -156,13 +164,14 @@ public final class CompactDomPropertyTest
   }
 
   private static void _check (@NonNull final String sXml,
+                              @NonNull final EParserFlavour eFlavour,
                               final boolean bNamespaces,
                               final boolean bCoalescing,
                               final boolean bExpand,
                               final boolean bIgnoreComments) throws Exception
   {
     final DocumentBuilderFactory aJdkF = DocumentBuilderFactory.newDefaultInstance ();
-    final DocumentBuilderFactory aOwnF = new PhXmlDocumentBuilderFactory (EParserFlavour.COMPACT);
+    final DocumentBuilderFactory aOwnF = new PhXmlDocumentBuilderFactory (eFlavour);
     for (final DocumentBuilderFactory aF : new DocumentBuilderFactory [] { aJdkF, aOwnF })
     {
       aF.setNamespaceAware (bNamespaces);
@@ -175,8 +184,8 @@ public final class CompactDomPropertyTest
     aJdkF.setExpandEntityReferences (true);
     final Document aJdk = aJdkF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (sXml)));
     final Document aOwn = aOwnF.newDocumentBuilder ().parse (new InputSource (new NonBlockingStringReader (sXml)));
-    assertTrue (aOwn instanceof CompactDocument);
-    assertEquals (sXml, dump (aJdk, false), dump (aOwn, !bExpand));
+    assertTrue (eFlavour == EParserFlavour.COMPACT ? aOwn instanceof CompactDocument : aOwn instanceof FastDocument);
+    assertEquals (eFlavour + "\n" + sXml, dump (aJdk, false), dump (aOwn, !bExpand));
     if (bExpand)
     {
       assertTrue (sXml, DomAlgorithms.isEqualNode (aJdk.getDocumentElement (), aOwn.getDocumentElement ()));
@@ -186,6 +195,16 @@ public final class CompactDomPropertyTest
     assertEquals (aJdk.getElementsByTagNameNS ("*", "*").getLength (),
                   aOwn.getElementsByTagNameNS ("*", "*").getLength ());
     assertTrue (aJdk.getXmlStandalone () == aOwn.getXmlStandalone ());
+  }
+
+  private static void _check (@NonNull final String sXml,
+                              final boolean bNamespaces,
+                              final boolean bCoalescing,
+                              final boolean bExpand,
+                              final boolean bIgnoreComments) throws Exception
+  {
+    for (final EParserFlavour eFlavour : EParserFlavour.values ())
+      _check (sXml, eFlavour, bNamespaces, bCoalescing, bExpand, bIgnoreComments);
   }
 
   @Test

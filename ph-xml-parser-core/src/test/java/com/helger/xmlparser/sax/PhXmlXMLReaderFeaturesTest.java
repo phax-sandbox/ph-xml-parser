@@ -142,14 +142,14 @@ public final class PhXmlXMLReaderFeaturesTest
       }
     }
 
-    // namespace-prefixes is always true without namespace processing
+    // namespace-prefixes returns the value set, also without namespace processing (as the JDK)
     final PhXmlXMLReader aReader = new PhXmlXMLReader ();
     aReader.setFeature (F + "namespace-prefixes", true);
     assertTrue (aReader.getFeature (F + "namespace-prefixes"));
     aReader.setFeature (F + "namespace-prefixes", false);
     assertFalse (aReader.getFeature (F + "namespace-prefixes"));
     aReader.setFeature (F + "namespaces", false);
-    assertTrue (aReader.getFeature (F + "namespace-prefixes"));
+    assertFalse (aReader.getFeature (F + "namespace-prefixes"));
   }
 
   @Test

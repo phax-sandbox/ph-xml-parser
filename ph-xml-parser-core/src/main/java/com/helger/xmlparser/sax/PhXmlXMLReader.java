@@ -39,6 +39,7 @@ import org.xml.sax.ext.EntityResolver2;
 import org.xml.sax.ext.LexicalHandler;
 import org.xml.sax.helpers.DefaultHandler;
 
+import com.helger.annotation.concurrent.Immutable;
 import com.helger.annotation.concurrent.NotThreadSafe;
 import com.helger.xmlparser.parser.EParserFlavour;
 import com.helger.xmlparser.parser.EXmlNameRules;
@@ -96,7 +97,8 @@ public class PhXmlXMLReader implements XMLReader
   private static final String JDK_PROPERTY_PREFIX = "jdk.xml.";
   private static final String ORACLE_PROPERTY_PREFIX = "http://www.oracle.com/xml/jaxp/properties/";
 
-  private final XmlParserSettings m_aSettings = new XmlParserSettings ();
+  // Not final: SAXParser.reset restores a copy (internalRestore)
+  private XmlParserSettings m_aSettings = new XmlParserSettings ();
   private SymbolTable m_aSymbols;
   private XmlScanner m_aScanner;
   // The scanner works on a copy of the settings, so any change requires a new scanner
@@ -147,6 +149,64 @@ public class PhXmlXMLReader implements XMLReader
     return m_aSettings;
   }
 
+  /**
+   * The features and properties of a reader without its handlers, as
+   * {@link #internalGetSnapshot()} takes them.
+   *
+   * @param settings
+   *        A copy of the settings
+   * @param useEntityResolver2
+   *        The feature use-entity-resolver2
+   * @param accessExternalSchema
+   *        The stored access property for schemas
+   * @param inapplicableLimits
+   *        A copy of the stored limits that do not apply
+   */
+  @Immutable
+  record Snapshot (@NonNull XmlParserSettings settings,
+                   boolean useEntityResolver2,
+                   @NonNull String accessExternalSchema,
+                   @NonNull Map <String, Integer> inapplicableLimits)
+  {}
+
+  /**
+   * @return The current features and properties, for {@link #internalRestore(Snapshot)}
+   */
+  @NonNull
+  Snapshot internalGetSnapshot ()
+  {
+    return new Snapshot (m_aSettings.clone (),
+                         m_bUseEntityResolver2,
+                         m_sAccessExternalSchema,
+                         Map.copyOf (m_aInapplicableLimits));
+  }
+
+  /**
+   * Restores the features and properties of a snapshot and removes all handlers and the entity
+   * resolver (used by {@link PhXmlSAXParser#reset()}). The symbol table is kept if the flavour is
+   * unchanged.
+   *
+   * @param aSnapshot
+   *        The snapshot to restore. May not be <code>null</code>.
+   */
+  void internalRestore (@NonNull final Snapshot aSnapshot)
+  {
+    if (aSnapshot.settings ().getFlavour () != m_aSettings.getFlavour ())
+      m_aSymbols = null;
+    m_aSettings = aSnapshot.settings ().clone ();
+    m_bUseEntityResolver2 = aSnapshot.useEntityResolver2 ();
+    m_sAccessExternalSchema = aSnapshot.accessExternalSchema ();
+    m_aInapplicableLimits.clear ();
+    m_aInapplicableLimits.putAll (aSnapshot.inapplicableLimits ());
+    m_aContentHandler = null;
+    m_aDTDHandler = null;
+    m_aEntityResolver = null;
+    m_aErrorHandler = null;
+    m_aLexicalHandler = null;
+    m_aDeclHandler = null;
+    m_bSettingsChanged = true;
+  }
+
   private void _changed () throws SAXNotSupportedException
   {
     if (m_bParsing)
@@ -163,8 +223,9 @@ public class PhXmlXMLReader implements XMLReader
       case SAX_FEATURE + "namespaces":
         return m_aSettings.isNamespaceAware ();
       case SAX_FEATURE + "namespace-prefixes":
-        // without namespace processing the xmlns attributes are always reported as ordinary attributes
-        return m_aSettings.isReportNamespaceAttributes () || !m_aSettings.isNamespaceAware ();
+        // the value set, as with the JDK (without namespace processing the xmlns attributes are
+        // reported as ordinary attributes whatever it says)
+        return m_aSettings.isReportNamespaceAttributes ();
       case SAX_FEATURE + "validation":
         return m_aSettings.isValidating ();
       case SAX_FEATURE + "external-general-entities":

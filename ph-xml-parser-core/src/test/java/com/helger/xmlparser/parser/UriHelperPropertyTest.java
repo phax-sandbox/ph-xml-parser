@@ -29,10 +29,13 @@ import org.junit.Test;
 
 import com.helger.unittest.property.ChoiceSequence;
 import com.helger.unittest.property.Generators;
+import com.helger.unittest.property.IGenerator;
 import com.helger.unittest.property.PropertyChecker;
 
 /**
- * Property based tests of {@link UriHelper#resolve(String, String)}. The reference is written from
+ * Property based tests of {@link UriHelper#resolve(String, String)}, of
+ * {@link UriHelper#resolveAsWritten(String, String)} against it and of
+ * {@link UriHelper#relativize(String, String)} as its inverse. The reference is written from
  * the specifications, not from <code>java.net.URI</code> (which <code>UriHelper</code> uses): the
  * system identifier and the base are first escaped as XML 1.0 section 4.2.2 describes (every
  * disallowed character as %HH of its UTF-8 bytes), then the reference is resolved with the
@@ -366,6 +369,29 @@ public final class UriHelperPropertyTest
     new PropertyChecker ().setTries (2000).forAll (UriHelperPropertyTest::_anySample, aSample -> {
       final String sExpected = _resolveRfc3986 (_escape (aSample.m_sReference), _escape (aSample.m_sBase));
       assertEquals (sExpected, UriHelper.resolve (aSample.m_sReference, aSample.m_sBase));
+    });
+  }
+
+  @Test
+  public void testResolveIsTheEscapedFormAsWritten ()
+  {
+    // XML 1.0 section 4.2.2: the escaping only affects how the resource is retrieved
+    new PropertyChecker ().setTries (2000).forAll (UriHelperPropertyTest::_anySample, aSample -> {
+      assertEquals (aSample.toString (),
+                    UriHelper.resolve (aSample.m_sReference, aSample.m_sBase),
+                    _escape (UriHelper.resolveAsWritten (aSample.m_sReference, aSample.m_sBase)));
+    });
+  }
+
+  @Test
+  public void testRelativizeIsInverseOfResolve ()
+  {
+    final IGenerator <String> aPaths = Generators.lists (Generators.of ("a", "b", "c", "d"), 1, 5)
+                                                 .map (a -> "http://h/" + String.join ("/", a));
+    new PropertyChecker ().forAll (aPaths, aPaths, Generators.of ("", "?q", "#f", "?q#f"), (sPath, sBase, sSuffix) -> {
+      final String sURI = sPath + sSuffix;
+      final String sRelative = UriHelper.relativize (sURI, sBase);
+      assertEquals (sRelative, sURI, UriHelper.resolve (sRelative, sBase));
     });
   }
 }

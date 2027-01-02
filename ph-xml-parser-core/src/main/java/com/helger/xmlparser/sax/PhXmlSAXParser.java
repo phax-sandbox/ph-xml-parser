@@ -50,6 +50,8 @@ public class PhXmlSAXParser extends SAXParser
   private final boolean m_bValidating;
   private final Schema m_aSchema;
   private final boolean m_bXIncludeAware;
+  // The reader's configuration as newSAXParser created it, for reset
+  private final PhXmlXMLReader.Snapshot m_aInitialState;
   private XMLReader m_aEffectiveReader;
   private String m_sSchemaLanguage;
   private Object m_aSchemaSource;
@@ -65,6 +67,7 @@ public class PhXmlSAXParser extends SAXParser
     m_bValidating = bValidating;
     m_aSchema = aSchema;
     m_bXIncludeAware = bXIncludeAware;
+    m_aInitialState = aReader.internalGetSnapshot ();
     // with a JAXP Schema the application gets the wrapper, whose parse sends the events through the
     // schema's ValidatorHandler
     m_aEffectiveReader = aSchema == null ? aReader : new SchemaValidatingXMLReader (aReader, aSchema);
@@ -166,6 +169,21 @@ public class PhXmlSAXParser extends SAXParser
       return;
     }
     m_aEffectiveReader.setProperty (sName, aValue);
+  }
+
+  /**
+   * Restores the state this parser had when the factory created it: the features and properties of
+   * the factory, no handlers, no entity resolver and no error handler, no schema language or
+   * source. The reader and its symbol table are kept, so a reset parser is cheaper than a new one.
+   */
+  @Override
+  public void reset ()
+  {
+    m_aReader.internalRestore (m_aInitialState);
+    m_sSchemaLanguage = null;
+    m_aSchemaSource = null;
+    // a new wrapper, as the old one keeps the handlers set on it
+    m_aEffectiveReader = m_aSchema == null ? m_aReader : new SchemaValidatingXMLReader (m_aReader, m_aSchema);
   }
 
   @Override

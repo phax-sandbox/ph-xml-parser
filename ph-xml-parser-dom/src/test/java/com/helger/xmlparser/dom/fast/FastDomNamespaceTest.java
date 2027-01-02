@@ -163,7 +163,8 @@ public final class FastDomNamespaceTest
     assertEquals ("urn:b", aX.getNamespaceURI ());
 
     assertEquals ("urn:default", aRoot.lookupNamespaceURI (null));
-    assertEquals ("urn:default", aRoot.lookupNamespaceURI (""));
+    // DOM Level 3 Appendix B.4: only null stands for the default namespace
+    assertNull (aRoot.lookupNamespaceURI (""));
     assertEquals ("urn:a", aRoot.lookupNamespaceURI ("a"));
     assertNull (aRoot.lookupNamespaceURI ("b"));
     assertEquals ("urn:b", aChild.lookupNamespaceURI ("b"));

@@ -288,9 +288,9 @@ public final class SaxEventRecorder extends DefaultHandler2
   }
 
   @NonNull
-  private static Result _run (@NonNull final XMLReader aReader,
-                              @NonNull final InputSource aSrc,
-                              final boolean bWithDecls) throws IOException
+  static Result run (@NonNull final XMLReader aReader,
+                     @NonNull final InputSource aSrc,
+                     final boolean bWithDecls) throws IOException
   {
     final SaxEventRecorder aRec = new SaxEventRecorder (bWithDecls).setIgnoreGeneralEntities (true);
     try
@@ -353,7 +353,7 @@ public final class SaxEventRecorder extends DefaultHandler2
   {
     final PhXmlXMLReader aReader = new PhXmlXMLReader (eFlavour);
     aReader.getSettings ().setNamespaceAware (bNamespaces).setCharBufferSize (nBufferSize);
-    return _run (aReader, aSrc, bWithDecls);
+    return run (aReader, aSrc, bWithDecls);
   }
 
   /**
@@ -379,6 +379,6 @@ public final class SaxEventRecorder extends DefaultHandler2
     final XMLReader aReader = aSPF.newSAXParser ().getXMLReader ();
     if (!bNamespaces)
       aReader.setFeature ("http://xml.org/sax/features/namespace-prefixes", true);
-    return _run (aReader, aSrc, bWithDecls);
+    return run (aReader, aSrc, bWithDecls);
   }
 }

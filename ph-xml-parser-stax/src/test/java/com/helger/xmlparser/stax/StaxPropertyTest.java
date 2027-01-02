@@ -19,6 +19,7 @@ package com.helger.xmlparser.stax;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -292,19 +293,23 @@ public final class StaxPropertyTest
             final Namespace aNS = itNS.next ();
             aSB.append (" ns(").append (aNS.getPrefix ()).append ('=').append (aNS.getNamespaceURI ()).append (')');
           }
+          // the order of attributes has no meaning (the JDK's events keep them in a hash map)
+          final List <String> aAttrs = new ArrayList <> ();
           final Iterator <Attribute> itAttr = aSE.getAttributes ();
           while (itAttr.hasNext ())
           {
             final Attribute aAttr = itAttr.next ();
             final QName aAttrName = aAttr.getName ();
             if (aAttr.isSpecified ())
-              aSB.append (' ')
-                 .append (_name (aAttrName.getPrefix (), aAttrName.getNamespaceURI (), aAttrName.getLocalPart ()))
-                 .append ("='")
-                 .append (aAttr.getValue ())
-                 .append ("' ")
-                 .append (aAttr.getDTDType ());
+              aAttrs.add (_name (aAttrName.getPrefix (), aAttrName.getNamespaceURI (), aAttrName.getLocalPart ()) +
+                          "='" +
+                          aAttr.getValue () +
+                          "' " +
+                          aAttr.getDTDType ());
           }
+          aAttrs.sort (null);
+          for (final String sAttr : aAttrs)
+            aSB.append (' ').append (sAttr);
         }
         else
           if (aEvent.isEndElement ())
@@ -627,5 +632,52 @@ public final class StaxPropertyTest
                             if (sJdkError == null)
                               assertEquals (sDoc, String.join ("\n", aJdkEvents), String.join ("\n", aOwnEvents));
                           });
+  }
+
+  /**
+   * @return the result without the events of empty character data (an empty CDATA section read
+   *         with coalescing), which have no written form, and with version 1.0 for a start
+   *         document without version
+   */
+  @NonNull
+  private static Result _withoutEmptyCharacters (@NonNull final Result aResult)
+  {
+    final List <String> aEvents = new ArrayList <> (aResult.events ());
+    aEvents.removeIf ("C:"::equals);
+    // a start document without an XML declaration is written with version 1.0, as by the JDK
+    if (!aEvents.isEmpty () && aEvents.get (0).startsWith ("SD:null|"))
+      aEvents.set (0, "SD:1.0|" + aEvents.get (0).substring ("SD:null|".length ()));
+    return new Result (aEvents, aResult.error ());
+  }
+
+  /**
+   * Writes every event of a document with {@link XMLEvent#writeAsEncodedUnicode} (StAX: "the
+   * serialized form of this event as XML 1.0 ... containing the encoded text") and reads the result
+   * again: the events must be the same.
+   */
+  @Test
+  public void testWriteAsEncodedUnicodeRoundTrip ()
+  {
+    new PropertyChecker ().forAll (DOCS_NS_DTD, FLAVOURS, Generators.booleans (), (sXml, eFlavour, aCoalescing) -> {
+      final boolean bCoalescing = aCoalescing.booleanValue ();
+      final XMLInputFactory aFactory = _own (eFlavour, true, bCoalescing, true);
+      final StringWriter aSW = new StringWriter ();
+      try
+      {
+        final XMLEventReader aReader = aFactory.createXMLEventReader (new NonBlockingStringReader (sXml));
+        while (aReader.hasNext ())
+          aReader.nextEvent ().writeAsEncodedUnicode (aSW);
+        aReader.close ();
+      }
+      catch (final XMLStreamException ex)
+      {
+        throw new AssertionError ("Failed to read\n" + sXml, ex);
+      }
+      final String sWritten = aSW.toString ();
+      final String sContext = eFlavour + (bCoalescing ? " coalescing" : "") + "\n" + sXml + "\nwritten as\n" + sWritten;
+      _assertSameEvents (sContext,
+                         _withoutEmptyCharacters (_recordEvents (aFactory, sXml)),
+                         _withoutEmptyCharacters (_recordEvents (aFactory, sWritten)));
+    });
   }
 }

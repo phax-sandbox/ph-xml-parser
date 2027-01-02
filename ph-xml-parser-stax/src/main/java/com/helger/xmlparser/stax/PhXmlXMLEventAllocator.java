@@ -25,9 +25,7 @@ import javax.xml.stream.XMLEventFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
-import javax.xml.stream.events.Attribute;
 import javax.xml.stream.events.EntityDeclaration;
-import javax.xml.stream.events.Namespace;
 import javax.xml.stream.events.NotationDeclaration;
 import javax.xml.stream.events.XMLEvent;
 import javax.xml.stream.util.XMLEventAllocator;
@@ -40,9 +38,12 @@ import com.helger.annotation.concurrent.NotThreadSafe;
 
 /**
  * The default {@link XMLEventAllocator} of ph-xml-parser: creates the event for the current state
- * of any {@link XMLStreamReader}. Most events come from the JDK's {@link XMLEventFactory}; start
- * document, attributes (with their DTD type and whether specified), the DTD (with its entity and
- * notation declarations) and entity declarations are own classes.
+ * of any {@link XMLStreamReader}. End elements, comments, processing instructions, entity
+ * references and the end of the document come from the JDK's {@link XMLEventFactory}; all other
+ * events are own classes: start document, start element, attributes (with their DTD type and
+ * whether specified), namespaces and character data (written as XML by
+ * {@link javax.xml.stream.events.XMLEvent#writeAsEncodedUnicode}, which the JDK's do not), the DTD
+ * (with its entity and notation declarations) and entity declarations.
  *
  * @author Philip Helger
  */
@@ -75,17 +76,16 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
   }
 
   @NonNull
-  private List <Namespace> _getNamespaces (@NonNull final XMLStreamReader aReader)
+  private static List <StaxNamespace> _getNamespaces (@NonNull final XMLStreamReader aReader,
+                                                      @NonNull final Location aLocation)
   {
     final int nCount = aReader.getNamespaceCount ();
-    final List <Namespace> ret = new ArrayList <> (nCount);
+    final List <StaxNamespace> ret = new ArrayList <> (nCount);
     for (int i = 0; i < nCount; i++)
     {
-      final String sPrefix = aReader.getNamespacePrefix (i);
       // null for an undeclaration of the default namespace (xmlns=""), as with the JDK
       final String sURI = aReader.getNamespaceURI (i);
-      ret.add (sPrefix == null || sPrefix.isEmpty () ? m_aFactory.createNamespace (sURI)
-                                                     : m_aFactory.createNamespace (sPrefix, sURI));
+      ret.add (new StaxNamespace (_nonNull (aReader.getNamespacePrefix (i)), sURI, aLocation));
     }
     return ret;
   }
@@ -140,7 +140,7 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
       case XMLStreamConstants.START_ELEMENT:
       {
         final int nCount = aReader.getAttributeCount ();
-        final List <Attribute> aAttrs = new ArrayList <> (nCount);
+        final List <StaxAttribute> aAttrs = new ArrayList <> (nCount);
         for (int i = 0; i < nCount; i++)
         {
           final QName aName = aReader.getAttributeName (i);
@@ -150,24 +150,25 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
                                          aReader.isAttributeSpecified (i),
                                          aLocation));
         }
-        return m_aFactory.createStartElement (_nonNull (aReader.getPrefix ()),
-                                              _nonNull (aReader.getNamespaceURI ()),
-                                              aReader.getLocalName (),
-                                              aAttrs.iterator (),
-                                              _getNamespaces (aReader).iterator (),
-                                              aReader.getNamespaceContext ());
+        return new StaxStartElement (new QName (_nonNull (aReader.getNamespaceURI ()),
+                                                aReader.getLocalName (),
+                                                _nonNull (aReader.getPrefix ())),
+                                     aAttrs,
+                                     _getNamespaces (aReader, aLocation),
+                                     aReader.getNamespaceContext (),
+                                     aLocation);
       }
       case XMLStreamConstants.END_ELEMENT:
         return m_aFactory.createEndElement (_nonNull (aReader.getPrefix ()),
                                             _nonNull (aReader.getNamespaceURI ()),
                                             aReader.getLocalName (),
-                                            _getNamespaces (aReader).iterator ());
+                                            _getNamespaces (aReader, aLocation).iterator ());
       case XMLStreamConstants.CHARACTERS:
-        return m_aFactory.createCharacters (aReader.getText ());
+        return new StaxCharacters (aReader.getText (), false, false, aLocation);
       case XMLStreamConstants.SPACE:
-        return m_aFactory.createIgnorableSpace (aReader.getText ());
+        return new StaxCharacters (aReader.getText (), false, true, aLocation);
       case XMLStreamConstants.CDATA:
-        return m_aFactory.createCData (aReader.getText ());
+        return new StaxCharacters (aReader.getText (), true, false, aLocation);
       case XMLStreamConstants.COMMENT:
         return m_aFactory.createComment (aReader.getText ());
       case XMLStreamConstants.PROCESSING_INSTRUCTION:

@@ -587,6 +587,81 @@ public final class PhXmlXMLInputFactoryTest
     }
   }
 
+  /**
+   * Reads the document with a resolver that records the system IDs it is asked for.
+   *
+   * @return The resolved system IDs, then the value of attribute "x" of the root element and its
+   *         text
+   */
+  @NonNull
+  private static List <String> _readExternals (@NonNull final XMLInputFactory aFactory) throws XMLStreamException
+  {
+    final String sXml = "<!DOCTYPE r SYSTEM 'ext.dtd' [<!ENTITY % pe SYSTEM 'pe.ent'>%pe;" +
+                        "<!ATTLIST r x CDATA 'dflt'><!ENTITY e 'after'><!ENTITY f 'internal'>]><r>&f;</r>";
+    final List <String> ret = new ArrayList <> ();
+    aFactory.setXMLResolver ( (sPublicID, sSystemID, sBaseURI, sNamespace) -> {
+      ret.add (sSystemID);
+      return new NonBlockingByteArrayInputStream ("<!ENTITY e 'fromext'>".getBytes (StandardCharsets.UTF_8));
+    });
+    final XMLStreamReader aReader = aFactory.createXMLStreamReader (new NonBlockingStringReader (sXml));
+    final StringBuilder aText = new StringBuilder ();
+    while (aReader.hasNext ())
+    {
+      final int nEvent = aReader.next ();
+      if (nEvent == XMLStreamConstants.START_ELEMENT)
+        ret.add ("x=" + aReader.getAttributeValue (null, "x"));
+      else
+        if (nEvent == XMLStreamConstants.CHARACTERS)
+          aText.append (aReader.getText ());
+    }
+    aReader.close ();
+    ret.add (aText.toString ());
+    return ret;
+  }
+
+  @Test
+  public void testIgnoreExternalDtd () throws Exception
+  {
+    for (final XMLInputFactory aFactory : factories ())
+    {
+      assertEquals (Boolean.FALSE, aFactory.getProperty (PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD));
+      assertEquals (Boolean.TRUE, aFactory.getProperty (PhXmlXMLInputFactory.PROPERTY_EXTERNAL_PARAMETER_ENTITIES));
+      assertTrue (aFactory.isPropertySupported (PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD));
+      assertTrue (aFactory.isPropertySupported (PhXmlXMLInputFactory.PROPERTY_EXTERNAL_PARAMETER_ENTITIES));
+      assertEquals (list ("pe.ent", "ext.dtd", "x=dflt", "internal"), _readExternals (aFactory));
+
+      // As with the JDK: the external subset is not read, external parameter entities still are
+      aFactory.setProperty (PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD, Boolean.TRUE);
+      assertEquals (Boolean.TRUE, aFactory.getProperty (PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD));
+      final XMLInputFactory aJdk = XMLInputFactory.newDefaultFactory ();
+      aJdk.setProperty (PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD, Boolean.TRUE);
+      final List <String> aJdkResult = _readExternals (aJdk);
+      assertEquals (list ("pe.ent", "x=dflt", "internal"), aJdkResult);
+      assertEquals (aJdkResult, _readExternals (aFactory));
+
+      // Nothing external is read. XML 1.0 section 5.1: the declarations after the unread parameter
+      // entity reference are not processed (no default for x), those before it are
+      aFactory.setProperty (PhXmlXMLInputFactory.PROPERTY_EXTERNAL_PARAMETER_ENTITIES, "false");
+      assertEquals (Boolean.FALSE, aFactory.getProperty (PhXmlXMLInputFactory.PROPERTY_EXTERNAL_PARAMETER_ENTITIES));
+      assertEquals (list ("x=null", ""), _readExternals (aFactory));
+
+      // Validating reads both anyway
+      aFactory.setProperty (XMLInputFactory.IS_VALIDATING, Boolean.TRUE);
+      aFactory.setXMLReporter ( (sMessage, sErrorType, aInfo, aLocation) -> {});
+      assertEquals (list ("pe.ent", "ext.dtd", "x=dflt", "internal"), _readExternals (aFactory));
+
+      try
+      {
+        aFactory.setProperty (PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD, "maybe");
+        fail ();
+      }
+      catch (final IllegalArgumentException ex)
+      {
+        // expected
+      }
+    }
+  }
+
   @Test
   public void testMissingExternalDtd () throws Exception
   {

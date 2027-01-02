@@ -198,13 +198,17 @@ public final class DomAlgorithms
    * @param aNode
    *        The node to start with. May not be <code>null</code>.
    * @param sPrefix
-   *        The prefix; <code>null</code> or empty for the default namespace.
+   *        The prefix; <code>null</code> for the default namespace. The empty string is compared as
+   *        a prefix, as in the algorithm of B.4 (only <code>null</code> stands for the default
+   *        namespace), so it finds nothing.
    * @return The namespace URI or <code>null</code> if none is bound.
    */
   @Nullable
   public static String lookupNamespaceURI (@NonNull final Node aNode, @Nullable final String sPrefix)
   {
-    final String sRealPrefix = _emptyToNull (sPrefix);
+    if (sPrefix != null && sPrefix.isEmpty ())
+      return null;
+    final String sRealPrefix = sPrefix;
     Node aElement = _getStartElement (aNode);
     while (aElement != null)
     {

@@ -3,7 +3,7 @@
 ph-xml-parser follows XML 1.0 (Fifth Edition), XML 1.1 (Second Edition), Namespaces in XML 1.0 (Third Edition) and 1.1
 (Second Edition), SAX 2.0.2 and DOM Level 3 Core. The
 JDK's built-in parser (a Xerces fork) differs in the points below. All of them were found by the property based
-tests (`SaxPropertyTest`, `CompactDomPropertyTest`), which compare ph-xml-parser with the JDK on random and damaged
+tests (`SaxPropertyTest`, `DomPropertyTest`), which compare ph-xml-parser with the JDK on random and damaged
 documents; the tests exclude exactly these cases.
 
 ## Documents ph-xml-parser rejects and the JDK accepts (JDK leniencies)
@@ -36,6 +36,26 @@ documents; the tests exclude exactly these cases.
 | XML 1.1 without namespace processing: a literal TAB in an attribute value | a space (section 3.3.3) | kept as TAB (LF and NEL do become spaces) |
 | System ID of an entity or notation declaration with `resolve-dtd-uris` (the default), e.g. `images\repository\a.jpg`, `my file.jpg`, `ä.jpg` | made absolute with the characters as written (XML 1.0 section 4.2.2 escapes only to retrieve the resource) | left relative if it is no URI reference (backslash, non-ASCII); a space escaped as `%20` |
 
+## DOM changes
+
+Found by `FastDomMutationPropertyTest`, which applies random changes to the JDK DOM and the fast DOM and compares the
+results against DOM Level 3 Core.
+
+| Case | ph-xml-parser | JDK |
+|---|---|---|
+| `setPrefix` on a node other than an element or attribute | no effect ("When it is defined to be null, setting it has no effect") | `NAMESPACE_ERR` |
+| `setPrefix ("xmlns")` on an element, another prefix on an attribute in the `xmlns` namespace | `NAMESPACE_ERR` (Namespaces in XML section 3, as `createElementNS`/`createAttributeNS`) | accepted |
+| Moving the document element or the document type within its document (`insertBefore`, `appendChild`) | moved ("If the newChild is already in the tree, it is first removed") | `HIERARCHY_REQUEST_ERR` |
+| `replaceChild` of the document type by a node of another type | replaced | `ClassCastException` |
+| `replaceChild (x, null)` | `NOT_FOUND_ERR` | `NullPointerException` |
+| A document fragment appended to itself, or put in place of one of its children | `HIERARCHY_REQUEST_ERR` | accepted if empty; `replaceChild` does not return |
+| An empty document fragment appended to a document type (read-only) | `NO_MODIFICATION_ALLOWED_ERR` | accepted |
+| Empty string as namespace URI (`createElementNS ("", "p:a")`, `getAttributeNS ("", "x")`, `isDefaultNamespace ("")`, `removeAttributeNS`, `getElementsByTagNameNS`) | the same as `null` (section 1.3.3) | compared as it is: `createElementNS` accepts a prefix without namespace, lookups find nothing |
+| `substringData` with offset equal to the length | `""` | `INDEX_SIZE_ERR` |
+| `splitText` on a CDATA section | a new CDATA section ("A new node of the same type") | a text node |
+| `compareDocumentPosition` with a document type removed from its document | disconnected | not disconnected |
+| `adoptNode`/`importNode` of an element with attributes defaulted from the DTD | the defaults of the target document are assigned | the defaulted attributes are dropped |
+
 ## StAX
 
 The StAX javadoc leaves much open; there ph-xml-parser does what the JDK's `XMLInputFactory.newDefaultFactory ()` does.
@@ -50,6 +70,9 @@ It differs in these points:
 | `XMLResolver` returning a `Reader`, `URL` or `StreamSource` | used | ignored (only an `InputStream` is used) |
 | Attribute names when not namespace aware | the qualified name (`p:x`) as local name, prefix "" | split at the colon |
 | `isWhiteSpace ()` on a SPACE event | `true` | `false` |
+| `writeAsEncodedUnicode`/`toString` of start elements, namespace declarations and character data | XML (`StaxStartElement`, `StaxNamespace`, `StaxCharacters`): attribute values with tab, line feed and carriage return as character references, a carriage return in text as `&#13;`, defaulted attributes left out | no XML: `<['urn:p']:p:a>`, `xmlns:='urn:d'`, values not escaped, a carriage return written as it is |
+| Order of `StartElement.getAttributes ()` | document order | the order of a hash map |
+| Literal supplementary character (U+10000 and above) in an entity value | kept | dropped, in the `EntityDeclaration` and in the expanded content; a character reference works. `EntityDeclaration.writeAsEncodedUnicode` therefore writes them as character references |
 | Attributes defaulted from the DTD (XML 1.0 section 3.3.2) | reported for every element (`isAttributeSpecified ()` is `false`) | only reported for elements in the replacement text of an entity |
 | Namespace errors of a defaulted attribute (unbound prefix, no qualified name) | fatal error (as the JDK's SAX parser) | not detected outside entity replacement text, as the attribute is not added |
 | DTD event text with `SUPPORT_DTD=false` or parameter entity references | the document type declaration as written | partly replaced |

@@ -118,6 +118,11 @@ Both read exactly the same language and report the same events.
   schema default values) and the JAXP 1.2 `schemaLanguage`/`schemaSource` properties.
 * Security: limits on entity expansions (billion laughs), entity sizes, attributes per element, element depth and
   name length, all with the JDK defaults.
+  Preconfigured parsers for untrusted documents as the OWASP XXE prevention cheat sheet recommends:
+  `PhXmlSecureSax` (`SAXParserFactory`, `SAXParser`, `XMLReader`), `PhXmlSecureDom` (`DocumentBuilderFactory`,
+  `DocumentBuilder`) and `PhXmlSecureStax` (`XMLInputFactory`).
+  They reject any DOCTYPE (StAX: no DTD support), or with `bAllowDoctype` process only the internal subset, and never
+  read anything external.
 * XInclude 1.0 (Second Edition) for SAX and both DOMs (`setXIncludeAware (true)`, needs namespace processing):
   XML and text includes, fallbacks, `xml:base` and `xml:lang` fix-ups (the Apache features
   `xinclude/fixup-base-uris` and `xinclude/fixup-language`), XPointer shorthand pointers (DTD IDs and `xml:id`) and
@@ -191,6 +196,26 @@ v0.9.1 - work in progress
 * `DocumentBuilder.isValidating` returns the factory's flag also with the XSD schema language attribute (#7)
 * System IDs of entity and notation declarations are reported absolute with the characters as written, no longer
   percent-escaped (#10); new `UriHelper.resolveAsWritten`
+* StAX `EntityDeclaration.writeAsEncodedUnicode` also writes carriage returns and supplementary characters as
+  character references, which the JDK's StAX reader otherwise changes or drops (#5)
+* New StAX factory properties `PhXmlXMLInputFactory.PROPERTY_IGNORE_EXTERNAL_DTD` (the JDK's `ignore-external-dtd`)
+  and `PROPERTY_EXTERNAL_PARAMETER_ENTITIES` (#8)
+* `SAXParser.reset` restores the parser to the state the factory created it in (#11)
+* StAX events: start elements, namespace declarations and character data are own classes whose
+  `writeAsEncodedUnicode` writes XML (the JDK's events used before do not); attribute values escape tab, line feed
+  and carriage return, and attributes defaulted from the DTD are not written
+* StAX `NotationDeclaration`/`EntityDeclaration.writeAsEncodedUnicode` quote a system ID with a double quote in
+  single quotes
+* DOM: `lookupNamespaceURI ("")` returns `null` (DOM Level 3 appendix B.4); `setPrefix` refuses the prefix `xmlns`
+  on an element and any other prefix on an attribute in the `xmlns` namespace (`NAMESPACE_ERR`)
+* SAX: `getFeature` of `namespace-prefixes` returns the value set, also without namespace processing (as the JDK)
+* New `PhXmlSecureSax`, `PhXmlSecureDom` and `PhXmlSecureStax`: preconfigured parsers for untrusted documents (no
+  DOCTYPE, or with `bAllowDoctype` no external access at all; secure processing and its limits; no XInclude), as the
+  OWASP XXE prevention cheat sheet recommends
+* New property tests: DOM changes against the JDK DOM and DOM Level 3 Core (`FastDomMutationPropertyTest`),
+  `DOMConfiguration` against a model of the specification, the JAXP factory getters against the JDK, StAX
+  `writeAsEncodedUnicode` round trips, entity declarations written and read back by the JDK, `SAXParser.reset`
+  against a new parser, and `UriHelper` against RFC 3986
 
 v0.9.0 - 2027-01-01
 * Initial release

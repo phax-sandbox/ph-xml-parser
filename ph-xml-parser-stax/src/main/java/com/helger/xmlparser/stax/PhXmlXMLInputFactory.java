@@ -52,7 +52,9 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * flavour; {@link PhXmlCompactXMLInputFactory} creates the compact one.
  * <p>
  * Supported properties: all standard ones ({@link #IS_VALIDATING} is DTD validation, with validity
- * errors going to the {@link XMLReporter}), the JDK property {@value #PROPERTY_REPORT_CDATA_EVENT},
+ * errors going to the {@link XMLReporter}), the JDK properties {@value #PROPERTY_REPORT_CDATA_EVENT}
+ * and {@value #PROPERTY_IGNORE_EXTERNAL_DTD}, the SAX feature
+ * {@value #PROPERTY_EXTERNAL_PARAMETER_ENTITIES} as a boolean property,
  * {@link XMLConstants#ACCESS_EXTERNAL_DTD}, the JDK limit properties (<code>jdk.xml.*</code> and
  * their Oracle names, as for the SAX reader), {@value PhXmlXMLReader#PROPERTY_FLAVOUR} and
  * {@value PhXmlXMLReader#PROPERTY_NAME_RULES} and the SAX feature
@@ -72,6 +74,23 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
 {
   /** JDK property: CDATA sections are reported as CDATA events instead of CHARACTERS */
   public static final String PROPERTY_REPORT_CDATA_EVENT = "http://java.sun.com/xml/stream/properties/report-cdata-event";
+  /**
+   * JDK property: the external DTD subset is not read (unless validating). As with the JDK, external
+   * parameter entities are still read; {@link #PROPERTY_EXTERNAL_PARAMETER_ENTITIES} switches them
+   * off.
+   *
+   * @since 0.9.1
+   */
+  public static final String PROPERTY_IGNORE_EXTERNAL_DTD = "http://java.sun.com/xml/stream/properties/ignore-external-dtd";
+  /**
+   * The SAX feature as a boolean property: external parameter entities (and the external DTD subset
+   * when it is read) are read (default <code>true</code>); with <code>false</code> and not
+   * validating, declarations after an unread parameter entity reference are not processed (XML 1.0
+   * section 5.1).
+   *
+   * @since 0.9.1
+   */
+  public static final String PROPERTY_EXTERNAL_PARAMETER_ENTITIES = "http://xml.org/sax/features/external-parameter-entities";
 
   private static final String JDK_PROPERTY_PREFIX = "jdk.xml.";
   private static final String ORACLE_PROPERTY_PREFIX = "http://www.oracle.com/xml/jaxp/properties/";
@@ -83,6 +102,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   private boolean m_bSupportingExternalEntities = true;
   private boolean m_bSupportDtd = true;
   private boolean m_bReportCDataEvent = false;
+  private boolean m_bIgnoreExternalDtd = false;
+  private boolean m_bExternalParameterEntities = true;
   private XMLReporter m_aReporter;
   private XMLResolver m_aResolver;
   private XMLEventAllocator m_aAllocator;
@@ -209,6 +230,8 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
       case RESOLVER:
       case ALLOCATOR:
       case PROPERTY_REPORT_CDATA_EVENT:
+      case PROPERTY_IGNORE_EXTERNAL_DTD:
+      case PROPERTY_EXTERNAL_PARAMETER_ENTITIES:
       case PhXmlXMLReader.FEATURE_XML11:
         return true;
       default:
@@ -254,6 +277,10 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
         return m_aAllocator;
       case PROPERTY_REPORT_CDATA_EVENT:
         return Boolean.valueOf (m_bReportCDataEvent);
+      case PROPERTY_IGNORE_EXTERNAL_DTD:
+        return Boolean.valueOf (m_bIgnoreExternalDtd);
+      case PROPERTY_EXTERNAL_PARAMETER_ENTITIES:
+        return Boolean.valueOf (m_bExternalParameterEntities);
       case PhXmlXMLReader.FEATURE_XML11:
         return Boolean.valueOf (m_aPropertySink.getSettings ().isXml11Enabled ());
       default:
@@ -298,6 +325,12 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
         break;
       case PROPERTY_REPORT_CDATA_EVENT:
         m_bReportCDataEvent = _toBoolean (sName, aValue);
+        break;
+      case PROPERTY_IGNORE_EXTERNAL_DTD:
+        m_bIgnoreExternalDtd = _toBoolean (sName, aValue);
+        break;
+      case PROPERTY_EXTERNAL_PARAMETER_ENTITIES:
+        m_bExternalParameterEntities = _toBoolean (sName, aValue);
         break;
       case PhXmlXMLReader.FEATURE_XML11:
         m_aPropertySink.getSettings ().setXml11Enabled (_toBoolean (sName, aValue));
@@ -388,8 +421,9 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
     aSettings.setValidating (m_bValidating && m_bSupportDtd);
     aSettings.setExternalGeneralEntities (m_bSupportingExternalEntities);
     aSettings.setProcessDtd (m_bSupportDtd);
-    aSettings.setLoadExternalDtd (m_bSupportDtd);
-    aSettings.setExternalParameterEntities (m_bSupportDtd);
+    // validating reads both whatever these say (as with SAX)
+    aSettings.setLoadExternalDtd (m_bSupportDtd && !m_bIgnoreExternalDtd);
+    aSettings.setExternalParameterEntities (m_bSupportDtd && m_bExternalParameterEntities);
     aSettings.setReportNamespaceAttributes (false);
     aSettings.setXmlnsURIs (false);
     // entity boundaries tell the reader where an entity reference is (non-replacing mode); the

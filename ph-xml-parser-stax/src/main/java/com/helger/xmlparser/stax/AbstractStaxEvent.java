@@ -39,7 +39,8 @@ import com.helger.annotation.concurrent.Immutable;
 /**
  * Base class of the event objects this module creates itself: those the JDK's
  * {@link javax.xml.stream.XMLEventFactory} cannot create with all their information (attributes
- * with their DTD type, the DTD with its declarations, entity and notation declarations).
+ * with their DTD type, the DTD with its declarations, entity and notation declarations) or does not
+ * write as XML (start elements, namespaces, character data).
  *
  * @author Philip Helger
  */
@@ -65,7 +66,7 @@ abstract class AbstractStaxEvent implements XMLEvent
 
   /**
    * Writes a value with the characters escaped that may not occur as such in a quoted attribute
-   * value.
+   * value, or that attribute-value normalisation would change (tab, line feed, carriage return).
    *
    * @param aWriter
    *        The writer. May not be <code>null</code>.
@@ -84,9 +85,34 @@ abstract class AbstractStaxEvent implements XMLEvent
         case '<' -> aWriter.write ("&lt;");
         case '&' -> aWriter.write ("&amp;");
         case '"' -> aWriter.write ("&quot;");
+        // attribute-value normalisation (XML 1.0 section 3.3.3)
+        // turns literal white space characters into spaces, character references survive it
+        case '\t' -> aWriter.write ("&#9;");
+        case '\n' -> aWriter.write ("&#10;");
+        case '\r' -> aWriter.write ("&#13;");
         default -> aWriter.write (c);
       }
     }
+  }
+
+  /**
+   * Writes a system literal (XML 1.0 production [11]): in double quotes, or in single quotes if it
+   * contains a double quote (a system literal cannot contain both).
+   *
+   * @param aWriter
+   *        The writer. May not be <code>null</code>.
+   * @param sSystemID
+   *        The system ID. May be <code>null</code> for an unknown one, written as an empty literal.
+   * @throws IOException
+   *         from the writer
+   */
+  protected static void writeSystemLiteral (@NonNull @WillNotClose final Writer aWriter, @Nullable final String sSystemID) throws IOException
+  {
+    final String sValue = sSystemID == null ? "" : sSystemID;
+    final char cQuote = sValue.indexOf ('"') >= 0 ? '\'' : '"';
+    aWriter.write (cQuote);
+    aWriter.write (sValue);
+    aWriter.write (cQuote);
   }
 
   @Nullable

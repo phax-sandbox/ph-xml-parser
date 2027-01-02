@@ -89,12 +89,19 @@ public final class StaxNotationDeclaration extends AbstractStaxEvent implements 
     aWriter.write ("<!NOTATION " + m_sName);
     if (m_sPublicID != null)
     {
+      // a public ID (PubidChar) never contains a double quote
       aWriter.write (" PUBLIC \"" + m_sPublicID + "\"");
       if (m_sSystemID != null)
-        aWriter.write (" \"" + m_sSystemID + "\"");
+      {
+        aWriter.write (' ');
+        writeSystemLiteral (aWriter, m_sSystemID);
+      }
     }
     else
-      aWriter.write (" SYSTEM \"" + m_sSystemID + "\"");
+    {
+      aWriter.write (" SYSTEM ");
+      writeSystemLiteral (aWriter, m_sSystemID);
+    }
     aWriter.write ('>');
   }
 }

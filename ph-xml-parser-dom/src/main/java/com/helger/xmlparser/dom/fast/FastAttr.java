@@ -86,6 +86,14 @@ public class FastAttr extends AbstractFastParentNode implements Attr
         throw FastDomHelper.namespace ("The prefix 'xml' is bound to '" + FastDomHelper.XML_NS_URI + "'");
       if (bAttr && "xmlns".equals (sNewPrefix) && !FastDomHelper.XMLNS_NS_URI.equals (sNS))
         throw FastDomHelper.namespace ("The prefix 'xmlns' is bound to '" + FastDomHelper.XMLNS_NS_URI + "'");
+      // Namespaces in XML section 3: "Element names MUST NOT have the prefix xmlns", as for
+      // Document.createElementNS
+      if (!bAttr && "xmlns".equals (sNewPrefix))
+        throw FastDomHelper.namespace ("An element name must not have the prefix 'xmlns'");
+      // Names in the xmlns namespace must have the prefix xmlns (or be xmlns), as for
+      // Document.createAttributeNS
+      if (FastDomHelper.XMLNS_NS_URI.equals (sNS) && !"xmlns".equals (sNewPrefix))
+        throw FastDomHelper.namespace ("A name in the namespace '" + FastDomHelper.XMLNS_NS_URI + "' must have the prefix 'xmlns'");
       // The default namespace declaration xmlns must stay unprefixed
       if (bAttr && "xmlns".equals (aName.getQName ()))
         throw FastDomHelper.namespace ("The attribute 'xmlns' cannot get a prefix");

@@ -122,7 +122,8 @@ public final class StaxEntityDeclaration extends AbstractStaxEvent implements En
    * Writes the replacement text of an internal entity as an entity value (XML 1.0 section 2.3).
    * The characters that may not occur as such in a quoted entity value are written as character
    * references, because entity references are bypassed in an entity value (section 4.5) and would
-   * become part of the replacement text.
+   * become part of the replacement text; so is a carriage return, which the end-of-line handling
+   * would turn into a line feed, and a supplementary character, which the JDK's StAX reader drops.
    *
    * @param aWriter
    *        The writer. May not be <code>null</code>.
@@ -142,7 +143,20 @@ public final class StaxEntityDeclaration extends AbstractStaxEvent implements En
         case '&' -> aWriter.write ("&#38;");
         case '"' -> aWriter.write ("&#34;");
         case '%' -> aWriter.write ("&#37;");
-        default -> aWriter.write (c);
+        // a literal CR would become a line feed (XML 1.0 section 2.11)
+        case '\r' -> aWriter.write ("&#13;");
+        default ->
+        {
+          if (Character.isHighSurrogate (c) && i + 1 < sValue.length () && Character.isLowSurrogate (sValue.charAt (i + 1)))
+          {
+            // The JDK's StAX reader drops a literal supplementary character in an entity value,
+            // a character reference it reads
+            aWriter.write ("&#" + Character.toCodePoint (c, sValue.charAt (i + 1)) + ";");
+            i++;
+          }
+          else
+            aWriter.write (c);
+        }
       }
     }
   }
@@ -163,10 +177,9 @@ public final class StaxEntityDeclaration extends AbstractStaxEvent implements En
     }
     else
     {
-      if (m_sPublicID != null)
-        aWriter.write (" PUBLIC \"" + m_sPublicID + "\" \"" + m_sSystemID + "\"");
-      else
-        aWriter.write (" SYSTEM \"" + m_sSystemID + "\"");
+      // a public ID (PubidChar) never contains a double quote
+      aWriter.write (m_sPublicID != null ? " PUBLIC \"" + m_sPublicID + "\" " : " SYSTEM ");
+      writeSystemLiteral (aWriter, m_sSystemID);
       if (m_sNotationName != null)
         aWriter.write (" NDATA " + m_sNotationName);
     }
