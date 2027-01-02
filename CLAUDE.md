@@ -32,7 +32,10 @@ only), ph-commons is used in tests only.
   called) and permissive settings (resolver gives empty content, nothing is read from anywhere), fast against compact
   flavour. Without `-Pfuzz` (sets `JAZZER_FUZZ` and switches off JUnit's timeout, which would apply to the whole
   run; Jazzer hands `@Timeout` to libFuzzer per input) it only replays `ParserFuzzTestInputs/fuzzParsers`; a finding goes in there as a
-  regression input with the fix. `jazzer.instrument` in its POM makes Jazzer instrument the parser jars. Nightly:
+  regression input with the fix. `jazzer.instrument` in its POM makes Jazzer instrument the parser jars. From the IDE: run the test class
+  `ParserFuzzMain` as a Java application (sets `JAZZER_FUZZ` as system property, which Jazzer also reads, plus
+  `jazzer.instrument`, and launches `ParserFuzzTest` with JUnit's timeout off); stopping it mid-run makes libFuzzer
+  write a bogus `crash-*` ("fuzz target exited") into the inputs folder - delete it. Nightly:
   `.github/workflows/fuzz.yml`.
 - forbidden-apis runs on main and test code (root POM, signatures of `ph-forbidden-apis`). Main code cannot use the
   ph-commons replacements: split strings with `StringSplitHelper` (core, `parser`); `CXmlParserVersion`
