@@ -23,7 +23,7 @@
        Build the reactor first (mvn install in the root), then run the fuzz tests from this folder. -->
   <groupId>com.helger.xmlparser</groupId>
   <artifactId>ph-xml-parser-fuzz</artifactId>
-  <version>0.9.1-SNAPSHOT</version>
+  <version>0.9.2-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>ph-xml-parser-fuzz</name>
   <description>Jazzer fuzz tests of ph-xml-parser: SAX, StAX and both DOM flavours on arbitrary bytes</description>
