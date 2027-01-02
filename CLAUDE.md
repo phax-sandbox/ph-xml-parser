@@ -27,6 +27,13 @@ only), ph-commons is used in tests only.
 - Benchmarks: `ph-xml-parser-benchmark` (JMH, standalone POM, not in the reactor, never installed); it also builds the
   command line tool `target/ph-xml-parser-bench.jar` (shaded) for benchmarking user files; `bench.sh <file> [options]`
   builds it if missing and runs it.
+- Fuzzing: `ph-xml-parser-fuzz` (Jazzer 0.30.0 with JUnit 5, standalone POM like the benchmark, needs the reactor
+  installed first). One target, `ParserFuzzTest.fuzzParsers`: SAX, StAX and DOM, secure presets (resolver must never be
+  called) and permissive settings (resolver gives empty content, nothing is read from anywhere), fast against compact
+  flavour. Without `-Pfuzz` (sets `JAZZER_FUZZ` and switches off JUnit's timeout, which would apply to the whole
+  run; Jazzer hands `@Timeout` to libFuzzer per input) it only replays `ParserFuzzTestInputs/fuzzParsers`; a finding goes in there as a
+  regression input with the fix. `jazzer.instrument` in its POM makes Jazzer instrument the parser jars. Nightly:
+  `.github/workflows/fuzz.yml`.
 - forbidden-apis runs on main and test code (root POM, signatures of `ph-forbidden-apis`). Main code cannot use the
   ph-commons replacements: split strings with `StringSplitHelper` (core, `parser`); `CXmlParserVersion`
   (`java.util.Properties`) and `PhXmlSAXParser` (JAXP's deprecated `org.xml.sax.Parser`) are excluded in the root

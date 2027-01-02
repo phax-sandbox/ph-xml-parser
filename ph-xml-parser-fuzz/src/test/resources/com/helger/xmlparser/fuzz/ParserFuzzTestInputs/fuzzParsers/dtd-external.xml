@@ -1,0 +1,1 @@
+<!DOCTYPE a SYSTEM "ext.dtd" [<!ENTITY x SYSTEM "secret.txt"><!ENTITY % pe SYSTEM "pe.dtd"> %pe;<!NOTATION n SYSTEM "n"><!ENTITY u SYSTEM "u.bin" NDATA n>]><a>&x;</a>

@@ -40,6 +40,7 @@ Status:
 | `ph-xml-parser-jaxp-services` | Only `META-INF/services` registrations: add it to make ph-xml-parser the JAXP default (`SAXParserFactory.newInstance ()`, `DocumentBuilderFactory.newInstance ()`, `XMLInputFactory.newInstance ()`) |
 | `ph-xml-parser-conformance` | W3C XML test suite harness (not deployed) |
 | `ph-xml-parser-benchmark` | JMH benchmarks against the JDK parser, Xerces, Woodstox, Aalto, CelerXML, BFO SAX, MXParser, Saxon and phoxtrot, a W3C well-formedness check of all of them, and the command line tool `ph-xml-parser-bench` for your own XML files (standalone, not deployed) |
+| `ph-xml-parser-fuzz` | [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzz test of SAX, StAX and both DOM flavours on arbitrary bytes (standalone, not deployed) |
 
 Requires Java 21.
 
@@ -157,6 +158,20 @@ Reports go to `ph-xml-parser-conformance/target/`.
 
 Property tests: `-Dph.property.tries.factor=50` for a longer run, `-Dph.property.seed=<n>` to replay a failure.
 
+Fuzzing (after `mvn install` in the root):
+
+```bash
+cd ph-xml-parser-fuzz
+mvn test                          # regression: only the stored inputs in src/test/resources/.../ParserFuzzTestInputs
+mvn test -Pfuzz                   # fuzzing for 10 minutes
+```
+
+The fuzz test parses every input with SAX, StAX and both DOM flavours, with the secure presets and with permissive
+settings.
+It reports any exception other than the one for malformed input, a parse over 10 seconds, a secure preset that asks
+its entity resolver for anything, and any difference between the fast and the compact flavour.
+A nightly GitHub workflow (`fuzz.yml`) runs it and keeps the corpus between runs.
+
 ## Benchmark your own XML
 
 `ph-xml-parser-bench` parses your XML files with every supported parser and API and measures them with JMH: SAX
@@ -198,6 +213,7 @@ v0.9.1 - work in progress
   expanded names of more than 16 prefixed attributes are found with a set, and the namespace prefixes are looked
   up in an index once 64 bindings are in scope
 * New `SECURITY.md` with the supported versions and how to report a vulnerability
+* New module `ph-xml-parser-fuzz`: a Jazzer fuzz test of all APIs and both flavours, run nightly
 * `StaxFilteredEventReader.hasNext` keeps the parse error it runs into for the following `nextEvent` (#6, #9)
 * `CompactDOMConfiguration.setParameter` throws `NOT_FOUND_ERR` for an unknown parameter name (#4)
 * StAX `EntityDeclaration.writeAsEncodedUnicode` writes the entity value with character references, so that the

@@ -1,0 +1,1 @@
+<!DOCTYPE a [<!ELEMENT a (b|c)*><!ELEMENT b EMPTY><!ELEMENT c (#PCDATA)><!ATTLIST a id ID #IMPLIED d CDATA "def" t (x|y) "x"><!ENTITY e "v&#38;#60;"><!ENTITY % p "<!ENTITY f \"w\">"> %p;]><a id="i1"><b/><c>&e;&f;</c></a>

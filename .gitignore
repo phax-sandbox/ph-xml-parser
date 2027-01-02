@@ -4,3 +4,8 @@
 *.iml
 target/
 .claude/
+# Jazzer: the corpus built while fuzzing, and findings when there is no inputs directory
+.cifuzz-corpus/
+/ph-xml-parser-fuzz/crash-*
+/ph-xml-parser-fuzz/timeout-*
+/ph-xml-parser-fuzz/oom-*
