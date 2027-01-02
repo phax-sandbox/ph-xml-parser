@@ -64,6 +64,13 @@ public final class NamespaceScopingPropertyTest
   private static final String END_MAPPING = "end-mapping ";
   /** The local name of a namespace declaration attribute, when it is not compared */
   private static final String UNCHECKED_LOCAL_NAME = "?";
+  /** The depth argument of the document element */
+  private static final int ROOT_DEPTH = 3;
+  /**
+   * The number of extra declarations on the document element of padded documents: more than the
+   * scanner looks up without an index
+   */
+  private static final int PADDING_DECLS = 70;
 
   /** One attribute of a start tag (namespace declarations included) */
   private record Attr (@NonNull String qName, @NonNull String value)
@@ -297,11 +304,20 @@ public final class NamespaceScopingPropertyTest
                                              final int nDepth,
                                              @NonNull final List <String> aOuterPrefixes,
                                              final boolean bXmlPrefixDecl,
-                                             final boolean bFaults)
+                                             final boolean bFaults,
+                                             final boolean bPadded)
   {
     final List <Attr> aDecls = new ArrayList <> ();
     final List <String> aPrefixes = new ArrayList <> (aOuterPrefixes);
     final Set <String> aQNames = new HashSet <> ();
+    if (bPadded && nDepth == ROOT_DEPTH)
+      for (int i = 0; i < PADDING_DECLS; i++)
+      {
+        // each with a namespace of its own, so that their attributes have distinct expanded names
+        aDecls.add (new Attr ("xmlns:p" + i, "urn:pad" + i));
+        aQNames.add ("xmlns:p" + i);
+        aPrefixes.add ("p" + i);
+      }
     final int nDecls = _draw (aChoices, 2);
     for (int i = 0; i < nDecls; i++)
     {
@@ -319,7 +335,8 @@ public final class NamespaceScopingPropertyTest
                                                   aPrefixes,
                                                   true,
                                                   bFaults));
-    final int nAttrs = _draw (aChoices, 2);
+    // padded: also more prefixed attributes than the scanner compares pairwise
+    final int nAttrs = _draw (aChoices, bPadded ? 24 : 2);
     for (int i = 0; i < nAttrs; i++)
     {
       final String sQName = _drawPrefixedName (aChoices, _draw (aChoices, 1) == 0 ? "x" : "y", aPrefixes, false, bFaults);
@@ -332,17 +349,22 @@ public final class NamespaceScopingPropertyTest
     {
       final int nChildren = _draw (aChoices, 3);
       for (int i = 0; i < nChildren; i++)
-        ret.m_aChildren.add (_drawElementRecursive (aChoices, nDepth - 1, aPrefixes, bXmlPrefixDecl, bFaults));
+        ret.m_aChildren.add (_drawElementRecursive (aChoices, nDepth - 1, aPrefixes, bXmlPrefixDecl, bFaults, bPadded));
     }
     return ret;
   }
 
   @NonNull
-  private static IGenerator <Elem> _documents (final boolean bXmlPrefixDecl)
+  private static IGenerator <Elem> _documents (final boolean bXmlPrefixDecl, final boolean bPadded)
   {
     // a third of the documents may contain faults: namespace constraint violations, undeclared
     // prefixes, names that are no QNames, duplicate attributes
-    return aChoices -> _drawElementRecursive (aChoices, 3, List.of (), bXmlPrefixDecl, _draw (aChoices, 2) == 2);
+    return aChoices -> _drawElementRecursive (aChoices,
+                                              ROOT_DEPTH,
+                                              List.of (),
+                                              bXmlPrefixDecl,
+                                              _draw (aChoices, 2) == 2,
+                                              bPadded);
   }
 
   /**
@@ -492,9 +514,9 @@ public final class NamespaceScopingPropertyTest
     return aRecorder.getEvents ();
   }
 
-  private static void _checkProperty (final boolean bXmlPrefixDecl)
+  private static void _checkProperty (final boolean bXmlPrefixDecl, final boolean bPadded)
   {
-    new PropertyChecker ().setTries (1000).forAll (_documents (bXmlPrefixDecl),
+    new PropertyChecker ().setTries (1000).forAll (_documents (bXmlPrefixDecl, bPadded),
                                    Generators.booleans (),
                                    Generators.booleans (),
                                    Generators.of (EParserFlavour.values ()),
@@ -517,13 +539,21 @@ public final class NamespaceScopingPropertyTest
   @Test
   public void testNamespaceScopingEqualsReferenceModel ()
   {
-    _checkProperty (false);
+    _checkProperty (false, false);
   }
 
   @Test
   public void testNoPrefixMappingEventsForXmlPrefix ()
   {
     // the same property with documents that also declare the prefix xml (with its namespace name)
-    _checkProperty (true);
+    _checkProperty (true, false);
+  }
+
+  @Test
+  public void testManyBindingsAndPrefixedAttributes ()
+  {
+    // the same property with so many bindings in scope that the scanner looks the prefixes up in an
+    // index, and with so many prefixed attributes that it finds duplicate expanded names with a set
+    _checkProperty (false, true);
   }
 }

@@ -116,6 +116,99 @@ public final class SymbolTableTest
     assertEquals (aColliding.length, aTable.size ());
   }
 
+  /**
+   * @return The <code>2^nBits</code> names of <code>nBits</code> blocks <code>Aa</code> or
+   *         <code>BB</code>: they all have the same String hash.
+   */
+  @NonNull
+  private static List <String> _collidingNames (final int nBits)
+  {
+    final List <String> ret = new ArrayList <> ();
+    for (int i = 0; i < 1 << nBits; i++)
+    {
+      final StringBuilder aSB = new StringBuilder ();
+      for (int b = 0; b < nBits; b++)
+        aSB.append (((i >> b) & 1) == 0 ? "Aa" : "BB");
+      ret.add (aSB.toString ());
+    }
+    return ret;
+  }
+
+  @Test
+  public void testCraftedCollisionsSwitchToSeededHash ()
+  {
+    final List <String> aColliding = _collidingNames (12);
+    assertEquals (1, aColliding.stream ().mapToInt (String::hashCode).distinct ().count ());
+    final SymbolTable aTable = new SymbolTable (16, 100);
+    final Map <String, XmlName> aMap = new HashMap <> ();
+    for (final String s : aColliding)
+      aMap.put (s, aTable.lookup (s));
+    assertTrue (aTable.isSeeded ());
+    // 4096 names in one chain without the seeded hash
+    assertTrue (Integer.toString (aTable.getLongestChainLength ()),
+                aTable.getLongestChainLength () <= SymbolTable.MAX_CHAIN_LENGTH);
+    assertEquals (aColliding.size (), aTable.size ());
+    // the names keep their identity when the table switches, and later lookups find them
+    for (final Map.Entry <String, XmlName> aEntry : aMap.entrySet ())
+    {
+      assertSame (aEntry.getValue (), aTable.lookup (aEntry.getKey ()));
+      assertSame (aEntry.getValue (), _lookupAt (aTable, aEntry.getKey (), 2));
+      assertEquals (aEntry.getKey (), aEntry.getValue ().getQName ());
+    }
+    assertEquals (aColliding.size (), aTable.size ());
+    // other names go into the seeded table too
+    final XmlName aOther = aTable.lookup ("other");
+    assertSame (aOther, _lookupAt (aTable, "other", 4));
+
+    // dropped after the parse: back to the scanner's hash
+    aTable.trimAfterParse ();
+    assertEquals (0, aTable.size ());
+    assertFalse (aTable.isSeeded ());
+    assertSame (aTable.lookup ("AaBB"), aTable.lookup ("AaBB"));
+  }
+
+  @Test
+  public void testSeededTableIsRetained ()
+  {
+    final List <String> aColliding = _collidingNames (8);
+    final SymbolTable aTable = new SymbolTable (16, 1000);
+    final List <XmlName> aNames = new ArrayList <> ();
+    for (final String s : aColliding)
+      aNames.add (aTable.lookup (s));
+    assertTrue (aTable.isSeeded ());
+    // within the retained size the table and its hash are kept for the next parse
+    aTable.trimAfterParse ();
+    assertTrue (aTable.isSeeded ());
+    for (int i = 0; i < aColliding.size (); i++)
+      assertSame (aNames.get (i), aTable.lookup (aColliding.get (i)));
+  }
+
+  @Test
+  public void testOrdinaryNamesKeepTheScannerHash ()
+  {
+    final SymbolTable aTable = new SymbolTable (0, 100);
+    for (int i = 0; i < 50_000; i++)
+      aTable.lookup ("n" + i);
+    for (final String s : new String [] { "Aa", "BB", "AaAa", "AaBB", "BBAa", "BBBB" })
+      aTable.lookup (s);
+    assertFalse (aTable.isSeeded ());
+  }
+
+  @Test
+  public void testCollidingNamesThroughScanner () throws Exception
+  {
+    // start and end tags of colliding names must still match (checked by name identity)
+    final StringBuilder aSB = new StringBuilder ("<r>");
+    for (final String s : _collidingNames (10))
+      aSB.append ('<').append (s).append (" ").append (s).append ("='1'></").append (s).append ('>');
+    aSB.append ("</r>");
+    final SymbolTable aTable = new SymbolTable (16, 100_000);
+    final XmlScanner aScanner = new XmlScanner (new XmlParserSettings (), aTable);
+    ScannerTestHelper.tokens (aScanner, ScannerTestHelper.source (aSB.toString ()));
+    assertTrue (aTable.isSeeded ());
+    assertEquals (1 + 1024, aTable.size ());
+  }
+
   @Test
   public void testGrowth ()
   {

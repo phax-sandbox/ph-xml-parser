@@ -16,12 +16,14 @@
  */
 package com.helger.xmlparser.parser;
 
+import java.security.SecureRandom;
 import java.util.Arrays;
 
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.NotThreadSafe;
+import com.helger.annotation.style.VisibleForTesting;
 
 /**
  * Maps the characters of a name to its one {@link XmlName} instance without creating a string for
@@ -30,17 +32,33 @@ import com.helger.annotation.concurrent.NotThreadSafe;
  * <p>
  * The table keeps all names of a parse; between parses it is kept as long as it holds at most
  * {@link #getMaxRetainedSize()} names, which bounds the memory of a reused parser.
+ * <p>
+ * The scanner's hash is that of {@link String}, so an attacker can craft any number of names with
+ * the same hash (built from the blocks <code>Aa</code> and <code>BB</code>), which would make every
+ * lookup walk all earlier names. Once a lookup walks more than {@link #MAX_CHAIN_LENGTH} entries, the
+ * table places its names by a hash with a random seed instead, which a document cannot predict.
  *
  * @author Philip Helger
  */
 @NotThreadSafe
 public final class SymbolTable
 {
+  /**
+   * The number of entries a lookup may walk before the table switches to the seeded hash. Without
+   * an attack a chain has one or two entries.
+   */
+  public static final int MAX_CHAIN_LENGTH = 32;
+
+  private static final SecureRandom RANDOM = new SecureRandom ();
+
   private XmlName [] m_aBuckets;
   private int m_nSize;
   private int m_nThreshold;
   private final int m_nInitialCapacity;
   private final int m_nMaxRetainedSize;
+  // the buckets are chosen by the seeded hash instead of the scanner's hash
+  private boolean m_bSeeded;
+  private int m_nSeed;
 
   /**
    * @param nInitialCapacity
@@ -85,7 +103,38 @@ public final class SymbolTable
       m_aBuckets = new XmlName [m_nInitialCapacity];
       m_nThreshold = m_nInitialCapacity * 3 / 4;
       m_nSize = 0;
+      m_bSeeded = false;
     }
+  }
+
+  /**
+   * @return <code>true</code> if a lookup walked more than {@link #MAX_CHAIN_LENGTH} entries and the
+   *         names are placed by the seeded hash since.
+   */
+  @VisibleForTesting
+  boolean isSeeded ()
+  {
+    return m_bSeeded;
+  }
+
+  /**
+   * @return The number of entries in the longest bucket.
+   */
+  @VisibleForTesting
+  int getLongestChainLength ()
+  {
+    int ret = 0;
+    for (XmlName aEntry : m_aBuckets)
+    {
+      int nLen = 0;
+      while (aEntry != null)
+      {
+        nLen++;
+        aEntry = aEntry.m_aNext;
+      }
+      ret = Math.max (ret, nLen);
+    }
+    return ret;
   }
 
   /**
@@ -125,22 +174,59 @@ public final class SymbolTable
     return h ^ (h >>> 16);
   }
 
-  private void _rehash ()
+  /**
+   * The seeded hash, MurmurHash3 (x86, 32 bit) over the characters.
+   */
+  private static int _seededHash (final int nSeed, final char @NonNull [] aBuf, final int nOfs, final int nLen)
+  {
+    int h = nSeed;
+    final int nEnd = nOfs + nLen;
+    for (int i = nOfs; i < nEnd; i++)
+    {
+      int k = aBuf[i] * 0xcc9e2d51;
+      k = Integer.rotateLeft (k, 15) * 0x1b873593;
+      h ^= k;
+      h = Integer.rotateLeft (h, 13) * 5 + 0xe6546b64;
+    }
+    h ^= nLen;
+    h ^= h >>> 16;
+    h *= 0x85ebca6b;
+    h ^= h >>> 13;
+    h *= 0xc2b2ae35;
+    h ^= h >>> 16;
+    return h;
+  }
+
+  private int _getIndex (final char @NonNull [] aBuf, final int nOfs, final int nLen, final int nHash, final int nMask)
+  {
+    if (m_bSeeded)
+      return _seededHash (m_nSeed, aBuf, nOfs, nLen) & nMask;
+    return _spread (nHash) & nMask;
+  }
+
+  private void _rebuild (final int nCapacity)
   {
     final XmlName [] aOld = m_aBuckets;
-    final XmlName [] aNew = new XmlName [aOld.length * 2];
+    final XmlName [] aNew = new XmlName [nCapacity];
     final int nMask = aNew.length - 1;
     for (XmlName aEntry : aOld)
       while (aEntry != null)
       {
         final XmlName aNext = aEntry.m_aNext;
-        final int nIdx = _spread (aEntry.m_nHash) & nMask;
+        final int nIdx = _getIndex (aEntry.m_aChars, 0, aEntry.m_aChars.length, aEntry.m_nHash, nMask);
         aEntry.m_aNext = aNew[nIdx];
         aNew[nIdx] = aEntry;
         aEntry = aNext;
       }
     m_aBuckets = aNew;
     m_nThreshold = aNew.length * 3 / 4;
+  }
+
+  private void _switchToSeededHash ()
+  {
+    m_bSeeded = true;
+    m_nSeed = RANDOM.nextInt ();
+    _rebuild (m_aBuckets.length);
   }
 
   /**
@@ -160,9 +246,11 @@ public final class SymbolTable
   public XmlName lookup (final char @NonNull [] aBuf, final int nOfs, final int nLen, final int nHash)
   {
     final XmlName [] aBuckets = m_aBuckets;
-    final int nIdx = _spread (nHash) & (aBuckets.length - 1);
+    final int nIdx = _getIndex (aBuf, nOfs, nLen, nHash, aBuckets.length - 1);
+    int nWalked = 0;
     for (XmlName aEntry = aBuckets[nIdx]; aEntry != null; aEntry = aEntry.m_aNext)
     {
+      nWalked++;
       if (aEntry.m_nHash == nHash)
       {
         final char [] aChars = aEntry.m_aChars;
@@ -184,7 +272,11 @@ public final class SymbolTable
     aNew.m_aNext = aBuckets[nIdx];
     aBuckets[nIdx] = aNew;
     if (++m_nSize > m_nThreshold)
-      _rehash ();
+      _rebuild (aBuckets.length * 2);
+    // crafted names with the same hash: from now on the buckets are chosen by a hash the document
+    // cannot predict. A chain only grows by misses, and each of them walks the whole chain
+    if (nWalked > MAX_CHAIN_LENGTH && !m_bSeeded)
+      _switchToSeededHash ();
     return aNew;
   }
 

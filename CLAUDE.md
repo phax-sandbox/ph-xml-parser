@@ -60,6 +60,12 @@ only), ph-commons is used in tests only.
   `next ()`. Attribute values live in one `TextBuffer`; strings are created on request only.
 - Names come from the `SymbolTable` (one interned `XmlName` per distinct name, prefix and local part precomputed);
   compare names by identity. Namespace URIs are canonicalised in a second symbol table.
+- Nothing a document controls may cost quadratic time (#12): the `SymbolTable` switches to a seeded hash once a
+  lookup walks more than `MAX_CHAIN_LENGTH` entries; a new lookup structure keyed by names uses identity maps over the
+  interned names or `String` keys in a `HashMap` (colliding comparable keys are kept in a tree), never a list walked
+  per name or a set of records (their `hashCode` is chosen by the document).
+  `XmlScanner` indexes the namespace bindings from `NS_INDEX_MIN_BINDINGS` on and checks more than
+  `MAX_ATTRS_COMPARED` attributes with a set.
 - Buffer invariant: `fill ()` keeps characters from `m_nMark` (or `m_nPos`); any index kept across a fill must be the
   mark. Text chunks end at buffer ends (SAX may get several `characters` calls for one text node).
 - Internal entity replacement text is scanned in place from its `char []` (frame without reader): never modify an

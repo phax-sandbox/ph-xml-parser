@@ -193,6 +193,11 @@ the tool with the given file.
 # News and noteworthy
 
 v0.9.1 - work in progress
+* Security: parse time stays linear in the document size on crafted names (#12): the symbol table switches to a hash
+  with a random seed once a bucket gets longer than 32 entries (names with the same `String` hash), duplicate
+  expanded names of more than 16 prefixed attributes are found with a set, and the namespace prefixes are looked
+  up in an index once 64 bindings are in scope
+* New `SECURITY.md` with the supported versions and how to report a vulnerability
 * `StaxFilteredEventReader.hasNext` keeps the parse error it runs into for the following `nextEvent` (#6, #9)
 * `CompactDOMConfiguration.setParameter` throws `NOT_FOUND_ERR` for an unknown parameter name (#4)
 * StAX `EntityDeclaration.writeAsEncodedUnicode` writes the entity value with character references, so that the

@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -80,6 +81,12 @@ public class XmlScanner extends AbstractDtdScanner
   public static final int SKIPPED_ENTITY = 11;
   /** The end of the document */
   public static final int END_DOCUMENT = 12;
+
+  // the number of bindings in scope from which the prefixes are looked up in an index instead of
+  // walking the bindings (a document can bring any number of them into scope)
+  private static final int NS_INDEX_MIN_BINDINGS = 64;
+  // up to this number of attributes, duplicates are found by comparing each with the earlier ones
+  private static final int MAX_ATTRS_COMPARED = 16;
 
   private static final int S_PROLOG = 0;
   private static final int S_CONTENT = 1;
@@ -157,6 +164,10 @@ public class XmlScanner extends AbstractDtdScanner
   private int m_nNsCount;
   private String [] m_aNsPrefixes = new String [16];
   private String [] m_aNsURIs = new String [16];
+  // with at least NS_INDEX_MIN_BINDINGS bindings in scope (null before): the innermost binding of
+  // each prefix, and per binding the binding of the same prefix it hides (-1 for none)
+  private Map <String, Integer> m_aNsIndex;
+  private int [] m_aNsHidden = new int [16];
 
   // validation
   private Set <String> m_aIDs;
@@ -241,6 +252,7 @@ public class XmlScanner extends AbstractDtdScanner
     m_nPendingPredefined = 0;
     m_nDepth = 0;
     m_nNsCount = 0;
+    m_aNsIndex = null;
     // release the value strings of the last document
     for (int i = 0; i < m_nLastAttrCount; i++)
       m_aAttrValStr[i] = null;
@@ -646,7 +658,10 @@ public class XmlScanner extends AbstractDtdScanner
   {
     m_bPendingPop = false;
     m_nDepth--;
-    m_nNsCount = m_aElemNsStart[m_nDepth];
+    final int nNsStart = m_aElemNsStart[m_nDepth];
+    if (m_aNsIndex != null)
+      _unindexBindings (nNsStart);
+    m_nNsCount = nNsStart;
     if (m_nDepth == 0)
       m_nState = S_EPILOG;
   }
@@ -654,15 +669,31 @@ public class XmlScanner extends AbstractDtdScanner
   @Nullable
   private String _lookupNamespace (@NonNull final String sPrefix)
   {
-    final String [] aPrefixes = m_aNsPrefixes;
-    // from the top, so that the innermost declaration wins
-    for (int i = m_nNsCount - 1; i >= 0; i--)
-      if (aPrefixes[i] == sPrefix)
-      {
-        final String sURI = m_aNsURIs[i];
-        // Namespaces in XML 1.1: a prefix undeclared with xmlns:p="" is unbound
-        return sURI.isEmpty () && !sPrefix.isEmpty () ? null : sURI;
-      }
+    int nFound = -1;
+    if (m_aNsIndex != null)
+    {
+      // many bindings in scope: walking them for every name would be quadratic
+      final Integer aIndex = m_aNsIndex.get (sPrefix);
+      if (aIndex != null)
+        nFound = aIndex.intValue ();
+    }
+    else
+    {
+      final String [] aPrefixes = m_aNsPrefixes;
+      // from the top, so that the innermost declaration wins
+      for (int i = m_nNsCount - 1; i >= 0; i--)
+        if (aPrefixes[i] == sPrefix)
+        {
+          nFound = i;
+          break;
+        }
+    }
+    if (nFound >= 0)
+    {
+      final String sURI = m_aNsURIs[nFound];
+      // Namespaces in XML 1.1: a prefix undeclared with xmlns:p="" is unbound
+      return sURI.isEmpty () && !sPrefix.isEmpty () ? null : sURI;
+    }
     // "xml" is bound by definition and needs no declaration; an undeclared default namespace is
     // no namespace
     if (sPrefix == "xml")
@@ -672,16 +703,48 @@ public class XmlScanner extends AbstractDtdScanner
     return null;
   }
 
+  private void _indexBinding (final int nBinding)
+  {
+    // the prefixes are interned, so an identity map is enough, and its hash is not chosen by the
+    // document
+    final Integer aHidden = m_aNsIndex.put (m_aNsPrefixes[nBinding], Integer.valueOf (nBinding));
+    m_aNsHidden[nBinding] = aHidden == null ? -1 : aHidden.intValue ();
+  }
+
+  private void _unindexBindings (final int nNewCount)
+  {
+    // from the top, so that each binding brings back the one it hid
+    for (int i = m_nNsCount - 1; i >= nNewCount; i--)
+    {
+      final int nHidden = m_aNsHidden[i];
+      if (nHidden < 0)
+        m_aNsIndex.remove (m_aNsPrefixes[i]);
+      else
+        m_aNsIndex.put (m_aNsPrefixes[i], Integer.valueOf (nHidden));
+    }
+  }
+
   private void _bindNamespace (@NonNull final String sPrefix, @NonNull final String sURI)
   {
     if (m_nNsCount == m_aNsPrefixes.length)
     {
       m_aNsPrefixes = Arrays.copyOf (m_aNsPrefixes, m_nNsCount * 2);
       m_aNsURIs = Arrays.copyOf (m_aNsURIs, m_nNsCount * 2);
+      m_aNsHidden = Arrays.copyOf (m_aNsHidden, m_nNsCount * 2);
     }
     m_aNsPrefixes[m_nNsCount] = sPrefix;
     m_aNsURIs[m_nNsCount] = sURI;
     m_nNsCount++;
+    if (m_aNsIndex != null)
+      _indexBinding (m_nNsCount - 1);
+    else
+      if (m_nNsCount >= NS_INDEX_MIN_BINDINGS)
+      {
+        // kept for the rest of the document once built
+        m_aNsIndex = new IdentityHashMap <> ();
+        for (int i = 0; i < m_nNsCount; i++)
+          _indexBinding (i);
+      }
   }
 
   @NonNull
@@ -693,6 +756,33 @@ public class XmlScanner extends AbstractDtdScanner
     // the symbol table interns the string, so the URI compares by identity with XML_NS_URI and
     // XMLNS_NS_URI, and one string is shared by all declarations of the same URI
     return m_aUriSymbols.lookup (aChars, nStart, nLen, SymbolTable.hash (aChars, nStart, nLen)).getQName ();
+  }
+
+  private boolean _isPrefixedAttr (final int i)
+  {
+    return (m_aAttrFlags[i] & ATTR_NSDECL) == 0 && !m_aAttrURIs[i].isEmpty ();
+  }
+
+  private boolean _isSameExpandedName (final int j, final int i)
+  {
+    // URIs and local names are interned
+    return m_aAttrURIs[j] == m_aAttrURIs[i] &&
+           (m_aAttrFlags[j] & ATTR_NSDECL) == 0 &&
+           m_aAttrNames[j].getLocalName () == m_aAttrNames[i].getLocalName ();
+  }
+
+  @NonNull
+  private SAXException _createDuplicateExpandedName (@NonNull final XmlName aElemName,
+                                                     final int j,
+                                                     final int i) throws SAXException
+  {
+    return fatal ("The attributes '" +
+                  m_aAttrNames[j] +
+                  "' and '" +
+                  m_aAttrNames[i] +
+                  "' of element '" +
+                  aElemName +
+                  "' have the same expanded name");
   }
 
   private void _processNamespaces (@NonNull final XmlName aElemName) throws SAXException
@@ -789,23 +879,25 @@ public class XmlScanner extends AbstractDtdScanner
     // 4. duplicate expanded names (Namespaces in XML 1.0, section 6.3): two different prefixes may
     // be bound to the same URI. Only prefixed attributes can collide, as unprefixed ones are in no
     // namespace and equal names were already rejected; URIs and local names are interned
-    if (nPrefixed > 0 && nAttrCount > 1)
+    if (nPrefixed > MAX_ATTRS_COMPARED)
+    {
+      // many prefixed attributes: a set keeps a hostile tag from costing quadratic time. The keys
+      // are in Clark notation, unique as a local name contains no '}'; strings as keys, because
+      // HashMap keeps colliding comparable keys in a tree
+      final Set <String> aSeen = new HashSet <> ();
       for (int i = 0; i < nAttrCount; i++)
-      {
-        if ((m_aAttrFlags[i] & ATTR_NSDECL) != 0 || m_aAttrURIs[i].isEmpty ())
-          continue;
-        for (int j = 0; j < i; j++)
-          if (m_aAttrURIs[j] == m_aAttrURIs[i] &&
-              (m_aAttrFlags[j] & ATTR_NSDECL) == 0 &&
-              m_aAttrNames[j].getLocalName () == m_aAttrNames[i].getLocalName ())
-            throw fatal ("The attributes '" +
-                         m_aAttrNames[j] +
-                         "' and '" +
-                         m_aAttrNames[i] +
-                         "' of element '" +
-                         aElemName +
-                         "' have the same expanded name");
-      }
+        if (_isPrefixedAttr (i) && !aSeen.add ("{" + m_aAttrURIs[i] + "}" + m_aAttrNames[i].getLocalName ()))
+          for (int j = 0; j < i; j++)
+            if (_isSameExpandedName (j, i))
+              throw _createDuplicateExpandedName (aElemName, j, i);
+    }
+    else
+      if (nPrefixed > 0 && nAttrCount > 1)
+        for (int i = 0; i < nAttrCount; i++)
+          if (_isPrefixedAttr (i))
+            for (int j = 0; j < i; j++)
+              if (_isSameExpandedName (j, i))
+                throw _createDuplicateExpandedName (aElemName, j, i);
     // 5. remove namespace declarations from the attribute list
     // (by attribute count: a declaration of the predeclared "xml" prefix binds nothing)
     if (!m_bReportNsAttrs && m_nNsDeclAttrs > 0)
@@ -967,7 +1059,7 @@ public class XmlScanner extends AbstractDtdScanner
       return;
     // names are interned, so identity is equality. Few attributes: a quadratic loop is cheaper than
     // a set; many attributes: a set keeps a hostile tag from costing quadratic time
-    if (n <= 16)
+    if (n <= MAX_ATTRS_COMPARED)
     {
       for (int i = 1; i < n; i++)
       {
