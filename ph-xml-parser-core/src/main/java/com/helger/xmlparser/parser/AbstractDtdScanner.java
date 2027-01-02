@@ -1445,7 +1445,8 @@ public abstract class AbstractDtdScanner extends AbstractScannerBase
   {
     if (sSystemID == null || !m_aSettings.isResolveDtdURIs ())
       return sSystemID;
-    return UriHelper.resolve (sSystemID, sBaseURI);
+    // XML 1.0 section 4.2.2: escaped only to retrieve the resource, reported as written (#10)
+    return UriHelper.resolveAsWritten (sSystemID, sBaseURI);
   }
 
   private void _checkPredefinedDecl (@NonNull final DtdEntityDecl aDecl) throws SAXException

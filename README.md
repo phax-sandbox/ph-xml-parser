@@ -183,6 +183,15 @@ the tool with the given file.
 
 # News and noteworthy
 
+v0.9.1 - work in progress
+* `StaxFilteredEventReader.hasNext` keeps the parse error it runs into for the following `nextEvent` (#6, #9)
+* `CompactDOMConfiguration.setParameter` throws `NOT_FOUND_ERR` for an unknown parameter name (#4)
+* StAX `EntityDeclaration.writeAsEncodedUnicode` writes the entity value with character references, so that the
+  written declaration has the same replacement text (#5)
+* `DocumentBuilder.isValidating` returns the factory's flag also with the XSD schema language attribute (#7)
+* System IDs of entity and notation declarations are reported absolute with the characters as written, no longer
+  percent-escaped (#10); new `UriHelper.resolveAsWritten`
+
 v0.9.0 - 2027-01-01
 * Initial release
 * XML 1.0 (Fifth Edition), XML 1.1 (Second Edition), Namespaces in XML 1.0 and 1.1, with the name rules of the fourth

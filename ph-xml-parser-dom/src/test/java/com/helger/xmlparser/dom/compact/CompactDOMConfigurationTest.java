@@ -23,7 +23,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import org.junit.Ignore;
 import org.junit.Test;
 import org.w3c.dom.DOMConfiguration;
 import org.w3c.dom.DOMException;
@@ -120,7 +119,6 @@ public final class CompactDOMConfigurationTest
   }
 
   @Test
-  @Ignore ("CompactDOMConfiguration.setParameter throws NOT_SUPPORTED_ERR for an unknown parameter name, DOM Level 3 Core requires NOT_FOUND_ERR")
   public void testSetUnknownParameter () throws Exception
   {
     final DOMConfiguration aConfig = _getConfig ();

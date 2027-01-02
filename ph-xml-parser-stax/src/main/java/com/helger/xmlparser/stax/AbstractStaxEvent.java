@@ -65,7 +65,7 @@ abstract class AbstractStaxEvent implements XMLEvent
 
   /**
    * Writes a value with the characters escaped that may not occur as such in a quoted attribute
-   * value or entity value.
+   * value.
    *
    * @param aWriter
    *        The writer. May not be <code>null</code>.

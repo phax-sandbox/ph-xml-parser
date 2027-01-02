@@ -238,29 +238,35 @@ public final class UriHelper
   }
 
   /**
-   * Resolves a system identifier against a base URI as RFC 3986 section 5.2 describes, after
-   * escaping both as XML 1.0 section 4.2.2 describes. Without a base, or with a relative base, the
-   * current directory is the base. A "jar:" style base ("jar:file:/x.jar!/a/b.xml") is resolved on
-   * the path after "!/".
+   * Resolves a system identifier against a base URI as RFC 3986 section 5.2 describes. The base is
+   * escaped as XML 1.0 section 4.2.2 describes, the system identifier only if requested. Without a
+   * base, or with a relative base, the current directory is the base. A "jar:" style base
+   * ("jar:file:/x.jar!/a/b.xml") is resolved on the path after "!/".
    *
    * @param sSystemID
    *        The system identifier as written. May not be <code>null</code>.
    * @param sBaseURI
    *        The base URI. May be <code>null</code>.
+   * @param bEscapeReference
+   *        <code>true</code> to escape the characters of the system identifier,
+   *        <code>false</code> to keep them as written
    * @return The absolute URI if it can be determined, otherwise the system ID unchanged (if it is
-   *         no URI reference even after escaping) or escaped (if the base is opaque).
+   *         no URI reference even after escaping) or as the reference (if the base is opaque).
    */
   @NonNull
-  public static String resolve (@NonNull final String sSystemID, @Nullable final String sBaseURI)
+  private static String _resolve (@NonNull final String sSystemID,
+                                  @Nullable final String sBaseURI,
+                                  final boolean bEscapeReference)
   {
     final String sEscaped = escape (sSystemID);
+    final String sRef = bEscapeReference ? sEscaped : sSystemID;
     try
     {
       // syntax check only: java.net.URI resolves by RFC 2396, which differs from RFC 3986 (empty
       // and query-only references, ".." above the root)
       final URI aRef = new URI (sEscaped);
       if (aRef.isAbsolute ())
-        return sEscaped;
+        return sRef;
       final Components aCwd = Components.parse (new File (".").getAbsoluteFile ().toURI ().toString ());
       Components aBase;
       if (sBaseURI == null || sBaseURI.isEmpty ())
@@ -279,24 +285,64 @@ public final class UriHelper
         // an opaque base, e.g. "jar:file:/x.jar!/a/b.xml": resolve on the part after "!"
         final int nSep = aBase.m_sPath.lastIndexOf ("!/");
         if (nSep < 0)
-          return sEscaped;
+          return sRef;
         final Components aInner = new Components ("file",
                                                   null,
                                                   aBase.m_sPath.substring (nSep + 1),
                                                   aBase.m_sQuery,
                                                   null);
-        final Components aResolved = _resolve (Components.parse (sEscaped), aInner);
+        final Components aResolved = _resolve (Components.parse (sRef), aInner);
         return aBase.m_sScheme +
                ":" +
                aBase.m_sPath.substring (0, nSep + 1) +
                new Components (null, null, aResolved.m_sPath, aResolved.m_sQuery, aResolved.m_sFragment).getAsString ();
       }
-      return _resolve (Components.parse (sEscaped), aBase).getAsString ();
+      return _resolve (Components.parse (sRef), aBase).getAsString ();
     }
     catch (final URISyntaxException ex)
     {
       return sSystemID;
     }
+  }
+
+  /**
+   * Resolves a system identifier against a base URI as RFC 3986 section 5.2 describes, after
+   * escaping both as XML 1.0 section 4.2.2 describes. Without a base, or with a relative base, the
+   * current directory is the base. A "jar:" style base ("jar:file:/x.jar!/a/b.xml") is resolved on
+   * the path after "!/". This is the form to retrieve the resource with.
+   *
+   * @param sSystemID
+   *        The system identifier as written. May not be <code>null</code>.
+   * @param sBaseURI
+   *        The base URI. May be <code>null</code>.
+   * @return The absolute URI if it can be determined, otherwise the system ID unchanged (if it is
+   *         no URI reference even after escaping) or escaped (if the base is opaque).
+   * @see #resolveAsWritten(String, String)
+   */
+  @NonNull
+  public static String resolve (@NonNull final String sSystemID, @Nullable final String sBaseURI)
+  {
+    return _resolve (sSystemID, sBaseURI, true);
+  }
+
+  /**
+   * Resolves a system identifier against a base URI as {@link #resolve(String, String)} does, but
+   * keeps the characters of the system identifier as written: XML 1.0 section 4.2.2 asks for the
+   * escaping only to retrieve the resource, so this is the form reported to applications, e.g. for
+   * unparsed entities. (The JDK parser reports a system identifier that is no URI reference, with a
+   * backslash or non-ASCII characters, relative instead.)
+   *
+   * @param sSystemID
+   *        The system identifier as written. May not be <code>null</code>.
+   * @param sBaseURI
+   *        The base URI. May be <code>null</code>.
+   * @return The absolute URI if it can be determined, otherwise the system ID unchanged.
+   * @since 0.9.1
+   */
+  @NonNull
+  public static String resolveAsWritten (@NonNull final String sSystemID, @Nullable final String sBaseURI)
+  {
+    return _resolve (sSystemID, sBaseURI, false);
   }
 
   private static int _firstSlash (@NonNull final CharSequence s)

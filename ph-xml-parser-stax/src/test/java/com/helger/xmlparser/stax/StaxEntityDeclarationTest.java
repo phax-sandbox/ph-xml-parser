@@ -31,7 +31,6 @@ import javax.xml.stream.events.EntityDeclaration;
 import javax.xml.stream.events.XMLEvent;
 
 import org.jspecify.annotations.NonNull;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import com.helger.base.io.nonblocking.NonBlockingStringReader;
@@ -108,8 +107,6 @@ public final class StaxEntityDeclarationTest
   }
 
   @Test
-  @Ignore ("writeEscaped uses entity references (&lt; &amp; &quot;) for entity values: XML 1.0 section 4.5 bypasses them in an entity value, " +
-           "so the replacement text of the written declaration is '&lt;b/>' instead of '<b/>'; '%' is not escaped either")
   public void testInternalEntityReplacementTextRoundTrip () throws Exception
   {
     for (final String sText : new String [] { "<b/>", "a\"b", "x&#38;y", "100%" })

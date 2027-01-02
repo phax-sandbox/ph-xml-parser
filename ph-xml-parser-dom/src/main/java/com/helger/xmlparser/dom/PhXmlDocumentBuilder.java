@@ -61,6 +61,9 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
   private final DomBuildOptions m_aOptions;
   private final Schema m_aSchema;
   private final boolean m_bXIncludeAware;
+  // The validating flag of the factory: with an XSD schema language DTD validation is off in the
+  // settings, but the builder still validates
+  private final boolean m_bValidating;
   private final SymbolTable m_aSymbols;
   private EntityResolver m_aEntityResolver;
   private ErrorHandler m_aErrorHandler;
@@ -72,13 +75,15 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
                         @NonNull final XmlParserSettings aSettings,
                         @NonNull final DomBuildOptions aOptions,
                         @Nullable final Schema aSchema,
-                        final boolean bXIncludeAware)
+                        final boolean bXIncludeAware,
+                        final boolean bValidating)
   {
     m_eFlavour = eFlavour;
     m_aSettings = aSettings;
     m_aOptions = aOptions;
     m_aSchema = aSchema;
     m_bXIncludeAware = bXIncludeAware;
+    m_bValidating = bValidating;
     m_aSymbols = new SymbolTable (eFlavour.getSymbolTableCapacity (), eFlavour.getSymbolTableRetained ());
   }
 
@@ -143,7 +148,7 @@ public class PhXmlDocumentBuilder extends DocumentBuilder
   @Override
   public boolean isValidating ()
   {
-    return m_aSettings.isValidating ();
+    return m_bValidating;
   }
 
   @Override

@@ -87,6 +87,23 @@ public final class UriHelperTest
   }
 
   @Test
+  public void testResolveAsWritten ()
+  {
+    // the characters of the system ID are kept, the base is escaped as before
+    assertEquals ("file:/tmp/x/my file.dtd", UriHelper.resolveAsWritten ("my file.dtd", "file:/tmp/x/doc.xml"));
+    assertEquals ("file:/tmp/x/a\\b.jpg", UriHelper.resolveAsWritten ("a\\b.jpg", "file:/tmp/x/doc.xml"));
+    assertEquals ("http://example.org/\u00E4.dtd", UriHelper.resolveAsWritten ("\u00E4.dtd", "http://example.org/doc.xml"));
+    assertEquals ("file:/tmp/my%20dir/x.dtd", UriHelper.resolveAsWritten ("x.dtd", "file:/tmp/my dir/doc.xml"));
+    assertEquals ("http://example.org/a/x y.dtd", UriHelper.resolveAsWritten ("../x y.dtd", "http://example.org/a/b/doc.xml"));
+    // absolute: unchanged
+    assertEquals ("http://example.org/a b.dtd", UriHelper.resolveAsWritten ("http://example.org/a b.dtd", null));
+    // an opaque base with "!/"
+    assertEquals ("jar:file:/x.jar!/a/my file.dtd", UriHelper.resolveAsWritten ("my file.dtd", "jar:file:/x.jar!/a/b.xml"));
+    // the same without escaping
+    assertEquals ("http://example.org/a/b/x.dtd", UriHelper.resolveAsWritten ("x.dtd", "http://example.org/a/b/doc.xml"));
+  }
+
+  @Test
   public void testResolveWithoutBase ()
   {
     // relative to the current directory

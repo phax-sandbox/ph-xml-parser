@@ -328,6 +328,8 @@ public final class PhXmlDocumentBuilderFactoryTest
       aDBF.setAttribute (PhXmlSAXParser.JAXP_SCHEMA_SOURCE,
                          new NonBlockingByteArrayInputStream (XSD.getBytes (StandardCharsets.UTF_8)));
       final DocumentBuilder aDB = aDBF.newDocumentBuilder ();
+      // As with the JDK: the builder reports the factory's flag, although it validates by XSD (#7)
+      assertTrue (aDB.isValidating ());
       // The builder validates against the XSD, not against a DTD: no "no grammar" error
       final ErrorRecorder aRecorder = new ErrorRecorder ();
       aDB.setErrorHandler (aRecorder);

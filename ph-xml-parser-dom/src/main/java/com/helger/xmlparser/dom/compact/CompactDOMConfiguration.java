@@ -64,16 +64,33 @@ final class CompactDOMConfiguration implements DOMConfiguration
   private CompactDOMConfiguration ()
   {}
 
+  /**
+   * Get the parameter name in lower case, as DOM parameter names are case-insensitive.
+   *
+   * @param sName
+   *        The parameter name. May be <code>null</code>.
+   * @return The lower case name of a known parameter.
+   * @throws DOMException
+   *         NOT_FOUND_ERR if the name is no known parameter
+   */
+  private static String _getKnownName (final String sName) throws DOMException
+  {
+    final String sLower = sName == null ? "" : sName.toLowerCase (Locale.ROOT);
+    if (!PARAMETERS.contains (sLower))
+      throw new DOMException (DOMException.NOT_FOUND_ERR, "Unknown parameter '" + sName + "'");
+    return sLower;
+  }
+
   public void setParameter (final String sName, final Object aValue) throws DOMException
   {
+    // DOM Level 3 Core: NOT_FOUND_ERR for an unknown name, NOT_SUPPORTED_ERR for a known one
+    _getKnownName (sName);
     throw new DOMException (DOMException.NOT_SUPPORTED_ERR, "The configuration of a compact document is fixed");
   }
 
   public Object getParameter (final String sName) throws DOMException
   {
-    final String sLower = sName == null ? "" : sName.toLowerCase (Locale.ROOT);
-    if (!PARAMETERS.contains (sLower))
-      throw new DOMException (DOMException.NOT_FOUND_ERR, "Unknown parameter '" + sName + "'");
+    final String sLower = _getKnownName (sName);
     if (sLower.equals ("error-handler"))
       return null;
     return Boolean.valueOf (TRUE_BY_DEFAULT.contains (sLower));

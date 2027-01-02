@@ -34,6 +34,7 @@ documents; the tests exclude exactly these cases.
 | DOM `textContent` of an element with element content white space | included (DOM Level 3) | left out |
 | `Document.getInputEncoding ()` for a character stream | `null` | "UTF-16" |
 | XML 1.1 without namespace processing: a literal TAB in an attribute value | a space (section 3.3.3) | kept as TAB (LF and NEL do become spaces) |
+| System ID of an entity or notation declaration with `resolve-dtd-uris` (the default), e.g. `images\repository\a.jpg`, `my file.jpg`, `ä.jpg` | made absolute with the characters as written (XML 1.0 section 4.2.2 escapes only to retrieve the resource) | left relative if it is no URI reference (backslash, non-ASCII); a space escaped as `%20` |
 
 ## StAX
 

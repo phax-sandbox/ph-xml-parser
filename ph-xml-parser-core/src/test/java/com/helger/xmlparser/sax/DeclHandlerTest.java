@@ -213,6 +213,19 @@ public final class DeclHandlerTest
   }
 
   @Test
+  public void testResolvedSystemIDsKeepTheCharacters () throws Exception
+  {
+    // XML 1.0 section 4.2.2: the escaping is for retrieving the resource, the reported system ID
+    // keeps the characters as written (#10). The JDK parser differs: it reports a system ID that is
+    // no URI reference (backslash, non-ASCII) relative and one with a space escaped
+    final String sXml = "<!DOCTYPE a [<!NOTATION jpg SYSTEM 'viewer'>" +
+                        "<!ENTITY pic SYSTEM 'images\\repository\\a.jpg' NDATA jpg>]><a/>";
+    final Recorder aRec = _parse (sXml, true, false);
+    final String sExpected = "unparsed pic null http://example.org/images\\repository\\a.jpg jpg";
+    assertTrue (aRec.m_aEvents.toString (), aRec.m_aEvents.contains (sExpected));
+  }
+
+  @Test
   public void testSystemIDsAsWritten () throws Exception
   {
     final Recorder aRec = _parse ("<!DOCTYPE a [" + INTERNAL_SUBSET + "]><a z='p'/>", false, false);

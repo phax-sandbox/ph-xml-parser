@@ -138,7 +138,7 @@ public class PhXmlDocumentBuilderFactory extends DocumentBuilderFactory
         // XSD validation replaces DTD validation
         aSettings.setValidating (false);
       }
-      return new PhXmlDocumentBuilder (m_eFlavour, aSettings, aOptions, aSchema, m_bXIncludeAware);
+      return new PhXmlDocumentBuilder (m_eFlavour, aSettings, aOptions, aSchema, m_bXIncludeAware, isValidating ());
     }
     catch (final SAXException ex)
     {

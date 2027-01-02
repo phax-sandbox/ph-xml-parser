@@ -118,6 +118,35 @@ public final class StaxEntityDeclaration extends AbstractStaxEvent implements En
     return m_sBaseURI;
   }
 
+  /**
+   * Writes the replacement text of an internal entity as an entity value (XML 1.0 section 2.3).
+   * The characters that may not occur as such in a quoted entity value are written as character
+   * references, because entity references are bypassed in an entity value (section 4.5) and would
+   * become part of the replacement text.
+   *
+   * @param aWriter
+   *        The writer. May not be <code>null</code>.
+   * @param sValue
+   *        The replacement text. May not be <code>null</code>.
+   * @throws IOException
+   *         from the writer
+   */
+  private static void _writeEntityValue (@NonNull @WillNotClose final Writer aWriter, @NonNull final String sValue) throws IOException
+  {
+    for (int i = 0; i < sValue.length (); i++)
+    {
+      final char c = sValue.charAt (i);
+      switch (c)
+      {
+        case '<' -> aWriter.write ("&#60;");
+        case '&' -> aWriter.write ("&#38;");
+        case '"' -> aWriter.write ("&#34;");
+        case '%' -> aWriter.write ("&#37;");
+        default -> aWriter.write (c);
+      }
+    }
+  }
+
   @Override
   protected void writeTo (@NonNull @WillNotClose final Writer aWriter) throws IOException
   {
@@ -129,7 +158,7 @@ public final class StaxEntityDeclaration extends AbstractStaxEvent implements En
     if (m_sReplacementText != null)
     {
       aWriter.write (" \"");
-      writeEscaped (aWriter, m_sReplacementText);
+      _writeEntityValue (aWriter, m_sReplacementText);
       aWriter.write ('"');
     }
     else
