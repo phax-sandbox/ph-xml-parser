@@ -207,7 +207,7 @@ the tool with the given file.
 
 # News and noteworthy
 
-v0.9.1 - work in progress
+v0.9.1 - 2027-01-02
 * Security: parse time stays linear in the document size on crafted names (#12): the symbol table switches to a hash
   with a random seed once a bucket gets longer than 32 entries (names with the same `String` hash), duplicate
   expanded names of more than 16 prefixed attributes are found with a set, and the namespace prefixes are looked
