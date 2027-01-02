@@ -121,18 +121,22 @@ final class StaxStartElement extends AbstractStaxEvent implements StartElement
     if (!sPrefix.isEmpty ())
       aWriter.write (sPrefix + ":");
     aWriter.write (m_aName.getLocalPart ());
+
     for (final StaxNamespace aNamespace : m_aNamespaces)
     {
       aWriter.write (' ');
       aNamespace.writeTo (aWriter);
     }
+
     for (final StaxAttribute aAttr : m_aAttributes.values ())
+    {
+      // an attribute defaulted from the DTD is not written: the DTD supplies it again
       if (aAttr.isSpecified ())
       {
-        // an attribute defaulted from the DTD is not written: the DTD supplies it again
         aWriter.write (' ');
         aAttr.writeTo (aWriter);
       }
+    }
     aWriter.write ('>');
   }
 }

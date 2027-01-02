@@ -75,7 +75,8 @@ abstract class AbstractStaxEvent implements XMLEvent
    * @throws IOException
    *         from the writer
    */
-  protected static void writeEscaped (@NonNull @WillNotClose final Writer aWriter, @NonNull final String sValue) throws IOException
+  protected static void writeEscaped (@NonNull @WillNotClose final Writer aWriter,
+                                      @NonNull final String sValue) throws IOException
   {
     for (int i = 0; i < sValue.length (); i++)
     {
@@ -106,7 +107,8 @@ abstract class AbstractStaxEvent implements XMLEvent
    * @throws IOException
    *         from the writer
    */
-  protected static void writeSystemLiteral (@NonNull @WillNotClose final Writer aWriter, @Nullable final String sSystemID) throws IOException
+  protected static void writeSystemLiteral (@NonNull @WillNotClose final Writer aWriter,
+                                            @Nullable final String sSystemID) throws IOException
   {
     final String sValue = sSystemID == null ? "" : sSystemID;
     final char cQuote = sValue.indexOf ('"') >= 0 ? '\'' : '"';
@@ -188,7 +190,7 @@ abstract class AbstractStaxEvent implements XMLEvent
     return null;
   }
 
-  public void writeAsEncodedUnicode (final Writer aWriter) throws XMLStreamException
+  public void writeAsEncodedUnicode (@NonNull @WillNotClose final Writer aWriter) throws XMLStreamException
   {
     try
     {

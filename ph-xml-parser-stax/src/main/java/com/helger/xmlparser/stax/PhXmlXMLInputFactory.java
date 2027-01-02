@@ -52,14 +52,14 @@ import com.helger.xmlparser.sax.PhXmlXMLReader;
  * flavour; {@link PhXmlCompactXMLInputFactory} creates the compact one.
  * <p>
  * Supported properties: all standard ones ({@link #IS_VALIDATING} is DTD validation, with validity
- * errors going to the {@link XMLReporter}), the JDK properties {@value #PROPERTY_REPORT_CDATA_EVENT}
- * and {@value #PROPERTY_IGNORE_EXTERNAL_DTD}, the SAX feature
+ * errors going to the {@link XMLReporter}), the JDK properties
+ * {@value #PROPERTY_REPORT_CDATA_EVENT} and {@value #PROPERTY_IGNORE_EXTERNAL_DTD}, the SAX feature
  * {@value #PROPERTY_EXTERNAL_PARAMETER_ENTITIES} as a boolean property,
  * {@link XMLConstants#ACCESS_EXTERNAL_DTD}, the JDK limit properties (<code>jdk.xml.*</code> and
  * their Oracle names, as for the SAX reader), {@value PhXmlXMLReader#PROPERTY_FLAVOUR} and
  * {@value PhXmlXMLReader#PROPERTY_NAME_RULES} and the SAX feature
- * {@value PhXmlXMLReader#FEATURE_XML11} as a boolean property (XML 1.1 support, default on). Boolean
- * properties also accept the strings "true" and "false".
+ * {@value PhXmlXMLReader#FEATURE_XML11} as a boolean property (XML 1.1 support, default on).
+ * Boolean properties also accept the strings "true" and "false".
  * <p>
  * Each reader gets a copy of the configuration when it is created. Streams and readers given by the
  * caller are never closed by the reader (as the StAX javadoc of {@link XMLStreamReader#close()}
@@ -75,9 +75,9 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   /** JDK property: CDATA sections are reported as CDATA events instead of CHARACTERS */
   public static final String PROPERTY_REPORT_CDATA_EVENT = "http://java.sun.com/xml/stream/properties/report-cdata-event";
   /**
-   * JDK property: the external DTD subset is not read (unless validating). As with the JDK, external
-   * parameter entities are still read; {@link #PROPERTY_EXTERNAL_PARAMETER_ENTITIES} switches them
-   * off.
+   * JDK property: the external DTD subset is not read (unless validating). As with the JDK,
+   * external parameter entities are still read; {@link #PROPERTY_EXTERNAL_PARAMETER_ENTITIES}
+   * switches them off.
    *
    * @since 0.9.1
    */
@@ -182,6 +182,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   {
     if (aValue instanceof final Boolean aBool)
       return aBool.booleanValue ();
+
     if (aValue instanceof final String sValue)
     {
       if ("true".equalsIgnoreCase (sValue))
@@ -189,6 +190,7 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
       if ("false".equalsIgnoreCase (sValue))
         return false;
     }
+
     throw new IllegalArgumentException ("Property '" + sName + "' requires a boolean value, not '" + aValue + "'");
   }
 
@@ -214,10 +216,11 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   }
 
   @Override
-  public boolean isPropertySupported (final String sName)
+  public boolean isPropertySupported (@Nullable final String sName)
   {
     if (sName == null)
       return false;
+
     switch (sName)
     {
       case IS_NAMESPACE_AWARE:
@@ -251,10 +254,11 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
 
   @Override
   @Nullable
-  public Object getProperty (final String sName)
+  public Object getProperty (@NonNull final String sName)
   {
     if (sName == null)
       throw new IllegalArgumentException ("The property name must not be null");
+
     switch (sName)
     {
       case IS_NAMESPACE_AWARE:
@@ -298,10 +302,11 @@ public class PhXmlXMLInputFactory extends XMLInputFactory
   }
 
   @Override
-  public void setProperty (final String sName, final Object aValue)
+  public void setProperty (@NonNull final String sName, final Object aValue)
   {
     if (sName == null)
       throw new IllegalArgumentException ("The property name must not be null");
+
     m_aConfig = null;
     switch (sName)
     {

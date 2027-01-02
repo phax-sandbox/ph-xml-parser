@@ -51,8 +51,8 @@ import com.helger.xmlparser.parser.XmlScanner;
 
 /**
  * The StAX {@link XMLStreamReader} of ph-xml-parser: a loop over the pull {@link XmlScanner}, like
- * the SAX reader. Character data is handed out without copying ({@link #getTextCharacters()} is
- * the scanner's buffer), except when coalescing.
+ * the SAX reader. Character data is handed out without copying ({@link #getTextCharacters()} is the
+ * scanner's buffer), except when coalescing.
  * <p>
  * Where the StAX specification leaves the behaviour open, it follows the JDK's implementation:
  * CDATA sections are reported as CHARACTERS unless the JDK property
@@ -181,8 +181,8 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
   }
 
   /**
-   * Validity errors and warnings go to the reporter; without one, a validity error is thrown.
-   * Fatal errors are thrown by the scanner itself.
+   * Validity errors and warnings go to the reporter; without one, a validity error is thrown. Fatal
+   * errors are thrown by the scanner itself.
    */
   @NotThreadSafe ("uses the state of the enclosing reader")
   private final class ReporterErrorHandler implements ErrorHandler
@@ -230,12 +230,14 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
    * @throws XMLStreamException
    *         on an error in the XML declaration or the encoding, or a read error
    */
-  PhXmlXMLStreamReader (@NonNull final StaxReaderConfig aConfig, @NonNull final InputSource aSrc) throws XMLStreamException
+  PhXmlXMLStreamReader (@NonNull final StaxReaderConfig aConfig,
+                        @NonNull final InputSource aSrc) throws XMLStreamException
   {
     m_aConfig = aConfig;
     m_bNamespaceAware = aConfig.isNamespaceAware ();
     m_bCoalescing = aConfig.isCoalescing ();
-    // as with the JDK, coalescing replaces entity references whatever IS_REPLACING_ENTITY_REFERENCES
+    // as with the JDK, coalescing replaces entity references whatever
+    // IS_REPLACING_ENTITY_REFERENCES
     // says (the property itself keeps the value set)
     m_bReplacing = aConfig.isReplacingEntityReferences () || m_bCoalescing;
     m_bReportCData = aConfig.isReportCDataEvent () && !m_bCoalescing;
@@ -246,7 +248,9 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
     {
       final XmlParserSettings aSettings = aConfig.getSettingsCopy ();
       final EParserFlavour eFlavour = aSettings.getFlavour ();
-      aScanner = new XmlScanner (aSettings, new SymbolTable (eFlavour.getSymbolTableCapacity (), eFlavour.getSymbolTableRetained ()));
+      aScanner = new XmlScanner (aSettings,
+                                 new SymbolTable (eFlavour.getSymbolTableCapacity (),
+                                                  eFlavour.getSymbolTableRetained ()));
     }
     m_aScanner = aScanner;
     m_aScanner.setErrorHandler (new ReporterErrorHandler ());
@@ -353,6 +357,7 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
     m_sText = null;
     if (bWithCurrent)
       _appendCoalesced (m_aScanner.getTextBuffer (), m_aScanner.getTextStart (), m_aScanner.getTextLength ());
+
     while (true)
     {
       final int nToken = m_aScanner.next ();
@@ -472,7 +477,8 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
         case XmlScanner.START_ENTITY:
         {
           // only reported when not replacing: an internal entity becomes an ENTITY_REFERENCE whose
-          // content is skipped; an external one is read and reported as if replaced (as the JDK does)
+          // content is skipped; an external one is read and reported as if replaced (as the JDK
+          // does)
           final String sName = m_aScanner.getEntityName ();
           final Dtd aDtd = m_aScanner.getDtd ();
           final DtdEntityDecl aDecl = aDtd == null ? null : aDtd.getGeneralEntity (sName);
@@ -554,10 +560,11 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
   }
 
   @Nullable
-  public Object getProperty (final String sName)
+  public Object getProperty (@NonNull final String sName)
   {
     if (sName == null)
       throw new IllegalArgumentException ("The property name must not be null");
+
     if (PROPERTY_ENTITIES.equals (sName))
       return m_aEntities == null || m_aEntities.isEmpty () ? null : m_aEntities;
     if (PROPERTY_NOTATIONS.equals (sName))
@@ -569,10 +576,13 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
   {
     if (m_bFailed)
       throw new IllegalStateException ("The reader cannot go on after a fatal error");
+
     if (m_nEventType == END_DOCUMENT)
       throw new NoSuchElementException ("END_DOCUMENT reached: no more elements on the stream");
+
     if (m_bReleased)
       throw new IllegalStateException ("The reader is closed");
+
     try
     {
       m_nEventType = _nextEvent ();
@@ -592,6 +602,7 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
                                     " specified did not match with current parser event " +
                                     _getEventName (m_nEventType),
                                     getLocation ());
+
     if (sNamespaceURI != null)
     {
       final String sCurrent = getNamespaceURI ();
@@ -603,6 +614,7 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
                                       "'",
                                       getLocation ());
     }
+
     if (sLocalName != null)
     {
       if (!hasName () && m_nEventType != ENTITY_REFERENCE)
@@ -625,6 +637,7 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
   {
     if (m_nEventType != START_ELEMENT)
       throw new XMLStreamException ("The reader must be on START_ELEMENT to read the element text", getLocation ());
+
     final StringBuilder aSB = new StringBuilder ();
     int nEventType = next ();
     while (nEventType != END_ELEMENT)
@@ -664,8 +677,10 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
            nEventType == PROCESSING_INSTRUCTION ||
            nEventType == COMMENT)
       nEventType = next ();
+
     if (nEventType != START_ELEMENT && nEventType != END_ELEMENT)
-      throw new XMLStreamException ("Found " + _getEventName (nEventType) + ", expected START_ELEMENT or END_ELEMENT", getLocation ());
+      throw new XMLStreamException ("Found " + _getEventName (nEventType) + ", expected START_ELEMENT or END_ELEMENT",
+                                    getLocation ());
     return nEventType;
   }
 
@@ -681,10 +696,11 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
   }
 
   @Nullable
-  public String getNamespaceURI (final String sPrefix)
+  public String getNamespaceURI (@NonNull final String sPrefix)
   {
     if (sPrefix == null)
       throw new IllegalArgumentException ("The prefix must not be null");
+
     if (m_bReleased)
       return StaxNamespaceContext.EMPTY.getNamespaceURI (sPrefix);
     return StaxNamespaceContext.getNamespaceURI (m_aScanner, sPrefix);
@@ -709,8 +725,10 @@ public class PhXmlXMLStreamReader implements XMLStreamReader
   {
     if (m_nEventType == SPACE)
       return true;
+
     if (m_nEventType != CHARACTERS && m_nEventType != CDATA)
       return false;
+
     for (int i = 0; i < m_nTextLen; i++)
     {
       final char c = m_aText[m_nTextStart + i];

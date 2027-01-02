@@ -32,8 +32,8 @@ import com.helger.annotation.concurrent.Immutable;
 /**
  * A character data event: text, ignorable white space or a CDATA section. Its getters answer as
  * those of the JDK's {@link javax.xml.stream.XMLEventFactory} (event type
- * {@link XMLStreamConstants#CHARACTERS} for all three); unlike those it writes a carriage return
- * of text as a character reference, as a literal one would be read as a line feed (XML 1.0 section
+ * {@link XMLStreamConstants#CHARACTERS} for all three); unlike those it writes a carriage return of
+ * text as a character reference, as a literal one would be read as a line feed (XML 1.0 section
  * 2.11), and <code>]]&gt;</code> with an escaped <code>&gt;</code>.
  *
  * @author Philip Helger
@@ -74,6 +74,7 @@ final class StaxCharacters extends AbstractStaxEvent implements Characters
     // as the JDK: not empty and only XML white space
     if (m_sData.isEmpty ())
       return false;
+
     for (int i = 0; i < m_sData.length (); i++)
     {
       final char c = m_sData.charAt (i);
@@ -102,6 +103,7 @@ final class StaxCharacters extends AbstractStaxEvent implements Characters
       aWriter.write ("<![CDATA[" + m_sData + "]]>");
       return;
     }
+
     for (int i = 0; i < m_sData.length (); i++)
     {
       final char c = m_sData.charAt (i);

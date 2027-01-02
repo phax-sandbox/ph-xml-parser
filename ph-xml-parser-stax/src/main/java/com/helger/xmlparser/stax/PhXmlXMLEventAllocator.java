@@ -65,6 +65,7 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
     final Location aLoc = aReader.getLocation ();
     if (aLoc instanceof StaxLocation || aLoc == null)
       return aLoc == null ? StaxLocation.UNKNOWN : aLoc;
+
     // another reader's location may be a live view
     return new StaxLocation (aLoc.getLineNumber (), aLoc.getColumnNumber (), aLoc.getPublicId (), aLoc.getSystemId ());
   }
@@ -105,6 +106,7 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
     final Object aValue = aReader.getProperty (PhXmlXMLStreamReader.PROPERTY_NOTATIONS);
     if (aValue instanceof final List <?> aList && !aList.isEmpty ())
       return (List <NotationDeclaration>) aList;
+
     // as with the JDK's DTD event: null if there is none
     return null;
   }
@@ -118,6 +120,7 @@ public class PhXmlXMLEventAllocator implements XMLEventAllocator
       for (final EntityDeclaration aDecl : aEntities)
         if (aDecl.getName ().equals (sName))
           return aDecl;
+
     // an undeclared or skipped entity: what the reader knows about it
     return new StaxEntityDeclaration (sName, aReader.getText (), null, null, null, null);
   }
