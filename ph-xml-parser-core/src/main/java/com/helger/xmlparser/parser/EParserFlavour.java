@@ -20,6 +20,8 @@ import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
+import com.helger.annotation.Nonnegative;
+
 /**
  * The two flavours of the parser. They read exactly the same language and report the same events;
  * they differ in how they trade memory for speed.
@@ -45,10 +47,10 @@ public enum EParserFlavour
   private final int m_nSymbolTableCapacity;
   private final int m_nSymbolTableRetained;
 
-  EParserFlavour (final int nCharBufferSize,
-                  final int nByteBufferSize,
-                  final int nSymbolTableCapacity,
-                  final int nSymbolTableRetained)
+  EParserFlavour (@Nonnegative final int nCharBufferSize,
+                  @Nonnegative final int nByteBufferSize,
+                  @Nonnegative final int nSymbolTableCapacity,
+                  @Nonnegative final int nSymbolTableRetained)
   {
     m_nCharBufferSize = nCharBufferSize;
     m_nByteBufferSize = nByteBufferSize;
@@ -59,6 +61,7 @@ public enum EParserFlavour
   /**
    * @return The initial size of the character buffer of the document entity.
    */
+  @Nonnegative
   public int getCharBufferSize ()
   {
     return m_nCharBufferSize;
@@ -67,6 +70,7 @@ public enum EParserFlavour
   /**
    * @return The size of the byte buffer of a decoder.
    */
+  @Nonnegative
   public int getByteBufferSize ()
   {
     return m_nByteBufferSize;
@@ -75,6 +79,7 @@ public enum EParserFlavour
   /**
    * @return The initial capacity of the symbol table.
    */
+  @Nonnegative
   public int getSymbolTableCapacity ()
   {
     return m_nSymbolTableCapacity;
@@ -83,6 +88,7 @@ public enum EParserFlavour
   /**
    * @return The number of names up to which the symbol table is kept between parses.
    */
+  @Nonnegative
   public int getSymbolTableRetained ()
   {
     return m_nSymbolTableRetained;

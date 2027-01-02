@@ -51,14 +51,14 @@ import com.helger.xmlparser.parser.XmlScanner;
 import com.helger.xmlparser.xinclude.XIncludeScanner;
 
 /**
- * The SAX2 {@link XMLReader} of ph-xml-parser. It drives the pull {@link XmlScanner} and forwards its
- * tokens to the handlers; character data is passed without copying.
+ * The SAX2 {@link XMLReader} of ph-xml-parser. It drives the pull {@link XmlScanner} and forwards
+ * its tokens to the handlers; character data is passed without copying.
  * <p>
  * Supported features: the SAX2 standard features (namespaces, namespace-prefixes, validation,
  * external-general-entities, external-parameter-entities, lexical-handler/parameter-entities,
  * string-interning, use-attributes2, use-locator2, use-entity-resolver2, xmlns-uris,
- * resolve-dtd-uris, is-standalone, xml-1.1, unicode-normalization-checking), secure processing,
- * and the Apache features disallow-doctype-decl and nonvalidating/load-external-dtd. Supported
+ * resolve-dtd-uris, is-standalone, xml-1.1, unicode-normalization-checking), secure processing, and
+ * the Apache features disallow-doctype-decl and nonvalidating/load-external-dtd. Supported
  * properties: lexical-handler, declaration-handler, document-xml-version, the JAXP access
  * properties, the JDK entity limits, {@value #PROPERTY_FLAVOUR} and {@value #PROPERTY_NAME_RULES}.
  *
@@ -69,33 +69,42 @@ public class PhXmlXMLReader implements XMLReader
 {
   private static final String SAX_FEATURE = "http://xml.org/sax/features/";
   private static final String SAX_PROPERTY = "http://xml.org/sax/properties/";
+
   /** Apache Xerces feature: fatal error for a DOCTYPE */
   public static final String FEATURE_DISALLOW_DOCTYPE = "http://apache.org/xml/features/disallow-doctype-decl";
+
   /** Apache Xerces feature: read the external DTD subset when not validating */
   public static final String FEATURE_LOAD_EXTERNAL_DTD = "http://apache.org/xml/features/nonvalidating/load-external-dtd";
+
   /** Apache Xerces feature: XInclude processing (needs namespace processing) */
   public static final String FEATURE_XINCLUDE = "http://apache.org/xml/features/xinclude";
+
   /** Apache Xerces feature: xml:base attributes on included elements (default on) */
   public static final String FEATURE_XINCLUDE_FIXUP_BASE_URIS = "http://apache.org/xml/features/xinclude/fixup-base-uris";
+
   /** Apache Xerces feature: xml:lang attributes on included elements (default on) */
   public static final String FEATURE_XINCLUDE_FIXUP_LANGUAGE = "http://apache.org/xml/features/xinclude/fixup-language";
+
   /**
    * SAX feature: XML 1.1 is supported (default on). Switched off, a document labelled "1.1" is
    * parsed as XML 1.0 (see {@link XmlParserSettings#setXml11Enabled(boolean)}). Writable here,
    * unlike in SAX, where the feature is read-only.
    */
   public static final String FEATURE_XML11 = SAX_FEATURE + "xml-1.1";
+
+  private static final String JDK_PROPERTY_PREFIX = "jdk.xml.";
+  private static final String ORACLE_PROPERTY_PREFIX = "http://www.oracle.com/xml/jaxp/properties/";
+  private static final String HELGER_PROPERTY_PREFIX = "http://helger.com/ph-xml-parser/properties/";
+
   /** Property for the parser flavour (value: {@link EParserFlavour} or its name) */
-  public static final String PROPERTY_FLAVOUR = "http://helger.com/ph-xml-parser/properties/flavour";
+  public static final String PROPERTY_FLAVOUR = HELGER_PROPERTY_PREFIX + "flavour";
+
   /**
    * Property for the rules for the characters of names (value: {@link EXmlNameRules} or its name).
    * Default is {@link EXmlNameRules#FIFTH_EDITION}; {@link EXmlNameRules#FOURTH_EDITION} accepts
    * exactly the names the JDK parser accepts.
    */
-  public static final String PROPERTY_NAME_RULES = "http://helger.com/ph-xml-parser/properties/name-rules";
-
-  private static final String JDK_PROPERTY_PREFIX = "jdk.xml.";
-  private static final String ORACLE_PROPERTY_PREFIX = "http://www.oracle.com/xml/jaxp/properties/";
+  public static final String PROPERTY_NAME_RULES = HELGER_PROPERTY_PREFIX + "name-rules";
 
   // Not final: SAXParser.reset restores a copy (internalRestore)
   private XmlParserSettings m_aSettings = new XmlParserSettings ();
@@ -150,24 +159,40 @@ public class PhXmlXMLReader implements XMLReader
   }
 
   /**
-   * The features and properties of a reader without its handlers, as
-   * {@link #internalGetSnapshot()} takes them.
+   * The features and properties of a reader without its handlers, as {@link #internalGetSnapshot()}
+   * takes them.
    *
    * @param settings
-   *        A copy of the settings
+   *        The settings, of which the snapshot keeps a copy
    * @param useEntityResolver2
    *        The feature use-entity-resolver2
    * @param accessExternalSchema
    *        The stored access property for schemas
    * @param inapplicableLimits
-   *        A copy of the stored limits that do not apply
+   *        The stored limits that do not apply, of which the snapshot keeps a copy
    */
   @Immutable
   record Snapshot (@NonNull XmlParserSettings settings,
                    boolean useEntityResolver2,
                    @NonNull String accessExternalSchema,
                    @NonNull Map <String, Integer> inapplicableLimits)
-  {}
+  {
+    Snapshot
+    {
+      settings = settings.clone ();
+      inapplicableLimits = Map.copyOf (inapplicableLimits);
+    }
+
+    /**
+     * @return A copy of the settings, so that the snapshot cannot be changed.
+     */
+    @Override
+    @NonNull
+    public XmlParserSettings settings ()
+    {
+      return settings.clone ();
+    }
+  }
 
   /**
    * @return The current features and properties, for {@link #internalRestore(Snapshot)}
@@ -175,10 +200,7 @@ public class PhXmlXMLReader implements XMLReader
   @NonNull
   Snapshot internalGetSnapshot ()
   {
-    return new Snapshot (m_aSettings.clone (),
-                         m_bUseEntityResolver2,
-                         m_sAccessExternalSchema,
-                         Map.copyOf (m_aInapplicableLimits));
+    return new Snapshot (m_aSettings, m_bUseEntityResolver2, m_sAccessExternalSchema, m_aInapplicableLimits);
   }
 
   /**
@@ -191,9 +213,10 @@ public class PhXmlXMLReader implements XMLReader
    */
   void internalRestore (@NonNull final Snapshot aSnapshot)
   {
-    if (aSnapshot.settings ().getFlavour () != m_aSettings.getFlavour ())
+    final XmlParserSettings aSettings = aSnapshot.settings ();
+    if (aSettings.getFlavour () != m_aSettings.getFlavour ())
       m_aSymbols = null;
-    m_aSettings = aSnapshot.settings ().clone ();
+    m_aSettings = aSettings;
     m_bUseEntityResolver2 = aSnapshot.useEntityResolver2 ();
     m_sAccessExternalSchema = aSnapshot.accessExternalSchema ();
     m_aInapplicableLimits.clear ();
@@ -214,10 +237,11 @@ public class PhXmlXMLReader implements XMLReader
     m_bSettingsChanged = true;
   }
 
-  public boolean getFeature (final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
+  public boolean getFeature (@NonNull final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
       throw new NullPointerException ("Feature name");
+
     switch (sName)
     {
       case SAX_FEATURE + "namespaces":
@@ -256,7 +280,8 @@ public class PhXmlXMLReader implements XMLReader
           throw new SAXNotSupportedException ("The feature 'is-standalone' is only available during a parse");
         return m_aScanner.isStandalone ();
       case XMLConstants.FEATURE_SECURE_PROCESSING:
-        // setSecureProcessing switches all limits together; the entity expansion limit stands for them
+        // setSecureProcessing switches all limits together; the entity expansion limit stands for
+        // them
         return m_aSettings.getEntityExpansionLimit () > 0;
       case FEATURE_DISALLOW_DOCTYPE:
         return m_aSettings.isDisallowDoctype ();
@@ -273,11 +298,12 @@ public class PhXmlXMLReader implements XMLReader
     }
   }
 
-  public void setFeature (final String sName, final boolean bValue) throws SAXNotRecognizedException,
-                                                                    SAXNotSupportedException
+  public void setFeature (@NonNull final String sName,
+                          final boolean bValue) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
       throw new NullPointerException ("Feature name");
+
     switch (sName)
     {
       case SAX_FEATURE + "namespaces":
@@ -360,7 +386,7 @@ public class PhXmlXMLReader implements XMLReader
   }
 
   @Nullable
-  private static String _getLimitName (@NonNull final String sName)
+  private static String _getLimitPropertyName (@NonNull final String sName)
   {
     if (sName.startsWith (JDK_PROPERTY_PREFIX))
       return sName.substring (JDK_PROPERTY_PREFIX.length ());
@@ -385,10 +411,11 @@ public class PhXmlXMLReader implements XMLReader
     throw new SAXNotSupportedException ("Property '" + sName + "' needs an integer value");
   }
 
-  public Object getProperty (final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
+  public Object getProperty (@NonNull final String sName) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
       throw new NullPointerException ("Property name");
+
     switch (sName)
     {
       case SAX_PROPERTY + "lexical-handler":
@@ -408,7 +435,7 @@ public class PhXmlXMLReader implements XMLReader
       case PROPERTY_NAME_RULES:
         return m_aSettings.getNameRules ();
       default:
-        final String sLimit = _getLimitName (sName);
+        final String sLimit = _getLimitPropertyName (sName);
         if (sLimit != null)
           switch (sLimit)
           {
@@ -436,11 +463,12 @@ public class PhXmlXMLReader implements XMLReader
     }
   }
 
-  public void setProperty (final String sName, final Object aValue) throws SAXNotRecognizedException,
-                                                                    SAXNotSupportedException
+  public void setProperty (@NonNull final String sName,
+                           final Object aValue) throws SAXNotRecognizedException, SAXNotSupportedException
   {
     if (sName == null)
       throw new NullPointerException ("Property name");
+
     switch (sName)
     {
       case SAX_PROPERTY + "lexical-handler":
@@ -496,7 +524,7 @@ public class PhXmlXMLReader implements XMLReader
           }
         break;
       default:
-        final String sLimit = _getLimitName (sName);
+        final String sLimit = _getLimitPropertyName (sName);
         if (sLimit != null)
         {
           // the jdk.xml.* and Oracle names of the JDK limits, so that existing configurations work
@@ -606,11 +634,13 @@ public class PhXmlXMLReader implements XMLReader
       aSettings.setReportCDataBoundaries (m_aLexicalHandler != null);
       // predefined entities (&lt; etc.) are reported as entity boundaries, as the JDK does
       aSettings.setReportPredefinedEntities (true);
-      // the XInclude scanner only when asked for: as long as its class is not loaded, the accessors of
+      // the XInclude scanner only when asked for: as long as its class is not loaded, the accessors
+      // of
       // XmlScanner stay monomorphic. Without namespaces nothing is included, as in the JDK
       m_aScanner = aSettings.isXIncludeAware () && aSettings.isNamespaceAware () ? XIncludeScanner.create (aSettings,
-                                                                                                          m_aSymbols)
-                                                                                  : new XmlScanner (aSettings, m_aSymbols);
+                                                                                                           m_aSymbols)
+                                                                                 : new XmlScanner (aSettings,
+                                                                                                   m_aSymbols);
       m_bSettingsChanged = false;
     }
     return m_aScanner;
@@ -688,7 +718,9 @@ public class PhXmlXMLReader implements XMLReader
     }
 
     @Override
-    public void externalEntityDecl (final String sName, final String sPublicID, final String sSystemID) throws SAXException
+    public void externalEntityDecl (final String sName,
+                                    final String sPublicID,
+                                    final String sSystemID) throws SAXException
     {
       if (m_aDeclHandler != null)
         m_aDeclHandler.externalEntityDecl (sName, sPublicID, sSystemID);
@@ -727,7 +759,8 @@ public class PhXmlXMLReader implements XMLReader
       final LexicalHandler aLH = m_aLexicalHandler;
       final boolean bNamespaces = aScanner.getSettings ().isNamespaceAware ();
       aScanner.setErrorHandler (m_aErrorHandler);
-      // DTD events are delivered by the scanner while it reads the DOCTYPE, before the DOCTYPE token;
+      // DTD events are delivered by the scanner while it reads the DOCTYPE, before the DOCTYPE
+      // token;
       // without any handler the forwarder is not needed at all
       aScanner.setDtdListener (m_aLexicalHandler != null ||
                                m_aDeclHandler != null ||

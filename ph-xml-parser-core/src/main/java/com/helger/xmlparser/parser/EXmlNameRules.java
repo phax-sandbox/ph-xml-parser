@@ -25,16 +25,18 @@ package com.helger.xmlparser.parser;
 public enum EXmlNameRules
 {
   /**
-   * XML 1.0 (Fifth Edition), productions [4] and [4a]: broad code point ranges, supplementary
-   * characters up to U+EFFFF included. The default.
-   */
-  FIFTH_EDITION,
-  /**
    * XML 1.0 (Fourth Edition), Appendix B (productions [84] to [89]): the character classes of
    * Unicode 2.0, no supplementary characters. These are the rules the JDK parser applies, so this
    * accepts and rejects exactly the names the JDK parser does.
    */
-  FOURTH_EDITION;
+  FOURTH_EDITION,
+  /**
+   * XML 1.0 (Fifth Edition), productions [4] and [4a]: broad code point ranges, supplementary
+   * characters up to U+EFFFF included. The default.
+   */
+  FIFTH_EDITION;
+
+  public static final EXmlNameRules DEFAULT = FIFTH_EDITION;
 
   /**
    * @return <code>true</code> if supplementary characters (U+10000 and above) may occur in names

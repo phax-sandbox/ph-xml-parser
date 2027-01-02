@@ -35,8 +35,8 @@ import com.helger.annotation.style.VisibleForTesting;
  * <p>
  * The scanner's hash is that of {@link String}, so an attacker can craft any number of names with
  * the same hash (built from the blocks <code>Aa</code> and <code>BB</code>), which would make every
- * lookup walk all earlier names. Once a lookup walks more than {@link #MAX_CHAIN_LENGTH} entries, the
- * table places its names by a hash with a random seed instead, which a document cannot predict.
+ * lookup walk all earlier names. Once a lookup walks more than {@link #MAX_CHAIN_LENGTH} entries,
+ * the table places its names by a hash with a random seed instead, which a document cannot predict.
  *
  * @author Philip Helger
  */
@@ -80,6 +80,7 @@ public final class SymbolTable
   /**
    * @return The number of names up to which the table is kept between parses.
    */
+  @Nonnegative
   public int getMaxRetainedSize ()
   {
     return m_nMaxRetainedSize;
@@ -88,6 +89,7 @@ public final class SymbolTable
   /**
    * @return The number of names in the table.
    */
+  @Nonnegative
   public int size ()
   {
     return m_nSize;
@@ -108,8 +110,8 @@ public final class SymbolTable
   }
 
   /**
-   * @return <code>true</code> if a lookup walked more than {@link #MAX_CHAIN_LENGTH} entries and the
-   *         names are placed by the seeded hash since.
+   * @return <code>true</code> if a lookup walked more than {@link #MAX_CHAIN_LENGTH} entries and
+   *         the names are placed by the seeded hash since.
    */
   @VisibleForTesting
   boolean isSeeded ()
@@ -121,6 +123,7 @@ public final class SymbolTable
    * @return The number of entries in the longest bucket.
    */
   @VisibleForTesting
+  @Nonnegative
   int getLongestChainLength ()
   {
     int ret = 0;
@@ -273,6 +276,7 @@ public final class SymbolTable
     aBuckets[nIdx] = aNew;
     if (++m_nSize > m_nThreshold)
       _rebuild (aBuckets.length * 2);
+
     // crafted names with the same hash: from now on the buckets are chosen by a hash the document
     // cannot predict. A chain only grows by misses, and each of them walks the whole chain
     if (nWalked > MAX_CHAIN_LENGTH && !m_bSeeded)

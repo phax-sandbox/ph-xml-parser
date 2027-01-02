@@ -25,8 +25,8 @@ import com.helger.annotation.concurrent.Immutable;
  * Literal text read from an entity must not contain the restricted characters #x7F-#x84 and
  * #x86-#x9F (XML 1.1 productions [1] and [78]); #x85 never reaches the scanner, as it is a line end
  * and normalised to #xA when read. Replacement text of internal entities may contain every
- * character of production [2], the control characters #x1-#x1F included, as they can only come
- * from character references.
+ * character of production [2], the control characters #x1-#x1F included, as they can only come from
+ * character references.
  *
  * @author Philip Helger
  */
@@ -55,6 +55,7 @@ final class Xml11Chars
       TEXT_STOP[c] = 1;
       ATTR_STOP[c] = 1;
     }
+
     for (int c = 0x1; c < 0x20; c++)
       if (c != '\t' && c != '\n' && c != '\r')
       {

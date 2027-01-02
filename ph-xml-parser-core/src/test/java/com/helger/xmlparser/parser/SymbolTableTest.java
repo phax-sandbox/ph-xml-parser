@@ -306,7 +306,7 @@ public final class SymbolTableTest
     assertEquals ("", a.getPrefix ());
     assertEquals ("local", a.getLocalName ());
     assertFalse (a.hasPrefix ());
-    assertTrue (a.isValidQName ());
+    assertTrue (a.isValidQName (EXmlNameRules.FIFTH_EDITION));
     assertSame (a.getQName (), a.getLocalName ());
 
     final XmlName p = aTable.lookup ("pre:loc");
@@ -314,7 +314,7 @@ public final class SymbolTableTest
     assertSame ("pre", p.getPrefix ());
     assertSame ("loc", p.getLocalName ());
     assertTrue (p.hasPrefix ());
-    assertTrue (p.isValidQName ());
+    assertTrue (p.isValidQName (EXmlNameRules.FIFTH_EDITION));
 
     // the parts are interned, so equal parts of different names are identical
     final XmlName p2 = aTable.lookup ("pre:other");
@@ -328,7 +328,7 @@ public final class SymbolTableTest
     final SymbolTable aTable = new SymbolTable (16, 100);
     // valid XML names, but no QNames
     for (final String s : new String [] { "p:", ":a", "a:b:c", "p:1a", "p:-a", "p:.a", "::", "a::b" })
-      assertFalse (s, aTable.lookup (s).isValidQName ());
+      assertFalse (s, aTable.lookup (s).isValidQName (EXmlNameRules.FIFTH_EDITION));
 
     final XmlName aABC = aTable.lookup ("a:b:c");
     // the split is at the first colon
@@ -348,28 +348,26 @@ public final class SymbolTableTest
   @Test
   public void testPropertyRandomNames ()
   {
-    new PropertyChecker ().forAll (Generators.lists (Generators.strings ("abAB:_-.1ä𐀀", 1, 6), 1, 60),
-                                   aNames -> {
-                                     final SymbolTable aTable = new SymbolTable (16, 100);
-                                     final Map <String, XmlName> aFirst = new HashMap <> ();
-                                     for (final String s : aNames)
-                                     {
-                                       final XmlName aName = aTable.lookup (s);
-                                       final XmlName aKnown = aFirst.putIfAbsent (s, aName);
-                                       if (aKnown != null)
-                                         assertSame (aKnown, aName);
-                                       assertEquals (s, aName.getQName ());
-                                       final int nColon = s.indexOf (':');
-                                       assertEquals (nColon < 0 ? "" : s.substring (0, nColon), aName.getPrefix ());
-                                       assertEquals (nColon < 0 ? s : s.substring (nColon + 1), aName.getLocalName ());
-                                       assertEquals (aName.getPrefix () + (nColon < 0 ? "" : ":") + aName.getLocalName (),
-                                                     aName.getQName ());
-                                     }
-                                     final Set <String> aDistinct = new LinkedHashSet <> (aNames);
-                                     assertEquals (aDistinct.size (), aTable.size ());
-                                     for (final String s : aDistinct)
-                                       assertSame (aFirst.get (s), _lookupAt (aTable, s, 2));
-                                   });
+    new PropertyChecker ().forAll (Generators.lists (Generators.strings ("abAB:_-.1ä𐀀", 1, 6), 1, 60), aNames -> {
+      final SymbolTable aTable = new SymbolTable (16, 100);
+      final Map <String, XmlName> aFirst = new HashMap <> ();
+      for (final String s : aNames)
+      {
+        final XmlName aName = aTable.lookup (s);
+        final XmlName aKnown = aFirst.putIfAbsent (s, aName);
+        if (aKnown != null)
+          assertSame (aKnown, aName);
+        assertEquals (s, aName.getQName ());
+        final int nColon = s.indexOf (':');
+        assertEquals (nColon < 0 ? "" : s.substring (0, nColon), aName.getPrefix ());
+        assertEquals (nColon < 0 ? s : s.substring (nColon + 1), aName.getLocalName ());
+        assertEquals (aName.getPrefix () + (nColon < 0 ? "" : ":") + aName.getLocalName (), aName.getQName ());
+      }
+      final Set <String> aDistinct = new LinkedHashSet <> (aNames);
+      assertEquals (aDistinct.size (), aTable.size ());
+      for (final String s : aDistinct)
+        assertSame (aFirst.get (s), _lookupAt (aTable, s, 2));
+    });
   }
 
   @Test
@@ -380,7 +378,7 @@ public final class SymbolTableTest
       PropertyAssume.that (XmlChars.isName (s, EXmlNameRules.FIFTH_EDITION) && s.indexOf (':') >= 0);
       assertEquals (s,
                     Boolean.valueOf (XmlChars.isQName (s, EXmlNameRules.FIFTH_EDITION)),
-                    Boolean.valueOf (new SymbolTable (16, 10).lookup (s).isValidQName ()));
+                    Boolean.valueOf (new SymbolTable (16, 10).lookup (s).isValidQName (EXmlNameRules.FIFTH_EDITION)));
     });
   }
 }

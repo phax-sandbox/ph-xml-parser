@@ -33,8 +33,8 @@ public final class XmlName
   private final String m_sQName;
   private final String m_sPrefix;
   private final String m_sLocalName;
-  private final boolean m_bValidQName;
   private final boolean m_bValidQName4;
+  private final boolean m_bValidQName5;
   final char [] m_aChars;
   final int m_nHash;
   // Next entry in the same hash bucket
@@ -51,17 +51,17 @@ public final class XmlName
       m_sPrefix = "";
       m_sLocalName = sQName;
       // a Name without a colon is an NCName (the scanner checks Name while reading)
-      m_bValidQName = true;
       m_bValidQName4 = true;
+      m_bValidQName5 = true;
     }
     else
     {
       // interned, so that prefixes and local names compare by identity (e.g. with "xmlns")
       m_sPrefix = sQName.substring (0, nColon).intern ();
       m_sLocalName = sQName.substring (nColon + 1).intern ();
-      m_bValidQName = XmlChars.isQName (sQName, EXmlNameRules.FIFTH_EDITION);
       // The table is kept between parses with other settings, so both answers are kept
       m_bValidQName4 = XmlChars.isQName (sQName, EXmlNameRules.FOURTH_EDITION);
+      m_bValidQName5 = XmlChars.isQName (sQName, EXmlNameRules.FIFTH_EDITION);
     }
   }
 
@@ -103,9 +103,10 @@ public final class XmlName
   /**
    * @return <code>true</code> if the name matches the production QName of Namespaces in XML.
    */
+  @Deprecated (forRemoval = true, since = "0.9.1")
   public boolean isValidQName ()
   {
-    return m_bValidQName;
+    return m_bValidQName5;
   }
 
   /**
@@ -116,7 +117,7 @@ public final class XmlName
    */
   public boolean isValidQName (@NonNull final EXmlNameRules eRules)
   {
-    return eRules == EXmlNameRules.FIFTH_EDITION ? m_bValidQName : m_bValidQName4;
+    return eRules == EXmlNameRules.FIFTH_EDITION ? m_bValidQName5 : m_bValidQName4;
   }
 
   @Override

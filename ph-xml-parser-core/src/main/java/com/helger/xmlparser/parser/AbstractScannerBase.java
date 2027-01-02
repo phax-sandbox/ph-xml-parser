@@ -705,7 +705,9 @@ public abstract class AbstractScannerBase implements Locator2
       // XML 1.1: the restricted characters #x7F-#x9F (#x85 is a line end and never gets here) only
       // as character references, i.e. not in text read from an entity
       if (c >= 0x7F && c <= 0x9F && m_bXml11 && m_aFrame.m_aReader != null)
-        throw fatal ("The restricted character " + charDesc (c) + " must be written as a character reference in XML 1.1");
+        throw fatal ("The restricted character " +
+                     charDesc (c) +
+                     " must be written as a character reference in XML 1.1");
       return c;
     }
     if (c <= 0xDBFF)
@@ -1505,6 +1507,7 @@ public abstract class AbstractScannerBase implements Locator2
         aSrc = aResolver.resolveEntity (sPublicID, sAbsolute);
     if (aSrc == null)
       return null;
+
     if (aSrc.getCharacterStream () == null && aSrc.getByteStream () == null && aSrc.getSystemId () == null)
     {
       // like the JDK: an input source the resolver left empty is an error, never a reason to open
@@ -1513,6 +1516,7 @@ public abstract class AbstractScannerBase implements Locator2
                              sAbsolute +
                              "'");
     }
+
     if (aSrc.getPublicId () == null)
       aSrc.setPublicId (sPublicID);
     if (aSrc.getSystemId () == null)
@@ -1552,6 +1556,7 @@ public abstract class AbstractScannerBase implements Locator2
     final InputSource aSrc = resolveByEntityResolver (sName, sPublicID, sSystemID, sBaseURI, sAbsolute);
     if (aSrc != null)
       return aSrc;
+
     // The access restriction applies to what the parser opens itself, not to what the resolver
     // supplies
     if (sAllowedProtocols != null && !UriHelper.isAccessAllowed (sAbsolute, sAllowedProtocols))
@@ -1626,6 +1631,7 @@ public abstract class AbstractScannerBase implements Locator2
     aFrame.m_sSystemID = sSystemID;
     aFrame.m_sBaseURI = sSystemID;
     aFrame.m_nLine = 1;
+
     final int nBufSize = m_aSettings.getCharBufferSize ();
     Reader aReader = aSrc.getCharacterStream ();
     if (aReader != null)
@@ -1639,6 +1645,7 @@ public abstract class AbstractScannerBase implements Locator2
           throw new IOException ("The input source has neither a stream nor a system ID");
         aIS = openURL (sSystemID);
       }
+
       byte [] aBytes = bDocument ? m_aSpareBytes : null;
       if (aBytes == null)
       {
@@ -1646,6 +1653,7 @@ public abstract class AbstractScannerBase implements Locator2
         if (bDocument)
           m_aSpareBytes = aBytes;
       }
+
       final XmlEncodingDetector.Result aRes;
       try
       {
@@ -1664,6 +1672,7 @@ public abstract class AbstractScannerBase implements Locator2
         }
         throw ex;
       }
+
       if (aRes.getError () != null)
       {
         aIS.close ();
@@ -1673,6 +1682,7 @@ public abstract class AbstractScannerBase implements Locator2
           m_aErrorHandler.fatalError (ex);
         throw ex;
       }
+
       aReader = aRes.getReader ();
       aFrame.m_sEncoding = aRes.getEncoding ();
     }

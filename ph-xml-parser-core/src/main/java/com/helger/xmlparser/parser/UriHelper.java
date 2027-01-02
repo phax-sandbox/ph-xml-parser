@@ -248,8 +248,8 @@ public final class UriHelper
    * @param sBaseURI
    *        The base URI. May be <code>null</code>.
    * @param bEscapeReference
-   *        <code>true</code> to escape the characters of the system identifier,
-   *        <code>false</code> to keep them as written
+   *        <code>true</code> to escape the characters of the system identifier, <code>false</code>
+   *        to keep them as written
    * @return The absolute URI if it can be determined, otherwise the system ID unchanged (if it is
    *         no URI reference even after escaping) or as the reference (if the base is opaque).
    */
@@ -437,9 +437,17 @@ public final class UriHelper
   {
     final String sTrimmed = sAccess.trim ();
     if (sTrimmed.equalsIgnoreCase ("all"))
+    {
+      // All access is allowed
       return true;
+    }
+
     if (sTrimmed.isEmpty ())
+    {
+      // Empty means nothing is allowed
       return false;
+    }
+
     final String sScheme = getScheme (sURI);
     for (final String sPart : StringSplitHelper.getExploded (',', sTrimmed))
     {
